@@ -4,13 +4,15 @@ An original, story-driven action game set in **Kumbi-Sankore**, a fictional afro
 
 Everything on screen is drawn with text characters, in real time, in the browser.
 
-![The hero in the Sahel grass below the banco towers](docs/milestone-1.png)
+![The hero at the plaza edge, high-angle view](docs/visual-upgrade.png)
 
 ## How the renderer works
 
 1. The 3D scene is rendered into a small buffer with one pixel per character cell. Each pixel stores brightness, a material id, an extra value (grass lean or floor motif) and warm lantern light.
 2. A full-screen pass turns each cell into a glyph. Every material has its own glyph set and colour ramp (`src/glyphs.ts`, `src/asciiPass.ts`), so grass reads as `/ | \`, banco walls as `H # ]`, the hero's robe as `s z S Z`.
-3. Edges between materials get a brightness boost, and lantern light tints nearby glyphs warm.
+3. A Sobel filter on scene depth draws silhouette strokes (`- / | \`) on the nearer side of every depth step.
+4. Lighting keeps three value tiers: dark ground, mid architecture, bright hero. A cool moon casts shadows from a depth map that follows the player, amber lamps pool light with quadratic falloff, and the hero has a Fresnel rim light.
+5. Cells are 7 x 9 px (about 270 columns at 1080p) and the glyph atlas is rebuilt at the exact device-pixel cell size, so glyphs stay crisp.
 
 ## Run it
 

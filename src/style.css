@@ -3,39 +3,54 @@ body {
   margin: 0;
   height: 100%;
   overflow: hidden;
-  background: #08080A;
-  color: #C88A3B;
+  background: #08080a;
+  color: #c88a3b;
   font-family: 'DejaVu Sans Mono', Menlo, Consolas, monospace;
 }
 
-#game {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-}
-
+/* The HUD is a solid bar of its own; the game canvas starts below it. */
 #hud {
   position: fixed;
-  left: 16px;
-  top: 12px;
-  pointer-events: none;
-  text-shadow: 0 0 6px #08080A;
+  inset: 0 0 auto 0;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 16px;
+  background: #08080a;
+  border-bottom: 1px solid #1c2951;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 #hud .title {
   font-weight: bold;
   letter-spacing: 0.3em;
-  color: #F2C94C;
+  color: #f2c94c;
 }
 
 #hud .sub {
-  font-size: 12px;
-  color: #E6DFD3;
+  color: #e6dfd3;
   opacity: 0.8;
 }
 
 #hud .keys {
-  margin-top: 6px;
-  font-size: 11px;
-  color: #3A4F7A;
+  margin-left: auto;
+  color: #3a4f7a;
+}
+
+#game {
+  position: fixed;
+  top: 25px;
+  left: 0;
+  display: block;
+  width: 100vw;
+  height: calc(100vh - 25px);
+}
+
+@media (max-width: 720px) {
+  #hud .keys {
+    display: none;
+  }
 }

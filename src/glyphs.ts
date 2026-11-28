@@ -23,16 +23,17 @@ export const MAT = {
  * Every material draws with its own characters, as in the reference reels.
  */
 export const ROWS = {
-  ground: ' .,:;-=+',
+  ground: ' .:-+~', // sparse: terrain stays in the low end of the ramp
   motif: ' .:=<>+#', // mudcloth-style diamonds on paths and plazas
   grass: " ,'\\|/", // picked by blade lean, not brightness
   cloth: ' .:szSZ#',
   skin: ' .-~=oO@',
-  banco: ' .:=[]H#',
+  banco: ' .:=[]H#@',
   wood: ' .:%&8B@',
   glow: ' .*oO@@@',
   dust: " .'`",
   stars: ' .+*',
+  edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 
 export type RowName = keyof typeof ROWS;
@@ -43,10 +44,11 @@ export function rowIndex(name: RowName): number {
   return ROW_NAMES.indexOf(name);
 }
 
-/** Draws every glyph set into one white-on-transparent texture. */
-export function buildGlyphAtlas(): THREE.CanvasTexture {
-  const gw = 32;
-  const gh = 48;
+/**
+ * Draws every glyph set into one white-on-transparent texture, one atlas
+ * cell per screen cell in device pixels, so glyphs are sampled pixel-exact.
+ */
+export function buildGlyphAtlas(gw: number, gh: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = ATLAS_COLS * gw;
   canvas.height = ROW_NAMES.length * gh;
@@ -54,15 +56,15 @@ export function buildGlyphAtlas(): THREE.CanvasTexture {
   ctx.fillStyle = '#fff';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `bold ${Math.floor(gh * 0.78)}px "DejaVu Sans Mono", Menlo, Consolas, monospace`;
+  ctx.font = `bold ${Math.round(Math.min(gh * 1.05, gw * 1.6))}px "DejaVu Sans Mono", Menlo, Consolas, monospace`;
   ROW_NAMES.forEach((name, r) => {
     [...ROWS[name]].forEach((ch, c) => {
-      ctx.fillText(ch, c * gw + gw / 2, r * gh + gh / 2 + 2);
+      ctx.fillText(ch, c * gw + gw / 2, r * gh + gh / 2 + 0.5);
     });
   });
   const tex = new THREE.CanvasTexture(canvas);
-  tex.minFilter = THREE.LinearFilter;
-  tex.magFilter = THREE.LinearFilter;
+  tex.minFilter = THREE.NearestFilter;
+  tex.magFilter = THREE.NearestFilter;
   tex.generateMipmaps = false;
   return tex;
 }

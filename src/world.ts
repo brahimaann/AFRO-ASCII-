@@ -10,6 +10,29 @@ function rng(seed: number) {
   };
 }
 
+/** Smooth 2D value noise in [0, 1], used to clump the grass. */
+function valueNoise(x: number, z: number): number {
+  const h = (i: number, j: number) => {
+    const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  const xi = Math.floor(x);
+  const zi = Math.floor(z);
+  const fx = x - xi;
+  const fz = z - zi;
+  const sx = fx * fx * (3 - 2 * fx);
+  const sz = fz * fz * (3 - 2 * fz);
+  const a = h(xi, zi) + (h(xi + 1, zi) - h(xi, zi)) * sx;
+  const b = h(xi, zi + 1) + (h(xi + 1, zi + 1) - h(xi, zi + 1)) * sx;
+  return a + (b - a) * sz;
+}
+
+/** Grass density: clumps with bare soil showing between them. */
+function clump(x: number, z: number): number {
+  const n = 0.65 * valueNoise(x * 0.12, z * 0.12) + 0.35 * valueNoise(x * 0.35 + 17, z * 0.35 - 9);
+  return Math.min(1, Math.max(0, (n - 0.38) / 0.25));
+}
+
 const PLAZA = new THREE.Vector2(0, -14);
 const PLAZA_R = 10;
 const FIELD_R = 55;
@@ -26,6 +49,7 @@ function isBare(x: number, z: number): boolean {
  * out, spiked crown, and a copper resonator ring with a lantern on top.
  */
 function bancoTower(height: number, width: number): { group: THREE.Group; lamp: THREE.Vector3 } {
+  // The doorway faces +z (toward the plaza and the path); its lamp hangs just outside.
   const group = new THREE.Group();
   const banco = glyphMaterial(MAT.banco);
   const wood = glyphMaterial(MAT.wood);
@@ -67,11 +91,21 @@ function bancoTower(height: number, width: number): { group: THREE.Group; lamp: 
   ring.position.y = height * 0.62;
   group.add(ring);
 
-  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lantern);
-  lamp.position.y = height + 1.3;
+  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lantern);
+  crown.position.y = height + 1.3;
+  group.add(crown);
+
+  // Dark doorway with an amber lamp beside it.
+  const front = width * 0.55 * 0.75;
+  const door = new THREE.Mesh(new THREE.BoxGeometry(1.1, 2.0, 0.3), glyphMaterial(MAT.wood));
+  door.position.set(0, 1.0, front);
+  group.add(door);
+  const lampPos = new THREE.Vector3(0.95, 2.1, front + 0.35);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 6), lantern);
+  lamp.position.copy(lampPos);
   group.add(lamp);
 
-  return { group, lamp: new THREE.Vector3(0, height + 1.3, 0) };
+  return { group, lamp: lampPos.clone() };
 }
 
 function baobab(scale: number): THREE.Group {
@@ -115,7 +149,7 @@ function grassField(): THREE.InstancedMesh {
     const r = Math.sqrt(rand()) * FIELD_R;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (isBare(x, z)) continue;
+    if (isBare(x, z) || rand() > clump(x, z)) continue;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI);
     const h = 0.6 + rand() * 0.9;
     s.set(1, h, 1);
@@ -138,7 +172,7 @@ function dust(): THREE.Points {
   return points;
 }
 
-export function buildWorld(scene: THREE.Scene) {
+export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D } {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(FIELD_R + 30, 64), glyphMaterial(MAT.ground));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
@@ -149,7 +183,8 @@ export function buildWorld(scene: THREE.Scene) {
   plaza.position.set(PLAZA.x, 0.02, PLAZA.y);
   scene.add(plaza);
   scene.add(grassField());
-  scene.add(dust());
+  const dustPoints = dust();
+  scene.add(dustPoints);
 
   const lamps: THREE.Vector3[] = [];
   const towers: [number, number, number, number][] = [
@@ -164,7 +199,9 @@ export function buildWorld(scene: THREE.Scene) {
     const { group, lamp } = bancoTower(h, w);
     group.position.set(x, 0, z);
     scene.add(group);
-    lamps.push(lamp.add(group.position));
+    group.rotation.y = Math.atan2(PLAZA.x - x, PLAZA.y + 6 - z);
+    group.updateMatrixWorld();
+    lamps.push(group.localToWorld(lamp));
   }
 
   // A low banco wall closing the back of the plaza.
@@ -172,11 +209,18 @@ export function buildWorld(scene: THREE.Scene) {
   wall.position.set(0, 1.2, -27);
   scene.add(wall);
 
-  // A brazier at the path's entrance.
-  const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.3, 0.8, 6), glyphMaterial(MAT.glow, { emissive: 1 }));
-  brazier.position.set(2.5, 0.4, -3);
-  scene.add(brazier);
-  lamps.push(brazier.position.clone().setY(1));
+  // Braziers at the path's entrance and in the plaza.
+  const braziers: [number, number][] = [
+    [2.5, -3],
+    [-2.5, -3],
+    [0, -14],
+  ];
+  for (const [x, z] of braziers) {
+    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.6, 6), glyphMaterial(MAT.glow, { emissive: 0.85 }));
+    brazier.position.set(x, 0.4, z);
+    scene.add(brazier);
+    lamps.push(brazier.position.clone().setY(1.2));
+  }
 
   const trees: [number, number, number][] = [
     [-20, 6, 1],
@@ -194,4 +238,5 @@ export function buildWorld(scene: THREE.Scene) {
   shared.uLamps.value.forEach((v, i) => {
     if (i < lamps.length && i < MAX_LAMPS) v.copy(lamps[i]);
   });
+  return { dust: dustPoints };
 }
