@@ -19,6 +19,10 @@ export const MAT = {
   straw: 11,
   water: 12,
   vfx: 13,
+  /** Iron Silence armour: Collaborator enforcers and captains. */
+  iron: 14,
+  /** Wrapped cloth and scavenged leather of Interregnum bandits. */
+  rags: 15,
 } as const;
 
 /**
@@ -40,6 +44,8 @@ export const ROWS = {
   straw: ' .-=+#W@', // woven Fulani hat
   water: ' .~()', // dark basin: glints and ripple arcs
   vfx: ' .:-*+~', // telegraph rings and embers
+  iron: ' .:-=+#%@', // riveted armour plates
+  rags: " .,;/%&#", // ragged wraps and scarves
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 

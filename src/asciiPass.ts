@@ -48,6 +48,9 @@ const LOOKS: Record<number, Look> = {
   [MAT.straw]: { row: 'straw', dark: P.terracotta, light: P.astralGold },
   [MAT.water]: { row: 'water', dark: '#060A12', light: P.boneWhite },
   [MAT.vfx]: { row: 'vfx', dark: P.terracotta, light: P.astralGold },
+  // Enemies: cold slate armour for the Collaborators, rust for the bandits.
+  [MAT.iron]: { row: 'iron', dark: P.deepIndigo, light: '#8E9AB5' },
+  [MAT.rags]: { row: 'rags', dark: '#141B30', light: P.terracotta },
 };
 
 const fragment = /* glsl */ `
@@ -84,7 +87,7 @@ int matOf(vec4 s) { return int(s.g * 255.0 + 0.5); }
 // Which material wins a 2x2 block: emissive > hero > props > grass > ground and sky.
 float priorityOf(int m) {
   if (m == ${MAT.glow} || m == ${MAT.vfx}) return 4.0;
-  if (m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent}) return 3.0;
+  if (m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent} || m == ${MAT.iron} || m == ${MAT.rags}) return 3.0;
   if (m == ${MAT.banco} || m == ${MAT.wood} || m == ${MAT.leaves} || m == ${MAT.water}) return 2.0;
   if (m == ${MAT.grass}) return 1.5;
   return 1.0;

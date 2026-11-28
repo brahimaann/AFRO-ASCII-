@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import './style.css';
 import { AsciiRenderer } from './asciiPass';
 import { buildWorld } from './world';
-import { Player, STANCES, type Stance } from './player';
+import { Player, STANCES, MAX_HP, MAX_NYAMA, type Stance } from './player';
+import { EnemyManager } from './enemies';
 import { shared, MoonShadow } from './sceneMaterial';
 import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from './vfx';
 
@@ -57,6 +58,8 @@ const combat = {
   },
 };
 
+const enemies = new EnemyManager(scene, colliders, combat);
+
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora' };
 const SHIFT_TAP = 0.18;
 let shiftDownAt = -1;
@@ -71,11 +74,22 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     chordQueued = true;
   }
-  if (k === 'j') player.attack();
+  if (k === 'j') {
+    if (enemies.standoffLocked) enemies.standoffStrike(player);
+    else player.attack();
+  }
+  // E calls a standoff while the prompt shows; otherwise it turns the camera.
+  if (k === 'e' && enemies.standoffAvailable(player)) {
+    enemies.startStandoff(player);
+    keys.delete('e');
+  }
   if (k === 'k') player.parry();
   if (k === 'l') player.dash(moveDir);
   if (k === 'shift') shiftDownAt = clock.elapsedTime;
-  if (k === 'r' && player.state === 'dead') player.respawn(SPAWN);
+  if (k === 'r' && player.state === 'dead') {
+    player.respawn(SPAWN);
+    enemies.reset();
+  }
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
 });
 addEventListener('keyup', (e) => {
@@ -89,7 +103,10 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => {
-  if (e.button === 0) player.attack();
+  if (e.button === 0) {
+    if (enemies.standoffLocked) enemies.standoffStrike(player);
+    else player.attack();
+  }
   if (e.button === 2) player.parry();
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -111,6 +128,44 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
+
+// ---- HUD: HP, nyama, stance and a prompt slot in the top bar ----
+const hud = {
+  hp: document.getElementById('hp')!,
+  nyama: document.getElementById('nyama')!,
+  stance: document.getElementById('stance')!,
+  prompt: document.getElementById('prompt')!,
+};
+const hudCache: Record<string, string> = {};
+function setHud(key: keyof typeof hud, html: string) {
+  if (hudCache[key] === html) return;
+  hudCache[key] = html;
+  hud[key].innerHTML = html;
+}
+function bar(v: number, max: number) {
+  const n = Math.round((v / max) * 10);
+  return '[' + '#'.repeat(n) + '-'.repeat(10 - n) + ']';
+}
+function updateHud() {
+  setHud('hp', `HP <b>${bar(player.hp, MAX_HP)}</b> ${String(Math.ceil(player.hp)).padStart(3)}`);
+  setHud('nyama', `NYAMA <b>${bar(player.nyama, MAX_NYAMA)}</b> ${String(Math.floor(player.nyama)).padStart(3)}`);
+  const order: Stance[] = ['djembe', 'talking_drum', 'kora'];
+  setHud(
+    'stance',
+    order.map((st, i) => {
+      const label = `[${i + 1}] ${STANCES[st].label}`;
+      return st === player.stance ? `<b>${label}</b>` : label;
+    }).join(' | '),
+  );
+  const so = enemies.standoff;
+  let prompt = '';
+  if (player.state === 'dead') prompt = 'FALLEN &middot; [R] RISE AGAIN';
+  else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
+  else if (so.phase === 'flash') prompt = 'STRIKE [J]';
+  else if (so.phase === 'done') prompt = so.result;
+  else if (enemies.standoffAvailable(player)) prompt = '[E] STANDOFF';
+  setHud('prompt', prompt);
+}
 
 const move = new THREE.Vector2();
 const clock = new THREE.Clock();
@@ -147,13 +202,17 @@ function frame() {
   move.set(side, -fwd);
   if (move.lengthSq() > 1) move.normalize();
   move.rotateAround(new THREE.Vector2(), -yaw);
+  if (enemies.standoffLocked) move.set(0, 0);
   moveDir.copy(move);
   const sprinting = keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP;
   player.update(dt, move, sprinting);
   if (player.swing) {
     const sw = player.swing;
     slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter ? 0.85 : 0.55);
+    enemies.applySwing(sw, player);
   }
+  enemies.update(dt, t, player, combat.chordFired, camera);
+  updateHud();
   shared.uPlayer.value.copy(player.root.position);
 
   const p = player.root.position;
@@ -174,7 +233,7 @@ function frame() {
   trail.update(tip, attacking ? 1 : THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95));
 
   ascii.edgeFar = 95 + (distance - 58);
-  moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, ...slashes.objects]);
+  moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, ...slashes.objects, ...enemies.vfxObjects]);
   ascii.render(scene, camera, t, noReflect);
   requestAnimationFrame(frame);
 }
@@ -183,4 +242,33 @@ camera.position.set(4, 39, 49);
 requestAnimationFrame(frame);
 
 // Small hook for automated screenshots and debugging.
-(window as unknown as { game: unknown }).game = { player, camera, keys, ring, colliders, trail, sparks, combat, slashes, embers, STANCES };
+const view = {
+  get distance() {
+    return distance;
+  },
+  set distance(v: number) {
+    distance = v;
+  },
+  get yaw() {
+    return yaw;
+  },
+  set yaw(v: number) {
+    yaw = v;
+  },
+};
+(window as unknown as { game: unknown }).game = {
+  player,
+  camera,
+  keys,
+  ring,
+  colliders,
+  trail,
+  sparks,
+  combat,
+  slashes,
+  embers,
+  STANCES,
+  enemies,
+  scene,
+  view,
+};
