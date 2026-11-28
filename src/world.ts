@@ -56,6 +56,16 @@ function isBare(x: number, z: number): boolean {
 }
 
 /**
+ * 0 at the edge of bare ground, rising to 1 about four units out: a band of
+ * bare earth and sparse short tufts instead of a hard grass-to-plaza cut.
+ */
+function edgeFade(x: number, z: number): number {
+  const plaza = Math.hypot(x - PLAZA.x, z - PLAZA.y) - PLAZA_R;
+  const road = distToRoad(x, z) - 1.8;
+  return THREE.MathUtils.smoothstep(Math.min(plaza, road), 0, 4);
+}
+
+/**
  * A Sudano-Sahelian banco tower: tapered mud walls, toron beams sticking
  * out, spiked crown, and a copper resonator ring with a lantern on top.
  */
@@ -162,9 +172,10 @@ function grassField(): THREE.InstancedMesh {
     const r = Math.sqrt(rand()) * FIELD_R;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (isBare(x, z) || rand() > clump(x, z)) continue;
+    if (isBare(x, z) || rand() > clump(x, z) * edgeFade(x, z)) continue;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI);
-    const h = 0.6 + rand() * 0.9;
+    // Blades shorten as they approach the plaza and road edges.
+    const h = (0.6 + rand() * 0.9) * (0.45 + 0.55 * edgeFade(x, z));
     s.set(1, h, 1);
     p.set(x, 0, z);
     m.compose(p, q, s);

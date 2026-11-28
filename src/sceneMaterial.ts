@@ -69,6 +69,7 @@ uniform mat4 uShadowMatrix;
 uniform float uSway;
 uniform float uMirror;
 uniform float uMirrorY;
+uniform vec4 uRings[${MAX_RINGS}];
 varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
@@ -94,6 +95,15 @@ void main() {
     float pd = max(length(d), 0.001);
     float push = smoothstep(1.8, 0.0, pd) * h;
     vec2 off = vec2(sway, 0.0) + d / pd * push * 0.9;
+    // Acoustic rings flatten the blades outward as they pass.
+    for (int i = 0; i < ${MAX_RINGS}; i++) {
+      vec4 rg = uRings[i];
+      if (rg.w <= 0.0) continue;
+      vec2 rd = w.xz - rg.xy;
+      float rl = max(length(rd), 0.001);
+      float band = (rl - rg.z) / 1.6;
+      off += rd / rl * exp(-band * band) * rg.w * 0.9 * h;
+    }
     w.xz += off;
     w.y -= push * 0.3;
     vLean = off.x;
