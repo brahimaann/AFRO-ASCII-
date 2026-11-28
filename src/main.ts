@@ -4,6 +4,7 @@ import { AsciiRenderer } from './asciiPass';
 import { buildWorld } from './world';
 import { Player } from './player';
 import { shared, MoonShadow } from './sceneMaterial';
+import { ResonanceRing } from './vfx';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -11,23 +12,33 @@ THREE.ColorManagement.enabled = false;
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// The ASCII pass already outputs final display colours.
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
 const ascii = new AsciiRenderer(renderer);
 const scene = new THREE.Scene();
-// High-angle 3/4 view with a narrow lens, as in the reference reels.
-const PITCH = THREE.MathUtils.degToRad(50);
+// High 3/4 view with a narrow lens. 42 degrees shows the towers' side faces;
+// with a 25 degree lens a steeper pitch flattens them.
+const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust } = buildWorld(scene);
+const { dust, updateLights } = buildWorld(scene);
+const ring = new ResonanceRing(scene);
 const moon = new MoonShadow();
 const player = new Player();
 scene.add(player.root);
 
 // Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
-let distance = 55;
+let distance = 58;
 const keys = new Set<string>();
-addEventListener('keydown', (e) => keys.add(e.key.toLowerCase()));
+addEventListener('keydown', (e) => {
+  keys.add(e.key.toLowerCase());
+  if (e.code === 'Space' && !e.repeat) {
+    e.preventDefault();
+    ring.trigger(player.root.position);
+  }
+});
 addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
 addEventListener('blur', () => keys.clear());
 addEventListener(
@@ -56,6 +67,8 @@ function frame() {
   const dt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   shared.uTime.value = t;
+  updateLights(t);
+  ring.update(dt);
 
   const fwd = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
   const side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
@@ -84,8 +97,8 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-camera.position.set(0, 42, 49);
+camera.position.set(4, 39, 49);
 requestAnimationFrame(frame);
 
 // Small hook for automated screenshots and debugging.
-(window as unknown as { game: unknown }).game = { player, camera, keys };
+(window as unknown as { game: unknown }).game = { player, camera, keys, ring };

@@ -37,18 +37,29 @@ const PLAZA = new THREE.Vector2(0, -14);
 const PLAZA_R = 10;
 const FIELD_R = 55;
 
-/** True where the ground is bare: the plaza and the path leading to it. */
+export const BASIN = new THREE.Vector2(-3, -12);
+const BASIN_R = 4.5;
+const ROAD_A = new THREE.Vector2(20, 34);
+const ROAD_B = new THREE.Vector2(0, -12);
+
+function distToRoad(x: number, z: number): number {
+  const ab = ROAD_B.clone().sub(ROAD_A);
+  const t = THREE.MathUtils.clamp(new THREE.Vector2(x, z).sub(ROAD_A).dot(ab) / ab.lengthSq(), 0, 1);
+  return new THREE.Vector2(x, z).distanceTo(ROAD_A.clone().addScaledVector(ab, t));
+}
+
+/** True where the ground is bare: the courtyard, the basin and the diagonal road. */
 function isBare(x: number, z: number): boolean {
   if (Math.hypot(x - PLAZA.x, z - PLAZA.y) < PLAZA_R) return true;
-  const pathX = Math.sin(z * 0.12) * 3;
-  return z > PLAZA.y && z < 40 && Math.abs(x - pathX) < 1.6;
+  if (Math.hypot(x - BASIN.x, z - BASIN.y) < BASIN_R + 1) return true;
+  return distToRoad(x, z) < 1.8 + Math.sin(x * 0.7 + z * 0.3) * 0.4;
 }
 
 /**
  * A Sudano-Sahelian banco tower: tapered mud walls, toron beams sticking
  * out, spiked crown, and a copper resonator ring with a lantern on top.
  */
-function bancoTower(height: number, width: number): { group: THREE.Group; lamp: THREE.Vector3 } {
+function bancoTower(height: number, width: number, ruined = false): { group: THREE.Group; lamp: THREE.Vector3 } {
   // The doorway faces +z (toward the plaza and the path); its lamp hangs just outside.
   const group = new THREE.Group();
   const banco = glyphMaterial(MAT.banco);
@@ -77,9 +88,9 @@ function bancoTower(height: number, width: number): { group: THREE.Group; lamp: 
     }
   }
 
-  // Spiked crown.
+  // Spiked crown (a ruin has lost most of it).
   const spike = new THREE.ConeGeometry(0.25, 1.1, 4);
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < (ruined ? 1 : 4); i++) {
     const a = (i * Math.PI) / 2 + Math.PI / 4;
     const m = new THREE.Mesh(spike, banco);
     m.position.set(Math.sin(a) * width * 0.3, height + 0.5, Math.cos(a) * width * 0.3);
@@ -91,9 +102,11 @@ function bancoTower(height: number, width: number): { group: THREE.Group; lamp: 
   ring.position.y = height * 0.62;
   group.add(ring);
 
-  const crown = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lantern);
-  crown.position.y = height + 1.3;
-  group.add(crown);
+  if (!ruined) {
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 6), lantern);
+    crown.position.y = height + 1.3;
+    group.add(crown);
+  }
 
   // Dark doorway with an amber lamp beside it.
   const front = width * 0.55 * 0.75;
@@ -172,7 +185,7 @@ function dust(): THREE.Points {
   return points;
 }
 
-export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D } {
+export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D; updateLights: (t: number) => void } {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(FIELD_R + 30, 64), glyphMaterial(MAT.ground));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
@@ -186,40 +199,66 @@ export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D } {
   const dustPoints = dust();
   scene.add(dustPoints);
 
-  const lamps: THREE.Vector3[] = [];
-  const towers: [number, number, number, number][] = [
-    // x, z, height, width
-    [-8, -20, 11, 4.2],
-    [8, -20, 11, 4.2],
-    [0, -24, 15, 5],
-    [-13, -9, 7, 3.2],
-    [13, -9, 7, 3.2],
+  const lamps: { pos: THREE.Vector3; power: number; flicker: number }[] = [];
+
+  // An asymmetric Sahelian outpost: towers of different heights and ages,
+  // turned toward the courtyard, with a ruin on the west side.
+  const towers: [number, number, number, number, boolean][] = [
+    // x, z, height, width, ruined
+    [-11, -22, 13, 4.4, false],
+    [6, -25, 17, 5, false],
+    [15, -12, 8, 3.4, false],
+    [-17, -6, 5, 3.0, true],
+    [12, -31, 10, 3.8, false],
   ];
-  for (const [x, z, h, w] of towers) {
-    const { group, lamp } = bancoTower(h, w);
+  for (const [x, z, h, w, ruined] of towers) {
+    const { group, lamp } = bancoTower(h, w, ruined);
     group.position.set(x, 0, z);
-    scene.add(group);
-    group.rotation.y = Math.atan2(PLAZA.x - x, PLAZA.y + 6 - z);
+    group.rotation.y = Math.atan2(PLAZA.x - x, PLAZA.y + 4 - z) + (ruined ? 0.6 : 0);
     group.updateMatrixWorld();
-    lamps.push(group.localToWorld(lamp));
+    scene.add(group);
+    if (!ruined) lamps.push({ pos: group.localToWorld(lamp), power: 0.7, flicker: 0.15 });
   }
 
-  // A low banco wall closing the back of the plaza.
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(22, 2.4, 1), glyphMaterial(MAT.banco));
-  wall.position.set(0, 1.2, -27);
-  scene.add(wall);
+  // Broken banco walls, offset and angled rather than one straight line.
+  const walls: [number, number, number, number, number][] = [
+    // x, z, length, height, rotation
+    [-4, -28, 10, 2.6, 0.12],
+    [4.5, -31, 5, 2.2, -0.25],
+    [-19, -15, 5, 1.3, 1.25],
+    [19, -20, 6, 1.8, -1.1],
+  ];
+  for (const [x, z, len, h, rot] of walls) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(len, h, 0.9), glyphMaterial(MAT.banco));
+    wall.position.set(x, h / 2, z);
+    wall.rotation.y = rot;
+    scene.add(wall);
+  }
 
-  // Braziers at the path's entrance and in the plaza.
+  // Sunken water basin: a stone rim around dark water.
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(BASIN_R + 0.3, 0.35, 6, 40), glyphMaterial(MAT.banco));
+  rim.rotation.x = Math.PI / 2;
+  rim.position.set(BASIN.x, 0.2, BASIN.y);
+  scene.add(rim);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(BASIN_R, 48), glyphMaterial(MAT.water));
+  water.rotation.x = -Math.PI / 2;
+  water.position.set(BASIN.x, 0.06, BASIN.y);
+  scene.add(water);
+  shared.uBasin.value.set(BASIN.x, 0.06, BASIN.y);
+
+  // Staggered braziers.
   const braziers: [number, number][] = [
-    [2.5, -3],
-    [-2.5, -3],
-    [0, -14],
+    [5, -4],
+    [-9, -7],
+    [7, -17],
+    [-2, -21],
+    [15, 12],
   ];
   for (const [x, z] of braziers) {
-    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.6, 6), glyphMaterial(MAT.glow, { emissive: 0.85 }));
+    const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.6, 6), glyphMaterial(MAT.glow, { emissive: 1 }));
     brazier.position.set(x, 0.4, z);
     scene.add(brazier);
-    lamps.push(brazier.position.clone().setY(1.2));
+    lamps.push({ pos: brazier.position.clone().setY(1.2), power: 1, flicker: 0.3 });
   }
 
   const trees: [number, number, number][] = [
@@ -235,8 +274,14 @@ export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D } {
     scene.add(t);
   }
 
-  shared.uLamps.value.forEach((v, i) => {
-    if (i < lamps.length && i < MAX_LAMPS) v.copy(lamps[i]);
-  });
-  return { dust: dustPoints };
+  lamps.slice(0, MAX_LAMPS).forEach((l, i) => shared.uLamps.value[i].copy(l.pos));
+
+  /** Flickers every lamp; call once per frame. */
+  const updateLights = (t: number) => {
+    lamps.slice(0, MAX_LAMPS).forEach((l, i) => {
+      const f = 0.6 * Math.sin(t * 9.1 + i * 3.7) + 0.4 * Math.sin(t * 23.3 + i * 1.3);
+      shared.uLampPower.value[i] = l.power * (1 - l.flicker * 0.5 + l.flicker * 0.5 * f);
+    });
+  };
+  return { dust: dustPoints, updateLights };
 }

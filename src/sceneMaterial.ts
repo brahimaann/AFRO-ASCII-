@@ -13,20 +13,24 @@ import { MAT } from './glyphs';
  * pool light with quadratic falloff, and the hero carries a rim light.
  */
 
-export const MAX_LAMPS = 8;
+export const MAX_LAMPS = 10;
 
 export const shared = {
   uTime: { value: 0 },
   uMoon: { value: new THREE.Vector3(-0.6, 0.65, 0.45).normalize() },
   uPlayer: { value: new THREE.Vector3() },
   uLamps: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3(0, -999, 0)) },
+  /** Per-lamp brightness, flickered every frame. */
+  uLampPower: { value: new Array(MAX_LAMPS).fill(0) as number[] },
+  /** Centre of the courtyard water basin (y = water level). */
+  uBasin: { value: new THREE.Vector3(0, -999, 0) },
   uShadowMap: { value: null as THREE.Texture | null },
   uShadowMatrix: { value: new THREE.Matrix4() },
 };
 
 /** Value ceiling per tier: terrain stays in the lower part of the ramp. */
 const TIER: Record<number, number> = {
-  [MAT.ground]: 0.38,
+  [MAT.ground]: 0.45,
   [MAT.grass]: 0.5,
   [MAT.dust]: 0.6,
 };
@@ -36,6 +40,7 @@ uniform float uTime;
 uniform float uMat;
 uniform vec3 uPlayer;
 uniform mat4 uShadowMatrix;
+uniform float uSway;
 varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
@@ -66,6 +71,13 @@ void main() {
     vLean = off.x;
   }
 
+  if (uSway > 0.0) {
+    // Cloth hem flutters more the lower it is.
+    float hem = clamp(0.9 - position.y, 0.0, 1.8);
+    w.x += sin(uTime * 4.0 + w.z * 2.0) * 0.06 * hem * uSway;
+    w.z += cos(uTime * 3.3 + w.x * 2.0) * 0.05 * hem * uSway;
+  }
+
   vN = normalize(mat3(modelMatrix) * nrm);
   vW = w.xyz;
   vShadow = uShadowMatrix * w;
@@ -79,6 +91,8 @@ uniform float uMat;
 uniform vec3 uMoon;
 uniform vec3 uPlayer;
 uniform vec3 uLamps[${MAX_LAMPS}];
+uniform float uLampPower[${MAX_LAMPS}];
+uniform vec3 uBasin;
 uniform float uEmissive;
 uniform float uMotif;
 uniform float uRim;
@@ -108,26 +122,26 @@ void main() {
   vec3 n = normalize(vN);
   if (!gl_FrontFacing) n = -n;
   vec3 view = normalize(cameraPosition - vW);
+  float shade = shadowAt(vShadow);
 
   // Deep-indigo ambient (low), cool moon key light with shadows.
-  float ambient = 0.14 + 0.08 * (0.5 + 0.5 * n.y);
-  float moon = max(dot(n, uMoon), 0.0) * shadowAt(vShadow);
-  float lum = ambient + 0.7 * moon;
+  float ambient = 0.08 + 0.06 * (0.5 + 0.5 * n.y);
+  float moon = max(dot(n, uMoon), 0.0) * shade;
+  float lum = ambient + 0.75 * moon;
 
-  // Amber lamps with quadratic falloff.
+  // Amber lamps: wide pools (about 14 units) with a soft falloff and flicker.
   float warm = 0.0;
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     vec3 l = uLamps[i] - vW;
     float d2 = dot(l, l);
-    float facing = 0.35 + 0.65 * max(dot(n, normalize(l)), 0.0);
-    warm += facing * 6.0 / (1.0 + d2);
+    float facing = 0.4 + 0.6 * max(dot(n, normalize(l)), 0.0);
+    warm += uLampPower[i] * facing / (1.0 + d2 * 0.035);
   }
   warm = clamp(warm, 0.0, 1.0);
-  lum += warm * 0.55;
 
   // A faint light carried by the hero keeps him readable at night.
   float pd = distance(vW, uPlayer + vec3(0.0, 1.5, 0.0));
-  lum += 0.12 / (1.0 + pd * pd * 0.25);
+  lum += 0.1 / (1.0 + pd * pd * 0.25);
 
   // Fresnel rim on the hero: bright silhouette against dark ground.
   if (uRim > 0.0) {
@@ -135,12 +149,12 @@ void main() {
     lum = max(lum, 0.45) + rim * uRim;
   }
 
-  // Grass catches a little extra sky light so the wind stays visible at night.
-  if (uMat == ${MAT.grass.toFixed(1)}) lum += 0.12;
-  lum = min(lum, uTier);
+  // Terrain is capped low, but lamp light may lift it past the cap.
+  lum = min(lum, uTier) + warm * (uTier < 1.0 ? 0.35 : 0.5);
 
   float extra = 0.5;
   if (uMat == ${MAT.grass.toFixed(1)}) {
+    lum += 0.1 * shade;
     extra = clamp(0.5 + vLean * 0.9, 0.0, 1.0);
   } else if (uMat == ${MAT.ground.toFixed(1)}) {
     extra = 0.0;
@@ -150,6 +164,16 @@ void main() {
       float dd = abs(t.x) + abs(t.y);
       extra = step(abs(fract(dd * 3.0) - 0.5), 0.14);
     }
+  } else if (uMat == ${MAT.water.toFixed(1)}) {
+    // Dark water: moon and lamp glints plus travelling ripple rings.
+    vec3 r = reflect(-view, vec3(0.0, 1.0, 0.0));
+    float glint = pow(max(dot(r, uMoon), 0.0), 24.0);
+    float dc = distance(vW.xz, uBasin.xz);
+    float ring = step(0.88, sin(dc * 2.6 - uTime * 2.2));
+    float dp = distance(vW.xz, uPlayer.xz);
+    ring = max(ring, step(0.9, sin(dp * 4.0 - uTime * 6.0)) * smoothstep(5.0, 1.0, dp));
+    lum = 0.06 + glint * 0.7 + warm * 0.35 + ring * 0.25;
+    extra = ring > 0.5 ? (vW.x < uBasin.x ? 0.75 : 1.0) : 0.25;
   }
 
   if (uEmissive > 0.0) {
@@ -166,7 +190,7 @@ void main() {
 
 export function glyphMaterial(
   mat: number,
-  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number } = {},
+  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number; sway?: number } = {},
 ) {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -175,6 +199,7 @@ export function glyphMaterial(
       uEmissive: { value: opts.emissive ?? 0 },
       uMotif: { value: opts.motif ? 1 : 0 },
       uRim: { value: opts.rim ?? 0 },
+      uSway: { value: opts.sway ?? 0 },
       uTier: { value: TIER[mat] ?? 1 },
     },
     vertexShader: vertex,

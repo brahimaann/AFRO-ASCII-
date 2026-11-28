@@ -3,67 +3,76 @@ import { MAT } from './glyphs';
 import { glyphMaterial } from './sceneMaterial';
 
 /**
- * The hero, a griot-sentinel (final character still to be chosen). Built from
- * simple shapes for now: a robe, a gold-banded headwrap, and the Ngoni-Blade
- * slung across the back.
+ * The hero: a griot-sentinel whose name was taken from him (the player names
+ * him). Built from simple shapes for now, scaled up so the silhouette reads:
+ * a wide conical Fulani hat, a flowing boubou with a swaying hem, and the
+ * glowing Ngoni-Blade held out on a diagonal, away from the body.
  */
 export class Player {
   readonly root = new THREE.Group();
   readonly velocity = new THREE.Vector3();
   private readonly body = new THREE.Group();
   private readonly armL: THREE.Mesh;
-  private readonly armR: THREE.Mesh;
+  private readonly armR: THREE.Group;
   private readonly robe: THREE.Mesh;
   private stride = 0;
 
   constructor() {
     // Every part carries a Fresnel rim so the silhouette reads against dark ground.
-    const cloth = glyphMaterial(MAT.cloth, { rim: 0.6, side: THREE.DoubleSide });
+    const cloth = glyphMaterial(MAT.cloth, { rim: 0.6, side: THREE.DoubleSide, sway: 1 });
+    const sleeve = glyphMaterial(MAT.cloth, { rim: 0.6 });
     const skin = glyphMaterial(MAT.skin, { rim: 0.5 });
-    const accent = glyphMaterial(MAT.accent, { rim: 0.6 });
-    const wood = glyphMaterial(MAT.wood, { rim: 0.5 });
-    const copper = glyphMaterial(MAT.glow, { emissive: 0.6 });
+    const straw = glyphMaterial(MAT.straw, { rim: 0.5, side: THREE.DoubleSide });
+    const leather = glyphMaterial(MAT.wood, { rim: 0.5 });
+    const blade = glyphMaterial(MAT.glow, { emissive: 1 });
 
-    this.robe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.75, 1.7, 10, 1, true), cloth);
+    // Boubou: a wide flared robe whose hem sways in the vertex shader.
+    this.robe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.95, 1.8, 14, 4, true), cloth);
     this.robe.position.y = 0.95;
     this.body.add(this.robe);
 
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), cloth);
-    chest.position.y = 1.75;
-    chest.scale.set(1, 0.9, 0.8);
+    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), sleeve);
+    chest.position.y = 1.8;
+    chest.scale.set(1.1, 0.9, 0.8);
     this.body.add(chest);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.27, 12, 10), skin);
-    head.position.y = 2.25;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), skin);
+    head.position.y = 2.28;
     this.body.add(head);
 
-    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.32, 12), accent);
-    wrap.position.y = 2.42;
-    this.body.add(wrap);
+    // Fulani hat (tengaade): a wide, shallow straw cone with a leather crown.
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.55, 20, 1, true), straw);
+    hat.position.y = 2.6;
+    this.body.add(hat);
+    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.35, 8), leather);
+    crown.position.y = 2.95;
+    this.body.add(crown);
 
-    const armGeo = new THREE.CylinderGeometry(0.09, 0.12, 0.8, 6);
-    armGeo.translate(0, -0.4, 0);
-    this.armL = new THREE.Mesh(armGeo, cloth);
-    this.armL.position.set(-0.42, 1.9, 0);
-    this.armR = new THREE.Mesh(armGeo, cloth);
-    this.armR.position.set(0.42, 1.9, 0);
-    this.body.add(this.armL, this.armR);
+    const armGeo = new THREE.CylinderGeometry(0.1, 0.16, 0.85, 6);
+    armGeo.translate(0, -0.42, 0);
+    this.armL = new THREE.Mesh(armGeo, sleeve);
+    this.armL.position.set(-0.5, 1.95, 0);
+    this.body.add(this.armL);
 
-    // Ngoni-Blade: gourd body, long neck with a resonant copper edge.
-    const kora = new THREE.Group();
-    const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), wood);
+    // Right arm holds the Ngoni-Blade out on a diagonal.
+    this.armR = new THREE.Group();
+    this.armR.position.set(0.5, 1.95, 0);
+    this.armR.add(new THREE.Mesh(armGeo, sleeve));
+    const ngoni = new THREE.Group();
+    const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), leather);
     gourd.scale.set(1, 1, 0.6);
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.8, 0.06), wood);
-    neck.position.y = 1.0;
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.5, 0.08), copper);
-    edge.position.set(0.07, 1.1, 0);
-    kora.add(gourd, neck, edge);
-    kora.position.set(0, 1.2, -0.38);
-    kora.rotation.z = 0.6;
-    this.body.add(kora);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.9, 0.12), blade);
+    edge.position.y = 1.05;
+    ngoni.add(gourd, edge);
+    ngoni.position.y = -0.85;
+    ngoni.rotation.set(0.5, 0, -2.1);
+    this.armR.add(ngoni);
+    this.armR.rotation.z = 0.35;
+    this.body.add(this.armR);
 
+    this.body.scale.setScalar(1.3);
     this.root.add(this.body);
-    this.root.position.set(0, 0, 4);
+    this.root.position.set(4, 0, 6);
   }
 
   /** move: desired direction on the ground plane, length 0..1. */
@@ -86,7 +95,7 @@ export class Player {
     const amt = Math.min(flat / 6, 1.4);
     this.body.position.y = Math.abs(Math.sin(this.stride)) * 0.12 * amt;
     this.armL.rotation.x = Math.sin(this.stride) * 0.9 * amt;
-    this.armR.rotation.x = -Math.sin(this.stride) * 0.9 * amt;
+    this.armR.rotation.x = -Math.sin(this.stride) * 0.4 * amt;
     this.robe.rotation.z = Math.sin(this.stride) * 0.06 * amt;
     this.body.rotation.x = 0.15 * amt;
   }
