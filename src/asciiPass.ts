@@ -86,6 +86,7 @@ uniform vec3 uPalLab[${PAL_N}];
 uniform float uSnap;
 // Drained-zone ash tint and strength.
 uniform vec3 uAsh;
+uniform vec3 uIndigo;
 uniform float uDrain;
 uniform sampler2D uDepth;
 uniform sampler2D uReflect;
@@ -242,6 +243,16 @@ void main() {
     float count = uCount[mat];
     idx = floor(lum * (count - 1.0) + 0.5);
     if (lum > 0.06) idx = max(idx, 1.0);
+    // Negative space: unlit open ground is mostly empty cells and dots, so
+    // massing reads against it; lamp light brings the full ramp back.
+    if (mat == ${MAT.ground} && s.b <= 0.5) {
+      float gap = s.a < 0.25 ? 0.55 : 0.3;
+      if (hash(cell * 0.73 + 3.1) < gap) idx = 0.0;
+      else idx = min(idx, s.a < 0.5 ? 2.0 : 3.0);
+    }
+    // Flat walls and beams lean on the sparser end of their ramp; the dense
+    // glyphs are kept for strongly lit faces.
+    if (mat == ${MAT.banco} || mat == ${MAT.wood}) idx = max(lum > 0.06 ? 1.0 : 0.0, floor(lum * (count - 1.0) * 0.8 + 0.5));
 
     if (mat == ${MAT.ground} && s.b > 0.5) {
       row = uMotifRow;
@@ -258,11 +269,13 @@ void main() {
         int rm = matOf(refl);
         if (rm != 0 && rm != ${MAT.water}) {
           cm = rm;
-          clum = refl.r;
-          cwarm = refl.a;
-          dim = 0.45;
+          // Lift the reflection so inverted towers read, cooler and dimmer
+          // than the real thing.
+          clum = max(refl.r * 1.4, 0.35);
+          cwarm = refl.a * 0.6;
+          dim = 0.72;
           row = uRow[rm];
-          idx = max(1.0, floor(refl.r * (uCount[rm] - 1.0) + 0.5));
+          idx = max(1.0, floor(clum * (uCount[rm] - 1.0) + 0.5));
         }
       }
     } else if (mat == ${MAT.grass}) {
@@ -273,7 +286,11 @@ void main() {
 
     // Sobel on linear depth: crisp strokes on silhouettes and tower edges,
     // drawn only on the nearer side of a depth step.
-    if (mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves}) {
+    // The far side of a step is carved to an empty cell: a dark outline that
+    // separates overlapping walls and lifts the hero off the ground.
+    bool strokes = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves};
+    bool carves = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.vfx} && mat != ${MAT.glow};
+    if (strokes || carves) {
       float d00 = depthAt(cell + vec2(-1.0, -1.0));
       float d10 = depthAt(cell + vec2(0.0, -1.0));
       float d20 = depthAt(cell + vec2(1.0, -1.0));
@@ -288,17 +305,27 @@ void main() {
       float avg = (d00 + d10 + d20 + d01 + d21 + d02 + d12 + d22) / 8.0;
       float mag = length(vec2(gx, gy)) / d11;
       // Far geometry (the horizon ring) is skipped so it doesn't fizz with strokes.
-      if (mag > 0.35 && d11 <= avg && d11 < uEdgeFar) {
+      if (strokes && mag > 0.35 && d11 <= avg && d11 < uEdgeFar) {
         float a = atan(gy, gx) + 1.5707963;
         float o = mod(a + 0.3926991, 3.1415926);
         row = uEdgeRow;
         idx = 1.0 + floor(o / 0.7853982);
         lum = min(1.0, lum + 0.3);
+      } else if (carves && mag > 0.5 && d11 > avg * 1.02 && d11 < uEdgeFar) {
+        idx = 0.0;
       }
     }
 
     if (cm == mat) clum = lum;
     col = mix(uDark[cm], uRamp[cm], clum);
+    bool hero = cm == ${MAT.cloth} || cm == ${MAT.skin} || cm == ${MAT.straw};
+    bool emits = cm == ${MAT.glow} || cm == ${MAT.vfx};
+    // Cold shadow base: unlit faces of terrain and architecture settle into
+    // deep indigo, the complement the amber lamps play against.
+    if (!hero && !emits) {
+      float cold = (1.0 - smoothstep(0.15, 0.6, clum)) * (1.0 - smoothstep(0.2, 0.65, cwarm));
+      col = mix(col, uIndigo * (0.9 + clum * 1.2), cold * 0.85);
+    }
     // Lamp light tints toward the lamps' own colour (amber fire, gold
     // lanterns); reflections fall back to amber.
     vec4 lgt = lightAt(cell);
@@ -307,7 +334,9 @@ void main() {
       float m = max(max(lgt.r, lgt.g), lgt.b);
       if (m > 0.001) hue = lgt.rgb / m;
     }
-    col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92));
+    // The hero keeps his bone-white cloth under lamps so he never melts into
+    // the lit plaza; everything else takes the full tint.
+    col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92) * (hero ? 0.3 : 1.0));
     col *= dim;
     // Drained zone: ash and slate. Only emissive glyphs (embers, the blade,
     // telegraphs) keep their colour.
@@ -405,6 +434,7 @@ export class AsciiRenderer {
         uPalLab: { value: PAL_ANCHORS.map((h) => new THREE.Vector3(...oklabOf(h))) },
         uSnap: { value: 1 },
         uAsh: { value: new THREE.Color(P.slate) },
+        uIndigo: { value: new THREE.Color(P.deepIndigo) },
         uDrain: { value: 0.85 },
         uWarm: { value: new THREE.Color(P.lanternAmber) },
         uBg: { value: new THREE.Color(P.background) },
@@ -412,7 +442,7 @@ export class AsciiRenderer {
         uMotifRow: { value: rowIndex('motif') },
         uStarRow: { value: rowIndex('stars') },
         uEdgeRow: { value: rowIndex('edges') },
-        uGlow: { value: 3.2 },
+        uGlow: { value: 2.2 },
         uEdgeFar: { value: 95 },
         uGlitch: { value: 0 },
       },
@@ -424,11 +454,12 @@ export class AsciiRenderer {
     this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
 
     // Post-ASCII bloom: emissive glyphs bleed soft light over nearby cells.
-    // Emissive glyphs are boosted to 3.2x so they sit far above the threshold;
+    // Emissive glyphs are boosted to 2.2x: enough to cross the threshold,
+    // gentle enough that braziers keep their glyphs instead of blowing out;
     // the threshold stays above bone white (luma ~0.88) so cloth stays crisp.
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.quadScene, this.quadCamera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.55, 0.9);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.35, 0.9);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
   }
