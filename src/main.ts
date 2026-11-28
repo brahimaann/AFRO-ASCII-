@@ -4,7 +4,7 @@ import { AsciiRenderer } from './asciiPass';
 import { buildWorld } from './world';
 import { Player } from './player';
 import { shared, MoonShadow } from './sceneMaterial';
-import { ResonanceRing } from './vfx';
+import { ResonanceRing, BrazierSparks, BladeTrail } from './vfx';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -22,11 +22,15 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, updateLights, noReflect } = buildWorld(scene);
+const { dust, updateLights, noReflect, colliders, braziers } = buildWorld(scene);
 const ring = new ResonanceRing(scene);
 const moon = new MoonShadow();
 const player = new Player();
+player.setColliders(colliders);
 scene.add(player.root);
+const sparks = new BrazierSparks(scene, braziers);
+const trail = new BladeTrail(scene);
+const tip = new THREE.Vector3();
 
 // Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
@@ -92,7 +96,14 @@ function frame() {
   camera.position.lerp(desired, 1 - Math.exp(-dt * 6));
   camera.lookAt(p.x, p.y + 1.2, p.z);
 
-  moon.render(renderer, scene, p, [dust]);
+  // The trail brightens with speed (sprinting pushes it near full glow).
+  player.root.updateMatrixWorld(true);
+  player.bladeTip.getWorldPosition(tip);
+  const speed = Math.hypot(player.velocity.x, player.velocity.z);
+  trail.update(tip, THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95));
+
+  ascii.edgeFar = 95 + (distance - 58);
+  moon.render(renderer, scene, p, [dust, sparks.points, trail.line]);
   ascii.render(scene, camera, t, noReflect);
   requestAnimationFrame(frame);
 }
@@ -101,4 +112,4 @@ camera.position.set(4, 39, 49);
 requestAnimationFrame(frame);
 
 // Small hook for automated screenshots and debugging.
-(window as unknown as { game: unknown }).game = { player, camera, keys, ring };
+(window as unknown as { game: unknown }).game = { player, camera, keys, ring, colliders, trail, sparks };

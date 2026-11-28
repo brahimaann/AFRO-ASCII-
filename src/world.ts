@@ -185,11 +185,33 @@ function dust(): THREE.Points {
   return points;
 }
 
+/** Solid round footprint on the ground plane (towers, trunks, basin). */
+export interface CircleCollider {
+  x: number;
+  z: number;
+  r: number;
+}
+/** Solid oriented box on the ground plane; rot matches the mesh's rotation.y. */
+export interface BoxCollider {
+  x: number;
+  z: number;
+  halfW: number;
+  halfD: number;
+  rot: number;
+}
+export interface Colliders {
+  circles: CircleCollider[];
+  boxes: BoxCollider[];
+}
+
 export function buildWorld(scene: THREE.Scene): {
   dust: THREE.Object3D;
   updateLights: (t: number) => void;
   noReflect: THREE.Object3D[];
+  colliders: Colliders;
+  braziers: THREE.Vector3[];
 } {
+  const colliders: Colliders = { circles: [], boxes: [] };
   const ground = new THREE.Mesh(new THREE.CircleGeometry(FIELD_R + 30, 64), glyphMaterial(MAT.ground));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
@@ -222,6 +244,9 @@ export function buildWorld(scene: THREE.Scene): {
     group.rotation.y = Math.atan2(PLAZA.x - x, PLAZA.y + 4 - z) + (ruined ? 0.6 : 0);
     group.updateMatrixWorld();
     scene.add(group);
+    // The base is a square of half-diagonal 0.55w; 0.5w sits between its
+    // inscribed and circumscribed circles.
+    colliders.circles.push({ x, z, r: w * 0.5 });
     if (!ruined) lamps.push({ pos: group.localToWorld(lamp), power: 0.7, flicker: 0.15 });
   }
 
@@ -238,6 +263,7 @@ export function buildWorld(scene: THREE.Scene): {
     wall.position.set(x, h / 2, z);
     wall.rotation.y = rot;
     scene.add(wall);
+    colliders.boxes.push({ x, z, halfW: len / 2, halfD: 0.45, rot });
   }
 
   // Sunken water basin: a stone rim around dark water.
@@ -250,6 +276,7 @@ export function buildWorld(scene: THREE.Scene): {
   water.position.set(BASIN.x, 0.06, BASIN.y);
   scene.add(water);
   shared.uBasin.value.set(BASIN.x, 0.06, BASIN.y);
+  colliders.circles.push({ x: BASIN.x, z: BASIN.y, r: BASIN_R + 0.5 });
 
   // Staggered braziers.
   const braziers: [number, number][] = [
@@ -263,6 +290,7 @@ export function buildWorld(scene: THREE.Scene): {
     const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.6, 6), glyphMaterial(MAT.glow, { emissive: 1 }));
     brazier.position.set(x, 0.4, z);
     scene.add(brazier);
+    colliders.circles.push({ x, z, r: 0.45 });
     lamps.push({ pos: brazier.position.clone().setY(1.2), power: 1, flicker: 0.3 });
   }
 
@@ -277,6 +305,7 @@ export function buildWorld(scene: THREE.Scene): {
     t.position.set(x, 0, z);
     t.rotation.y = x;
     scene.add(t);
+    colliders.circles.push({ x, z, r: 2.0 * sc });
   }
 
   lamps.slice(0, MAX_LAMPS).forEach((l, i) => shared.uLamps.value[i].copy(l.pos));
@@ -288,5 +317,11 @@ export function buildWorld(scene: THREE.Scene): {
       shared.uLampPower.value[i] = l.power * (1 - l.flicker * 0.5 + l.flicker * 0.5 * f);
     });
   };
-  return { dust: dustPoints, updateLights, noReflect: [ground, plaza, grass, water, dustPoints] };
+  return {
+    dust: dustPoints,
+    updateLights,
+    noReflect: [ground, plaza, grass, water, dustPoints],
+    colliders,
+    braziers: braziers.map(([x, z]) => new THREE.Vector3(x, 0.7, z)),
+  };
 }

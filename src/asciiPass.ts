@@ -72,6 +72,8 @@ uniform float uMotifRow;
 uniform float uStarRow;
 uniform float uEdgeRow;
 uniform float uGlow;
+// Depth beyond which Sobel strokes are skipped (95 at the default zoom).
+uniform float uEdgeFar;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -175,7 +177,7 @@ void main() {
 
     // Sobel on linear depth: crisp strokes on silhouettes and tower edges,
     // drawn only on the nearer side of a depth step.
-    if (mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx}) {
+    if (mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves}) {
       float d00 = depthAt(cell + vec2(-1.0, -1.0));
       float d10 = depthAt(cell + vec2(0.0, -1.0));
       float d20 = depthAt(cell + vec2(1.0, -1.0));
@@ -189,7 +191,8 @@ void main() {
       float gy = (d02 + 2.0 * d12 + d22) - (d00 + 2.0 * d10 + d20);
       float avg = (d00 + d10 + d20 + d01 + d21 + d02 + d12 + d22) / 8.0;
       float mag = length(vec2(gx, gy)) / d11;
-      if (mag > 0.35 && d11 <= avg) {
+      // Far geometry (the horizon ring) is skipped so it doesn't fizz with strokes.
+      if (mag > 0.35 && d11 <= avg && d11 < uEdgeFar) {
         float a = atan(gy, gx) + 1.5707963;
         float o = mod(a + 0.3926991, 3.1415926);
         row = uEdgeRow;
@@ -228,6 +231,8 @@ export class AsciiRenderer {
   private readonly material: THREE.ShaderMaterial;
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
+  /** Sobel strokes are skipped past this view depth; main.ts scales it with zoom. */
+  edgeFar = 95;
   cols = 1;
   rows = 1;
 
@@ -280,6 +285,7 @@ export class AsciiRenderer {
         uStarRow: { value: rowIndex('stars') },
         uEdgeRow: { value: rowIndex('edges') },
         uGlow: { value: 3.2 },
+        uEdgeFar: { value: 95 },
       },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: fragment,
@@ -322,6 +328,7 @@ export class AsciiRenderer {
    */
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, time: number, noReflect: THREE.Object3D[] = []) {
     this.material.uniforms.uTime.value = time;
+    this.material.uniforms.uEdgeFar.value = this.edgeFar;
     this.material.uniforms.uNear.value = camera.near;
     this.material.uniforms.uFar.value = camera.far;
     this.renderer.setClearColor(0x000000, 0);

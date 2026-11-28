@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAT } from './glyphs';
 import { glyphMaterial } from './sceneMaterial';
+import type { Colliders } from './world';
 
 /**
  * The hero: a griot-sentinel whose name was taken from him (the player names
@@ -11,6 +12,10 @@ import { glyphMaterial } from './sceneMaterial';
 export class Player {
   readonly root = new THREE.Group();
   readonly velocity = new THREE.Vector3();
+  /** Marker at the end of the Ngoni-Blade, for the light trail. */
+  readonly bladeTip = new THREE.Object3D();
+  static readonly RADIUS = 0.65;
+  private colliders: Colliders = { circles: [], boxes: [] };
   private readonly body = new THREE.Group();
   private readonly armL: THREE.Mesh;
   private readonly armR: THREE.Group;
@@ -24,7 +29,7 @@ export class Player {
     const skin = glyphMaterial(MAT.skin, { rim: 0.5 });
     const straw = glyphMaterial(MAT.straw, { rim: 0.5, side: THREE.DoubleSide });
     const leather = glyphMaterial(MAT.wood, { rim: 0.5 });
-    const blade = glyphMaterial(MAT.glow, { emissive: 1 });
+    const blade = glyphMaterial(MAT.glow, { emissive: 0.85 });
 
     // Boubou: a wide flared robe whose hem sways in the vertex shader.
     this.robe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.95, 1.8, 14, 4, true), cloth);
@@ -63,6 +68,8 @@ export class Player {
     gourd.scale.set(1, 1, 0.6);
     const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 0.18), blade);
     edge.position.y = 1.15;
+    this.bladeTip.position.y = 1.05;
+    edge.add(this.bladeTip);
     ngoni.add(gourd, edge);
     ngoni.position.y = -0.85;
     ngoni.rotation.set(0.5, 0, -2.1);
@@ -75,12 +82,71 @@ export class Player {
     this.root.position.set(4, 0, 6);
   }
 
+  setColliders(c: Colliders) {
+    this.colliders = c;
+  }
+
+  /** Pushes the player's circle out of every world collider. */
+  private resolveCollisions() {
+    const p = this.root.position;
+    const R = Player.RADIUS;
+    for (const c of this.colliders.circles) {
+      const dx = p.x - c.x;
+      const dz = p.z - c.z;
+      const min = c.r + R;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2) || 1e-4;
+      p.x = c.x + (dx / d) * min;
+      p.z = c.z + (dz / d) * min;
+    }
+    for (const b of this.colliders.boxes) {
+      // Into the box's frame (inverse of rotation.y = rot).
+      const cos = Math.cos(b.rot);
+      const sin = Math.sin(b.rot);
+      const dx = p.x - b.x;
+      const dz = p.z - b.z;
+      const lx = dx * cos - dz * sin;
+      const lz = dx * sin + dz * cos;
+      const cx = THREE.MathUtils.clamp(lx, -b.halfW, b.halfW);
+      const cz = THREE.MathUtils.clamp(lz, -b.halfD, b.halfD);
+      let ox = lx - cx;
+      let oz = lz - cz;
+      const d2 = ox * ox + oz * oz;
+      if (d2 >= R * R) continue;
+      let nx: number;
+      let nz: number;
+      if (d2 > 1e-8) {
+        const d = Math.sqrt(d2);
+        nx = (ox / d) * (R - d);
+        nz = (oz / d) * (R - d);
+      } else {
+        // Centre inside the box: leave by the nearest face.
+        const px = b.halfW - Math.abs(lx);
+        const pz = b.halfD - Math.abs(lz);
+        if (px < pz) {
+          nx = Math.sign(lx || 1) * (px + R);
+          nz = 0;
+        } else {
+          nx = 0;
+          nz = Math.sign(lz || 1) * (pz + R);
+        }
+      }
+      ox = nx;
+      oz = nz;
+      // Back to world space.
+      p.x += ox * cos + oz * sin;
+      p.z += -ox * sin + oz * cos;
+    }
+  }
+
   /** move: desired direction on the ground plane, length 0..1. */
   update(dt: number, move: THREE.Vector2, sprint: boolean) {
     const speed = sprint ? 11 : 6;
     const target = new THREE.Vector3(move.x * speed, 0, move.y * speed);
     this.velocity.lerp(target, 1 - Math.exp(-dt * 10));
     this.root.position.addScaledVector(this.velocity, dt);
+    this.resolveCollisions();
 
     const flat = Math.hypot(this.velocity.x, this.velocity.z);
     if (flat > 0.3) {
