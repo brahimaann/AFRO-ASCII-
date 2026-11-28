@@ -366,6 +366,7 @@ export class AsciiRenderer {
   private renderReflection(scene: THREE.Scene, camera: THREE.Camera, noReflect: THREE.Object3D[]) {
     shared.uMirrorY.value = shared.uBasin.value.y;
     shared.uMirror.value = 1;
+    const was = noReflect.map((o) => o.visible);
     noReflect.forEach((o) => (o.visible = false));
     const swapped: THREE.Material[] = [];
     scene.traverseVisible((o) => {
@@ -379,7 +380,7 @@ export class AsciiRenderer {
     this.renderer.clear();
     this.renderer.render(scene, camera);
     swapped.forEach((m) => (m.side = THREE.FrontSide));
-    noReflect.forEach((o) => (o.visible = true));
+    noReflect.forEach((o, i) => (o.visible = was[i]));
     shared.uMirror.value = 0;
   }
 }
