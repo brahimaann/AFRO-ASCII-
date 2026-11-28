@@ -13,18 +13,33 @@ interface Look {
   light: string;
 }
 
-/** One glyph set and one colour ramp per material. */
+/** Brahima's palette: high-contrast night and desert colours on near-black. */
+export const PALETTE = {
+  background: '#08080A',
+  ochre: '#C88A3B',
+  terracotta: '#A64B2A',
+  boneWhite: '#E6DFD3',
+  deepIndigo: '#1C2951',
+  slate: '#3A4F7A',
+  lanternAmber: '#FF9E3D',
+  signalGreen: '#4B9560',
+  astralGold: '#F2C94C',
+} as const;
+
+const P = PALETTE;
+
+/** One glyph set and one colour ramp (shadow to lit) per material. */
 const LOOKS: Record<number, Look> = {
-  [MAT.ground]: { row: 'ground', dark: '#140f22', light: '#6a5480' },
-  [MAT.grass]: { row: 'grass', dark: '#2a4a22', light: '#d8d27a' },
-  [MAT.cloth]: { row: 'cloth', dark: '#1b2246', light: '#c9d4ff' },
-  [MAT.skin]: { row: 'skin', dark: '#2a160c', light: '#c98a5a' },
-  [MAT.banco]: { row: 'banco', dark: '#3a2414', light: '#f2c58c' },
-  [MAT.wood]: { row: 'wood', dark: '#24150c', light: '#a27a52' },
-  [MAT.glow]: { row: 'glow', dark: '#7a3a10', light: '#ffd27a' },
-  [MAT.dust]: { row: 'dust', dark: '#5a4a3a', light: '#d9b98a' },
-  [MAT.accent]: { row: 'cloth', dark: '#4a2a06', light: '#ffcf4a' },
-  [MAT.leaves]: { row: 'wood', dark: '#0f2a22', light: '#5fb39a' },
+  [MAT.ground]: { row: 'ground', dark: P.deepIndigo, light: P.terracotta },
+  [MAT.grass]: { row: 'grass', dark: P.deepIndigo, light: P.signalGreen },
+  [MAT.cloth]: { row: 'cloth', dark: P.deepIndigo, light: P.boneWhite },
+  [MAT.skin]: { row: 'skin', dark: P.deepIndigo, light: P.ochre },
+  [MAT.banco]: { row: 'banco', dark: P.deepIndigo, light: P.ochre },
+  [MAT.wood]: { row: 'wood', dark: P.deepIndigo, light: P.terracotta },
+  [MAT.glow]: { row: 'glow', dark: P.terracotta, light: P.lanternAmber },
+  [MAT.dust]: { row: 'dust', dark: P.slate, light: P.ochre },
+  [MAT.accent]: { row: 'cloth', dark: P.terracotta, light: P.astralGold },
+  [MAT.leaves]: { row: 'wood', dark: P.deepIndigo, light: P.signalGreen },
 };
 
 const fragment = /* glsl */ `
@@ -40,6 +55,7 @@ uniform vec3 uDark[${MAX_MATS}];
 uniform vec3 uLight[${MAX_MATS}];
 uniform vec3 uWarm;
 uniform vec3 uBg;
+uniform vec3 uStar;
 uniform float uMotifRow;
 uniform float uStarRow;
 
@@ -67,7 +83,7 @@ void main() {
     if (r > 0.985 && cell.y > uGrid.y * 0.45) {
       row = uStarRow;
       idx = r > 0.996 ? 3.0 : (fract(r * 91.0 + uTime * 0.2) > 0.5 ? 1.0 : 2.0);
-      col = vec3(0.55, 0.6, 0.8);
+      col = uStar;
     }
   } else {
     float lum = s.r;
@@ -146,8 +162,9 @@ export class AsciiRenderer {
         uCount: { value: countArr },
         uDark: { value: dark },
         uLight: { value: light },
-        uWarm: { value: new THREE.Color('#ff9a3c') },
-        uBg: { value: new THREE.Color('#07060d') },
+        uWarm: { value: new THREE.Color(P.lanternAmber) },
+        uBg: { value: new THREE.Color(P.background) },
+        uStar: { value: new THREE.Color(P.slate).lerp(new THREE.Color(P.boneWhite), 0.4) },
         uMotifRow: { value: rowIndex('motif') },
         uStarRow: { value: rowIndex('stars') },
       },
