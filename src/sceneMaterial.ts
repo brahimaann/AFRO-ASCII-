@@ -24,6 +24,9 @@ export const shared = {
   uLampPower: { value: new Array(MAX_LAMPS).fill(0) as number[] },
   /** Centre of the courtyard water basin (y = water level). */
   uBasin: { value: new THREE.Vector3(0, -999, 0) },
+  /** 1 while rendering the basin's planar reflection (geometry mirrored about uMirrorY). */
+  uMirror: { value: 0 },
+  uMirrorY: { value: 0 },
   uShadowMap: { value: null as THREE.Texture | null },
   uShadowMatrix: { value: new THREE.Matrix4() },
 };
@@ -41,6 +44,8 @@ uniform float uMat;
 uniform vec3 uPlayer;
 uniform mat4 uShadowMatrix;
 uniform float uSway;
+uniform float uMirror;
+uniform float uMirrorY;
 varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
@@ -81,7 +86,10 @@ void main() {
   vN = normalize(mat3(modelMatrix) * nrm);
   vW = w.xyz;
   vShadow = uShadowMatrix * w;
-  gl_Position = projectionMatrix * viewMatrix * w;
+  // Reflection pass: mirror only the drawn position; lighting uses the real one.
+  vec4 drawn = w;
+  if (uMirror > 0.5) drawn.y = 2.0 * uMirrorY - drawn.y;
+  gl_Position = projectionMatrix * viewMatrix * drawn;
 }
 `;
 
@@ -94,6 +102,8 @@ uniform vec3 uLamps[${MAX_LAMPS}];
 uniform float uLampPower[${MAX_LAMPS}];
 uniform vec3 uBasin;
 uniform float uEmissive;
+uniform float uDouble;
+uniform float uMirror;
 uniform float uMotif;
 uniform float uRim;
 uniform float uTier;
@@ -102,6 +112,15 @@ varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
 varying vec4 vShadow;
+
+float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash2(i), hash2(i + vec2(1.0, 0.0)), u.x), mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), u.x), u.y);
+}
 
 float shadowAt(vec4 sc) {
   vec3 c = sc.xyz / sc.w * 0.5 + 0.5;
@@ -120,14 +139,27 @@ float shadowAt(vec4 sc) {
 
 void main() {
   vec3 n = normalize(vN);
-  if (!gl_FrontFacing) n = -n;
+  // Mirroring flips winding; double-sided materials must flip their facing test.
+  bool front = gl_FrontFacing;
+  if (uMirror > 0.5 && uDouble > 0.5) front = !front;
+  if (!front) n = -n;
   vec3 view = normalize(cameraPosition - vW);
   float shade = shadowAt(vShadow);
 
   // Deep-indigo ambient (low), cool moon key light with shadows.
   float ambient = 0.08 + 0.06 * (0.5 + 0.5 * n.y);
   float moon = max(dot(n, uMoon), 0.0) * shade;
-  float lum = ambient + 0.75 * moon;
+  // Flat ground takes less moon so it sits under its value cap instead of
+  // flattening against it; world-space soil noise breaks it up.
+  float groundDamp = uMat == ${MAT.ground.toFixed(1)} ? 0.42 : 1.0;
+  float lum = ambient + 0.75 * moon * groundDamp;
+  if (uMat == ${MAT.ground.toFixed(1)}) {
+    float soil = vnoise(vW.xz * 0.35) * 0.65 + vnoise(vW.xz * 1.3 + 7.0) * 0.35;
+    lum *= mix(0.7, 1.2, soil);
+  } else if (uMat == ${MAT.leaves.toFixed(1)}) {
+    // Canopies: darker underneath, lit on top.
+    lum *= mix(0.45, 1.15, smoothstep(5.5, 11.0, vW.y));
+  }
 
   // Amber lamps: wide pools (about 14 units) with a soft falloff and flicker.
   float warm = 0.0;
@@ -200,6 +232,7 @@ export function glyphMaterial(
       uMotif: { value: opts.motif ? 1 : 0 },
       uRim: { value: opts.rim ?? 0 },
       uSway: { value: opts.sway ?? 0 },
+      uDouble: { value: opts.side === THREE.DoubleSide ? 1 : 0 },
       uTier: { value: TIER[mat] ?? 1 },
     },
     vertexShader: vertex,

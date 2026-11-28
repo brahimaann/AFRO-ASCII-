@@ -33,6 +33,7 @@ export const ROWS = {
   skin: ' .-~=oO@',
   banco: ' .:=[]H#@',
   wood: ' .:%&8B@',
+  leaves: ' .,:;*o0@', // baobab canopies
   glow: ' .*oO@@@',
   dust: " .'`",
   stars: ' .+*',

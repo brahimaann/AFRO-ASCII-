@@ -4,16 +4,17 @@ An original, story-driven action game set in **Kumbi-Sankore**, a fictional afro
 
 Everything on screen is drawn with text characters, in real time, in the browser.
 
-![The hero casting a resonance ring in the courtyard, beside the water basin](docs/courtyard.png)
+![The hero casting a resonance ring in the courtyard, beside the water basin](docs/gemini-fixes.png)
 
 ## How the renderer works
 
-1. The 3D scene is rendered into a small buffer with one pixel per character cell. Each pixel stores brightness, a material id, an extra value (grass lean or floor motif) and warm lantern light.
+1. The 3D scene is rendered into a small buffer at twice the character grid (2x2 samples per cell). Each cell keeps the highest-priority material in its block (emissive, then hero, then props, then grass, then ground), so thin shapes never fall between cells. Each pixel stores brightness, a material id, an extra value (grass lean or floor motif) and warm lantern light.
 2. A full-screen pass turns each cell into a glyph. Every material has its own glyph set and colour ramp (`src/glyphs.ts`, `src/asciiPass.ts`), so grass reads as `/ | \`, banco walls as `H # ]`, the hero's robe as `s z S Z`.
 3. A Sobel filter on scene depth draws silhouette strokes (`- / | \`) on the nearer side of every depth step.
 4. Lighting keeps three value tiers: dark ground, mid architecture, bright hero. A cool moon casts shadows from a depth map that follows the player, amber lamps pool light with quadratic falloff, and the hero has a Fresnel rim light.
 5. A bloom pass runs after the ASCII pass. Emissive glyphs (braziers, the Ngoni-Blade, effects) are pushed above 1.0 so only they bleed light into neighbouring cells.
-6. Cells are 7 x 9 px (about 270 columns at 1080p) and the glyph atlas is rebuilt at the exact device-pixel cell size, so glyphs stay crisp.
+6. The water basin shows a planar reflection: the scene is drawn a second time, mirrored about the water level, and water cells draw the reflected material's own glyphs at 45% brightness between the ripple arcs.
+7. Cells are 7 x 9 px (about 270 columns at 1080p) and the glyph atlas is rebuilt at the exact device-pixel cell size, so glyphs stay crisp.
 
 ## Run it
 

@@ -3,6 +3,7 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { shared } from './sceneMaterial';
 import { MAT, ROWS, ROW_NAMES, ATLAS_COLS, rowIndex, buildGlyphAtlas, type RowName } from './glyphs';
 
 /** Character cell size in CSS pixels. */
@@ -43,7 +44,7 @@ const LOOKS: Record<number, Look> = {
   [MAT.glow]: { row: 'glow', dark: P.terracotta, light: P.lanternAmber },
   [MAT.dust]: { row: 'dust', dark: P.slate, light: P.ochre },
   [MAT.accent]: { row: 'cloth', dark: P.terracotta, light: P.astralGold },
-  [MAT.leaves]: { row: 'wood', dark: P.deepIndigo, light: P.signalGreen },
+  [MAT.leaves]: { row: 'leaves', dark: P.deepIndigo, light: P.signalGreen },
   [MAT.straw]: { row: 'straw', dark: P.terracotta, light: P.astralGold },
   [MAT.water]: { row: 'water', dark: '#060A12', light: P.boneWhite },
   [MAT.vfx]: { row: 'vfx', dark: P.terracotta, light: P.astralGold },
@@ -52,6 +53,7 @@ const LOOKS: Record<number, Look> = {
 const fragment = /* glsl */ `
 uniform sampler2D uScene;
 uniform sampler2D uDepth;
+uniform sampler2D uReflect;
 uniform sampler2D uAtlas;
 uniform vec2 uGrid;
 uniform vec2 uCell;
@@ -73,14 +75,45 @@ uniform float uGlow;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
-vec4 sampleCell(vec2 cell) { return texture2D(uScene, (cell + 0.5) / uGrid); }
+int matOf(vec4 s) { return int(s.g * 255.0 + 0.5); }
 
-float depthAt(vec2 cell) {
-  float z = texture2D(uDepth, (cell + 0.5) / uGrid).r * 2.0 - 1.0;
-  return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
+// Which material wins a 2x2 block: emissive > hero > props > grass > ground and sky.
+float priorityOf(int m) {
+  if (m == ${MAT.glow} || m == ${MAT.vfx}) return 4.0;
+  if (m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent}) return 3.0;
+  if (m == ${MAT.banco} || m == ${MAT.wood} || m == ${MAT.leaves} || m == ${MAT.water}) return 2.0;
+  if (m == ${MAT.grass}) return 1.5;
+  return 1.0;
 }
 
-int matOf(vec4 s) { return int(s.g * 255.0 + 0.5); }
+// The scene buffer is 2x the cell grid. Resolve each 2x2 block to one cell so
+// thin shapes (the blade, ring dashes) never fall between samples.
+vec4 sampleCell(vec2 cell) {
+  vec2 res = uGrid * 2.0;
+  vec2 base = cell * 2.0;
+  vec4 s0 = texture2D(uScene, (base + vec2(0.5, 0.5)) / res);
+  vec4 s1 = texture2D(uScene, (base + vec2(1.5, 0.5)) / res);
+  vec4 s2 = texture2D(uScene, (base + vec2(0.5, 1.5)) / res);
+  vec4 s3 = texture2D(uScene, (base + vec2(1.5, 1.5)) / res);
+  vec4 best = s0;
+  float bp = priorityOf(matOf(s0));
+  float p1 = priorityOf(matOf(s1));
+  if (p1 > bp) { best = s1; bp = p1; }
+  float p2 = priorityOf(matOf(s2));
+  if (p2 > bp) { best = s2; bp = p2; }
+  float p3 = priorityOf(matOf(s3));
+  if (p3 > bp) { best = s3; bp = p3; }
+  float avgLum = (s0.r + s1.r + s2.r + s3.r) * 0.25;
+  float avgWarm = (s0.a + s1.a + s2.a + s3.a) * 0.25;
+  // Emissive and hero cells keep their peak brightness so they stay crisp.
+  float lum = bp >= 3.0 ? max(best.r, avgLum) : mix(avgLum, best.r, 0.5);
+  return vec4(lum, best.g, best.b, max(best.a, avgWarm));
+}
+
+float depthAt(vec2 cell) {
+  float z = texture2D(uDepth, (cell * 2.0 + 0.5) / (uGrid * 2.0)).r * 2.0 - 1.0;
+  return 2.0 * uNear * uFar / (uFar + uNear - z * (uFar - uNear));
+}
 
 void main() {
   vec2 cell = floor(gl_FragCoord.xy / uCell);
@@ -102,6 +135,11 @@ void main() {
     }
   } else {
     float lum = s.r;
+    // Colour source: this cell's material, or the reflected one on water.
+    int cm = mat;
+    float clum = lum;
+    float cwarm = s.a;
+    float dim = 1.0;
     row = uRow[mat];
     float count = uCount[mat];
     idx = floor(lum * (count - 1.0) + 0.5);
@@ -110,10 +148,25 @@ void main() {
     if (mat == ${MAT.ground} && s.b > 0.5) {
       row = uMotifRow;
     } else if (mat == ${MAT.water}) {
-      // Ripple arcs open toward the basin centre; otherwise glints.
+      // Ripple arcs open toward the basin centre. Between them the water shows
+      // the planar reflection, drawn with the reflected material's own glyphs
+      // at reduced brightness, or a glint where nothing is reflected.
       if (s.b > 0.9) idx = 4.0;
       else if (s.b > 0.6) idx = 3.0;
-      else idx = lum > 0.3 ? 2.0 : (lum > 0.1 ? 1.0 : 0.0);
+      else {
+        idx = lum > 0.3 ? 2.0 : (lum > 0.1 ? 1.0 : 0.0);
+        vec2 ruv = (cell + 0.5) / uGrid + vec2(sin(uTime * 3.0 + cell.y * 0.6) * 0.004, 0.0);
+        vec4 refl = texture2D(uReflect, ruv);
+        int rm = matOf(refl);
+        if (rm != 0 && rm != ${MAT.water}) {
+          cm = rm;
+          clum = refl.r;
+          cwarm = refl.a;
+          dim = 0.45;
+          row = uRow[rm];
+          idx = max(1.0, floor(refl.r * (uCount[rm] - 1.0) + 0.5));
+        }
+      }
     } else if (mat == ${MAT.grass}) {
       if (lum < 0.12) idx = 1.0;
       else if (r > 0.93) idx = 2.0;
@@ -145,10 +198,12 @@ void main() {
       }
     }
 
-    col = mix(uDark[mat], uLight[mat], lum);
-    col = mix(col, uWarm, s.a * 0.5);
+    if (cm == mat) clum = lum;
+    col = mix(uDark[cm], uLight[cm], clum);
+    col = mix(col, uWarm, clamp(cwarm * 0.85, 0.0, 0.92));
     // Emissive glyphs go above 1.0 so only they feed the bloom pass.
-    if (mat == ${MAT.glow} || mat == ${MAT.vfx}) col *= uGlow;
+    if (cm == ${MAT.glow} || cm == ${MAT.vfx}) col *= uGlow;
+    col *= dim;
   }
 
   float mask = 0.0;
@@ -166,6 +221,8 @@ void main() {
  */
 export class AsciiRenderer {
   readonly target: THREE.WebGLRenderTarget;
+  /** Planar reflection of the scene about the water level, one pixel per cell. */
+  readonly reflectTarget: THREE.WebGLRenderTarget;
   private readonly quadScene = new THREE.Scene();
   private readonly quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: THREE.ShaderMaterial;
@@ -180,6 +237,12 @@ export class AsciiRenderer {
       magFilter: THREE.NearestFilter,
       depthBuffer: true,
       depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType),
+    });
+
+    this.reflectTarget = new THREE.WebGLRenderTarget(1, 1, {
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: true,
     });
 
     const rowArr = new Array(MAX_MATS).fill(0);
@@ -198,6 +261,7 @@ export class AsciiRenderer {
       uniforms: {
         uScene: { value: this.target.texture },
         uDepth: { value: this.target.depthTexture },
+        uReflect: { value: this.reflectTarget.texture },
         uAtlas: { value: null as THREE.Texture | null },
         uNear: { value: 0.1 },
         uFar: { value: 400 },
@@ -215,7 +279,7 @@ export class AsciiRenderer {
         uMotifRow: { value: rowIndex('motif') },
         uStarRow: { value: rowIndex('stars') },
         uEdgeRow: { value: rowIndex('edges') },
-        uGlow: { value: 2.4 },
+        uGlow: { value: 3.2 },
       },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: fragment,
@@ -225,11 +289,11 @@ export class AsciiRenderer {
     this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
 
     // Post-ASCII bloom: emissive glyphs bleed soft light over nearby cells.
-    // The threshold sits just under the boosted emissive colours, so bone-white
-    // cloth and lit edges stay crisp.
+    // Emissive glyphs are boosted to 3.2x so they sit far above the threshold;
+    // the threshold stays above bone white (luma ~0.88) so cloth stays crisp.
     this.composer = new EffectComposer(renderer);
     this.composer.addPass(new RenderPass(this.quadScene, this.quadCamera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.95);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.85, 0.55, 0.9);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
   }
@@ -242,7 +306,8 @@ export class AsciiRenderer {
     const ch = Math.round(CELL_H * pixelRatio);
     this.cols = Math.ceil((width * pixelRatio) / cw);
     this.rows = Math.ceil((height * pixelRatio) / ch);
-    this.target.setSize(this.cols, this.rows);
+    this.target.setSize(this.cols * 2, this.rows * 2);
+    this.reflectTarget.setSize(this.cols, this.rows);
     this.material.uniforms.uGrid.value.set(this.cols, this.rows);
     this.material.uniforms.uCell.value.set(cw, ch);
     // Rebuild the atlas at the exact device-pixel cell size.
@@ -251,15 +316,47 @@ export class AsciiRenderer {
     this.material.uniforms.uAtlas.value = buildGlyphAtlas(cw, ch);
   }
 
-  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, time: number) {
+  /**
+   * noReflect: objects left out of the water reflection (the water itself and
+   * anything lying on the ground plane, which would cover the reflection).
+   */
+  render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, time: number, noReflect: THREE.Object3D[] = []) {
     this.material.uniforms.uTime.value = time;
     this.material.uniforms.uNear.value = camera.near;
     this.material.uniforms.uFar.value = camera.far;
-    this.renderer.setRenderTarget(this.target);
     this.renderer.setClearColor(0x000000, 0);
+
+    this.renderReflection(scene, camera, noReflect);
+
+    this.renderer.setRenderTarget(this.target);
     this.renderer.clear();
     this.renderer.render(scene, camera);
     this.renderer.setRenderTarget(null);
     this.composer.render();
+  }
+
+  /**
+   * Draws the scene mirrored about the water level from the real camera, so
+   * the reflection lines up with the screen. Mirroring flips triangle winding,
+   * so front-sided materials are drawn back-sided for this pass.
+   */
+  private renderReflection(scene: THREE.Scene, camera: THREE.Camera, noReflect: THREE.Object3D[]) {
+    shared.uMirrorY.value = shared.uBasin.value.y;
+    shared.uMirror.value = 1;
+    noReflect.forEach((o) => (o.visible = false));
+    const swapped: THREE.Material[] = [];
+    scene.traverseVisible((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (m && !Array.isArray(m) && m.side === THREE.FrontSide) {
+        m.side = THREE.BackSide;
+        swapped.push(m);
+      }
+    });
+    this.renderer.setRenderTarget(this.reflectTarget);
+    this.renderer.clear();
+    this.renderer.render(scene, camera);
+    swapped.forEach((m) => (m.side = THREE.FrontSide));
+    noReflect.forEach((o) => (o.visible = true));
+    shared.uMirror.value = 0;
   }
 }

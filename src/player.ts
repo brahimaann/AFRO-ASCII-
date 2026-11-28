@@ -61,8 +61,8 @@ export class Player {
     const ngoni = new THREE.Group();
     const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), leather);
     gourd.scale.set(1, 1, 0.6);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.9, 0.12), blade);
-    edge.position.y = 1.05;
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 0.18), blade);
+    edge.position.y = 1.15;
     ngoni.add(gourd, edge);
     ngoni.position.y = -0.85;
     ngoni.rotation.set(0.5, 0, -2.1);

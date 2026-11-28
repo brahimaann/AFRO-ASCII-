@@ -22,7 +22,7 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, updateLights } = buildWorld(scene);
+const { dust, updateLights, noReflect } = buildWorld(scene);
 const ring = new ResonanceRing(scene);
 const moon = new MoonShadow();
 const player = new Player();
@@ -93,7 +93,7 @@ function frame() {
   camera.lookAt(p.x, p.y + 1.2, p.z);
 
   moon.render(renderer, scene, p, [dust]);
-  ascii.render(scene, camera, t);
+  ascii.render(scene, camera, t, noReflect);
   requestAnimationFrame(frame);
 }
 
