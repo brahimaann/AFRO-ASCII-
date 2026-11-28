@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import './style.css';
 import { AsciiRenderer } from './asciiPass';
 import { buildWorld } from './world';
-import { Player } from './player';
+import { Player, STANCES, type Stance } from './player';
 import { shared, MoonShadow } from './sceneMaterial';
-import { ResonanceRing, BrazierSparks, BladeTrail } from './vfx';
+import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from './vfx';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -32,19 +32,67 @@ const sparks = new BrazierSparks(scene, braziers);
 const trail = new BladeTrail(scene);
 const tip = new THREE.Vector3();
 
+const slashes = new SlashArcs(scene);
+const embers = new EmberBurst(scene);
+const SPAWN = new THREE.Vector3(4, 0, 6);
+
 // Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
 let distance = 58;
 const keys = new Set<string>();
+
+/** Combat feedback shared with the enemy code. */
+const combat = {
+  /** Seconds of hit-stop left: the simulation freezes, rendering continues. */
+  hitStop: 0,
+  /** True for the frame the Silencing Chord goes off. */
+  chordFired: false,
+  /** Nyama the Silencing Chord costs. */
+  CHORD_COST: 30,
+  /** A successful parry: freeze, glitch, embers. Nyama is granted by the player. */
+  onParry(at: THREE.Vector3) {
+    combat.hitStop = 0.08;
+    ascii.glitchFrames = 2;
+    embers.trigger(at);
+  },
+};
+
+const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora' };
+const SHIFT_TAP = 0.18;
+let shiftDownAt = -1;
+let chordQueued = false;
+const moveDir = new THREE.Vector2();
+
 addEventListener('keydown', (e) => {
-  keys.add(e.key.toLowerCase());
-  if (e.code === 'Space' && !e.repeat) {
+  const k = e.key.toLowerCase();
+  keys.add(k);
+  if (e.repeat) return;
+  if (e.code === 'Space') {
     e.preventDefault();
-    ring.trigger(player.root.position);
+    chordQueued = true;
   }
+  if (k === 'j') player.attack();
+  if (k === 'k') player.parry();
+  if (k === 'l') player.dash(moveDir);
+  if (k === 'shift') shiftDownAt = clock.elapsedTime;
+  if (k === 'r' && player.state === 'dead') player.respawn(SPAWN);
+  if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
 });
-addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
+addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  keys.delete(k);
+  // A quick Shift tap while moving dashes; holding Shift sprints.
+  if (k === 'shift' && shiftDownAt >= 0 && clock.elapsedTime - shiftDownAt < SHIFT_TAP && moveDir.lengthSq() > 0.01) {
+    player.dash(moveDir);
+  }
+  if (k === 'shift') shiftDownAt = -1;
+});
 addEventListener('blur', () => keys.clear());
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button === 0) player.attack();
+  if (e.button === 2) player.parry();
+});
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener(
   'wheel',
   (e) => {
@@ -68,22 +116,44 @@ const move = new THREE.Vector2();
 const clock = new THREE.Clock();
 
 function frame() {
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
+  // Hit-stop freezes the simulation; the camera and rendering keep going.
+  const dt = combat.hitStop > 0 ? 0 : rawDt;
+  combat.hitStop = Math.max(0, combat.hitStop - rawDt);
   shared.uTime.value = t;
   updateLights(t);
   ring.update(dt);
+  slashes.update(dt);
+  embers.update(dt);
+
+  // Silencing Chord: an area stun that costs nyama.
+  combat.chordFired = false;
+  if (chordQueued) {
+    chordQueued = false;
+    if (player.state !== 'dead' && player.nyama >= combat.CHORD_COST) {
+      player.nyama -= combat.CHORD_COST;
+      ring.trigger(player.root.position);
+      combat.chordFired = true;
+    }
+  }
 
   const fwd = (keys.has('w') || keys.has('arrowup') ? 1 : 0) - (keys.has('s') || keys.has('arrowdown') ? 1 : 0);
   const side = (keys.has('d') || keys.has('arrowright') ? 1 : 0) - (keys.has('a') || keys.has('arrowleft') ? 1 : 0);
-  if (keys.has('q')) yaw += dt * 1.8;
-  if (keys.has('e')) yaw -= dt * 1.8;
+  if (keys.has('q')) yaw += rawDt * 1.8;
+  if (keys.has('e')) yaw -= rawDt * 1.8;
 
   // Camera-relative movement: forward is away from the camera.
   move.set(side, -fwd);
   if (move.lengthSq() > 1) move.normalize();
   move.rotateAround(new THREE.Vector2(), -yaw);
-  player.update(dt, move, keys.has('shift'));
+  moveDir.copy(move);
+  const sprinting = keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP;
+  player.update(dt, move, sprinting);
+  if (player.swing) {
+    const sw = player.swing;
+    slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter ? 0.85 : 0.55);
+  }
   shared.uPlayer.value.copy(player.root.position);
 
   const p = player.root.position;
@@ -93,17 +163,18 @@ function frame() {
     p.y + Math.sin(PITCH) * distance,
     p.z + Math.cos(yaw) * flat,
   );
-  camera.position.lerp(desired, 1 - Math.exp(-dt * 6));
+  camera.position.lerp(desired, 1 - Math.exp(-rawDt * 6));
   camera.lookAt(p.x, p.y + 1.2, p.z);
 
   // The trail brightens with speed (sprinting pushes it near full glow).
   player.root.updateMatrixWorld(true);
   player.bladeTip.getWorldPosition(tip);
   const speed = Math.hypot(player.velocity.x, player.velocity.z);
-  trail.update(tip, THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95));
+  const attacking = player.state === 'attack' || player.state === 'dash';
+  trail.update(tip, attacking ? 1 : THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95));
 
   ascii.edgeFar = 95 + (distance - 58);
-  moon.render(renderer, scene, p, [dust, sparks.points, trail.line]);
+  moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, ...slashes.objects]);
   ascii.render(scene, camera, t, noReflect);
   requestAnimationFrame(frame);
 }
@@ -112,4 +183,4 @@ camera.position.set(4, 39, 49);
 requestAnimationFrame(frame);
 
 // Small hook for automated screenshots and debugging.
-(window as unknown as { game: unknown }).game = { player, camera, keys, ring, colliders, trail, sparks };
+(window as unknown as { game: unknown }).game = { player, camera, keys, ring, colliders, trail, sparks, combat, slashes, embers, STANCES };

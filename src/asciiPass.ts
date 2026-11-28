@@ -74,6 +74,8 @@ uniform float uEdgeRow;
 uniform float uGlow;
 // Depth beyond which Sobel strokes are skipped (95 at the default zoom).
 uniform float uEdgeFar;
+// 0..1: parry glitch (band tears and scrambled glyphs) for a couple of frames.
+uniform float uGlitch;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -120,6 +122,12 @@ float depthAt(vec2 cell) {
 void main() {
   vec2 cell = floor(gl_FragCoord.xy / uCell);
   vec2 local = fract(gl_FragCoord.xy / uCell);
+  if (uGlitch > 0.0) {
+    // Tear horizontal bands sideways by a few cells.
+    float band = floor(cell.y / 3.0);
+    float h = hash(vec2(band, floor(uTime * 60.0)));
+    if (h < 0.45) cell.x += floor((h - 0.22) * 24.0 * uGlitch);
+  }
   vec4 s = sampleCell(cell);
   int mat = matOf(s);
 
@@ -209,6 +217,9 @@ void main() {
     col *= dim;
   }
 
+  if (uGlitch > 0.0 && idx > 0.0 && hash(cell * 1.37 + fract(uTime)) < 0.3 * uGlitch) {
+    idx = 1.0 + floor(hash(cell + uTime * 7.0) * 6.0);
+  }
   float mask = 0.0;
   if (idx > 0.0) {
     vec2 uv = vec2((idx + local.x) / ${ATLAS_COLS.toFixed(1)}, 1.0 - (row + 1.0 - local.y) / uAtlasRows);
@@ -233,6 +244,8 @@ export class AsciiRenderer {
   private readonly bloom: UnrealBloomPass;
   /** Sobel strokes are skipped past this view depth; main.ts scales it with zoom. */
   edgeFar = 95;
+  /** Frames left of the parry glitch; set to 2 on a successful parry. */
+  glitchFrames = 0;
   cols = 1;
   rows = 1;
 
@@ -286,6 +299,7 @@ export class AsciiRenderer {
         uEdgeRow: { value: rowIndex('edges') },
         uGlow: { value: 3.2 },
         uEdgeFar: { value: 95 },
+        uGlitch: { value: 0 },
       },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: fragment,
@@ -329,6 +343,8 @@ export class AsciiRenderer {
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, time: number, noReflect: THREE.Object3D[] = []) {
     this.material.uniforms.uTime.value = time;
     this.material.uniforms.uEdgeFar.value = this.edgeFar;
+    this.material.uniforms.uGlitch.value = this.glitchFrames > 0 ? 1 : 0;
+    if (this.glitchFrames > 0) this.glitchFrames--;
     this.material.uniforms.uNear.value = camera.near;
     this.material.uniforms.uFar.value = camera.far;
     this.renderer.setClearColor(0x000000, 0);
