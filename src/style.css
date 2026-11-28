@@ -1,0 +1,41 @@
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #07060d;
+  color: #f2c58c;
+  font-family: 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+}
+
+#game {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#hud {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  pointer-events: none;
+  text-shadow: 0 0 6px #07060d;
+}
+
+#hud .title {
+  font-weight: bold;
+  letter-spacing: 0.3em;
+  color: #ffcf4a;
+}
+
+#hud .sub {
+  font-size: 12px;
+  color: #c9d4ff;
+  opacity: 0.8;
+}
+
+#hud .keys {
+  margin-top: 6px;
+  font-size: 11px;
+  color: #8a6f9e;
+}
