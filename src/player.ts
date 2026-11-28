@@ -17,10 +17,11 @@ export class Player {
   private stride = 0;
 
   constructor() {
-    const cloth = glyphMaterial(MAT.cloth);
-    const skin = glyphMaterial(MAT.skin);
-    const accent = glyphMaterial(MAT.accent);
-    const wood = glyphMaterial(MAT.wood);
+    // Every part carries a Fresnel rim so the silhouette reads against dark ground.
+    const cloth = glyphMaterial(MAT.cloth, { rim: 0.6, side: THREE.DoubleSide });
+    const skin = glyphMaterial(MAT.skin, { rim: 0.5 });
+    const accent = glyphMaterial(MAT.accent, { rim: 0.6 });
+    const wood = glyphMaterial(MAT.wood, { rim: 0.5 });
     const copper = glyphMaterial(MAT.glow, { emissive: 0.6 });
 
     this.robe = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.75, 1.7, 10, 1, true), cloth);
@@ -62,7 +63,7 @@ export class Player {
     this.body.add(kora);
 
     this.root.add(this.body);
-    this.root.position.set(0, 0, 14);
+    this.root.position.set(0, 0, 4);
   }
 
   /** move: desired direction on the ground plane, length 0..1. */
