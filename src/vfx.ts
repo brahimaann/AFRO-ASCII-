@@ -123,6 +123,7 @@ void main() {
   vFade = aFade;
   if (uMirror > 0.5) p.y = 2.0 * uMirrorY - p.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  gl_PointSize = 2.0; // used when drawn as points (ember bursts)
 }
 `;
 
@@ -164,6 +165,119 @@ export class BladeTrail {
     this.pos.needsUpdate = true;
     const u = this.material.uniforms.uIntensity;
     u.value += (intensity - u.value) * 0.25;
+  }
+}
+
+/**
+ * Curved slash ribbons: a flat ring sector laid around the hero, centred on
+ * the facing direction, rolled per swing, fading over 0.18 s.
+ */
+export class SlashArcs {
+  private static readonly LIFE = 0.18;
+  private readonly pool: { group: THREE.Group; roll: THREE.Group; mesh: THREE.Mesh; mat: THREE.ShaderMaterial; age: number; peak: number }[] = [];
+  private next = 0;
+
+  /** The ribbon groups, for hiding from the shadow pass. */
+  get objects(): THREE.Object3D[] {
+    return this.pool.map((s) => s.group);
+  }
+
+  constructor(scene: THREE.Scene) {
+    for (let i = 0; i < 4; i++) {
+      const group = new THREE.Group();
+      const roll = new THREE.Group();
+      const mat = glyphMaterial(MAT.vfx, { emissive: 1, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+      mesh.rotation.x = -Math.PI / 2;
+      roll.add(mesh);
+      group.add(roll);
+      group.visible = false;
+      scene.add(group);
+      this.pool.push({ group, roll, mesh, mat, age: Infinity, peak: 1 });
+    }
+  }
+
+  /** Spawns a ribbon at origin facing rotation.y = facing, spanning arc radians out to range. */
+  spawn(origin: THREE.Vector3, facing: number, arc: number, range: number, tilt: number, peak = 1) {
+    const s = this.pool[this.next];
+    this.next = (this.next + 1) % this.pool.length;
+    s.mesh.geometry.dispose();
+    // RingGeometry angles run from +x; -90 degrees maps onto local +z (forward).
+    s.mesh.geometry = new THREE.RingGeometry(range * 0.8, range, Math.max(6, Math.round(arc * 8)), 1, -Math.PI / 2 - arc / 2, arc);
+    s.group.position.set(origin.x, origin.y + 1.6, origin.z);
+    s.group.rotation.y = facing;
+    s.roll.rotation.z = tilt;
+    s.age = 0;
+    s.peak = peak;
+    s.group.visible = true;
+  }
+
+  update(dt: number) {
+    for (const s of this.pool) {
+      if (s.age > SlashArcs.LIFE) continue;
+      s.age += dt;
+      const k = Math.min(s.age / SlashArcs.LIFE, 1);
+      s.mat.uniforms.uEmissive.value = s.peak * (1 - k);
+      s.group.scale.setScalar(0.9 + k * 0.2);
+      if (k >= 1) s.group.visible = false;
+    }
+  }
+}
+
+/** A burst of embers thrown from a point (parries, Ngoni sparks). CPU-simulated. */
+export class EmberBurst {
+  private static readonly N = 28;
+  private static readonly LIFE = 0.55;
+  readonly points: THREE.Points;
+  private readonly pos: THREE.BufferAttribute;
+  private readonly fade: THREE.BufferAttribute;
+  private readonly vel: THREE.Vector3[] = [];
+  private age = Infinity;
+
+  constructor(scene: THREE.Scene) {
+    const n = EmberBurst.N;
+    const geo = new THREE.BufferGeometry();
+    this.pos = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3);
+    this.fade = new THREE.Float32BufferAttribute(new Float32Array(n), 1);
+    geo.setAttribute('position', this.pos);
+    geo.setAttribute('aFade', this.fade);
+    for (let i = 0; i < n; i++) this.vel.push(new THREE.Vector3());
+    this.points = new THREE.Points(geo, vfxMaterial(trailVertex, 1));
+    this.points.frustumCulled = false;
+    this.points.visible = false;
+    scene.add(this.points);
+  }
+
+  trigger(at: THREE.Vector3) {
+    const a = this.pos.array as Float32Array;
+    for (let i = 0; i < EmberBurst.N; i++) {
+      a.set([at.x, at.y, at.z], i * 3);
+      const th = Math.random() * Math.PI * 2;
+      const sp = 4 + Math.random() * 6;
+      this.vel[i].set(Math.cos(th) * sp, 2 + Math.random() * 5, Math.sin(th) * sp);
+    }
+    this.age = 0;
+    this.points.visible = true;
+  }
+
+  update(dt: number) {
+    if (this.age > EmberBurst.LIFE) return;
+    this.age += dt;
+    const a = this.pos.array as Float32Array;
+    const f = this.fade.array as Float32Array;
+    const k = this.age / EmberBurst.LIFE;
+    for (let i = 0; i < EmberBurst.N; i++) {
+      const v = this.vel[i];
+      v.y -= 14 * dt;
+      v.multiplyScalar(Math.exp(-dt * 3));
+      a[i * 3] += v.x * dt;
+      a[i * 3 + 1] = Math.max(0.1, a[i * 3 + 1] + v.y * dt);
+      a[i * 3 + 2] += v.z * dt;
+      f[i] = (1 - k) * (0.6 + 0.4 * ((i * 37) % 10) / 10);
+    }
+    this.pos.needsUpdate = true;
+    this.fade.needsUpdate = true;
+    if (k >= 1) this.points.visible = false;
   }
 }
 

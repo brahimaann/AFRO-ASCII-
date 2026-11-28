@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAT } from './glyphs';
 import { glyphMaterial } from './sceneMaterial';
 import type { Colliders } from './world';
+import { pushOut } from './collision';
 
 /**
  * The hero: a griot-sentinel whose name was taken from him (the player names
@@ -9,6 +10,71 @@ import type { Colliders } from './world';
  * a wide conical Fulani hat, a flowing boubou with a swaying hem, and the
  * glowing Ngoni-Blade held out on a diagonal, away from the body.
  */
+export type Stance = 'djembe' | 'talking_drum' | 'kora';
+export type PlayerState = 'idle' | 'move' | 'dash' | 'attack' | 'parry' | 'stagger' | 'dead';
+
+export const MAX_HP = 100;
+export const MAX_NYAMA = 100;
+
+/** One swing of a stance's chain. Times are in seconds, arc in radians. */
+interface SwingDef {
+  windup: number;
+  active: number;
+  recover: number;
+  arc: number;
+  range: number;
+  damage: number;
+  posture: number;
+  /** Forward step taken during the windup. */
+  step: number;
+  /** Roll of the slash ribbon about the facing axis. */
+  tilt: number;
+}
+
+const deg = THREE.MathUtils.degToRad;
+
+/**
+ * Kora: quick three-hit chain with a step per swing. Djembe: heavy, wide,
+ * slow, high posture damage. Talking drum: a quick narrow thrust that hits
+ * twice as hard straight after a parry.
+ */
+export const STANCES: Record<Stance, { label: string; parry: number; chain: SwingDef[] }> = {
+  kora: {
+    label: 'KORA',
+    parry: 0.22,
+    chain: [
+      { windup: 0.07, active: 0.1, recover: 0.16, arc: deg(110), range: 2.9, damage: 10, posture: 8, step: 1.1, tilt: 0.35 },
+      { windup: 0.07, active: 0.1, recover: 0.16, arc: deg(110), range: 2.9, damage: 10, posture: 8, step: 1.1, tilt: -0.35 },
+      { windup: 0.1, active: 0.12, recover: 0.3, arc: deg(140), range: 3.1, damage: 16, posture: 14, step: 1.5, tilt: 0 },
+    ],
+  },
+  djembe: {
+    label: 'DJEMBE',
+    parry: 0.22,
+    chain: [
+      { windup: 0.3, active: 0.14, recover: 0.36, arc: deg(170), range: 3.3, damage: 22, posture: 34, step: 0.4, tilt: 0.15 },
+      { windup: 0.34, active: 0.16, recover: 0.5, arc: deg(190), range: 3.5, damage: 28, posture: 42, step: 0.5, tilt: -0.15 },
+    ],
+  },
+  talking_drum: {
+    label: 'TALKING DRUM',
+    parry: 0.3,
+    chain: [{ windup: 0.06, active: 0.09, recover: 0.22, arc: deg(45), range: 3.8, damage: 13, posture: 16, step: 1.8, tilt: 1.2 }],
+  },
+};
+
+/** A swing that just became active: enemies in the arc take the hit. */
+export interface Swing extends SwingDef {
+  origin: THREE.Vector3;
+  facing: number;
+  counter: boolean;
+}
+
+export const PARRY_RECOVERY = 0.35;
+export const DASH_TIME = 0.22;
+export const DASH_COOLDOWN = 0.45;
+export const DASH_SPEED = 19;
+
 export class Player {
   readonly root = new THREE.Group();
   readonly velocity = new THREE.Vector3();
@@ -21,6 +87,24 @@ export class Player {
   private readonly armR: THREE.Group;
   private readonly robe: THREE.Mesh;
   private stride = 0;
+
+  // ---- Combat ----
+  hp = 100;
+  nyama = 40;
+  stance: Stance = 'kora';
+  state: PlayerState = 'idle';
+  /** Seconds spent in the current state. */
+  stateTime = 0;
+  /** Index into the stance's swing chain for the current attack. */
+  combo = 0;
+  /** Set for exactly one update when a swing's active frames begin. */
+  swing: Swing | null = null;
+  /** Seconds left in which a talking-drum thrust counts as a counter. */
+  counterWindow = 0;
+  private dashCooldown = 0;
+  private readonly dashDir = new THREE.Vector3();
+  /** Attack presses buffered during a swing (at most the rest of the chain). */
+  private queuedAttack = 0;
 
   constructor() {
     // Every part carries a Fresnel rim so the silhouette reads against dark ground.
@@ -86,70 +170,171 @@ export class Player {
     this.colliders = c;
   }
 
-  /** Pushes the player's circle out of every world collider. */
-  private resolveCollisions() {
-    const p = this.root.position;
-    const R = Player.RADIUS;
-    for (const c of this.colliders.circles) {
-      const dx = p.x - c.x;
-      const dz = p.z - c.z;
-      const min = c.r + R;
-      const d2 = dx * dx + dz * dz;
-      if (d2 >= min * min) continue;
-      const d = Math.sqrt(d2) || 1e-4;
-      p.x = c.x + (dx / d) * min;
-      p.z = c.z + (dz / d) * min;
+  get facing() {
+    return this.root.rotation.y;
+  }
+
+  private enter(state: PlayerState) {
+    this.state = state;
+    this.stateTime = 0;
+  }
+
+  private busy() {
+    return this.state === 'dash' || this.state === 'parry' || this.state === 'stagger' || this.state === 'dead';
+  }
+
+  setStance(st: Stance) {
+    if (this.state === 'dead') return;
+    this.stance = st;
+  }
+
+  attack() {
+    if (this.busy()) return;
+    if (this.state === 'attack') {
+      // Buffer the next swing of the chain.
+      this.queuedAttack = Math.min(this.queuedAttack + 1, STANCES[this.stance].chain.length - 1);
+      return;
     }
-    for (const b of this.colliders.boxes) {
-      // Into the box's frame (inverse of rotation.y = rot).
-      const cos = Math.cos(b.rot);
-      const sin = Math.sin(b.rot);
-      const dx = p.x - b.x;
-      const dz = p.z - b.z;
-      const lx = dx * cos - dz * sin;
-      const lz = dx * sin + dz * cos;
-      const cx = THREE.MathUtils.clamp(lx, -b.halfW, b.halfW);
-      const cz = THREE.MathUtils.clamp(lz, -b.halfD, b.halfD);
-      let ox = lx - cx;
-      let oz = lz - cz;
-      const d2 = ox * ox + oz * oz;
-      if (d2 >= R * R) continue;
-      let nx: number;
-      let nz: number;
-      if (d2 > 1e-8) {
-        const d = Math.sqrt(d2);
-        nx = (ox / d) * (R - d);
-        nz = (oz / d) * (R - d);
-      } else {
-        // Centre inside the box: leave by the nearest face.
-        const px = b.halfW - Math.abs(lx);
-        const pz = b.halfD - Math.abs(lz);
-        if (px < pz) {
-          nx = Math.sign(lx || 1) * (px + R);
-          nz = 0;
-        } else {
-          nx = 0;
-          nz = Math.sign(lz || 1) * (pz + R);
-        }
-      }
-      ox = nx;
-      oz = nz;
-      // Back to world space.
-      p.x += ox * cos + oz * sin;
-      p.z += -ox * sin + oz * cos;
+    this.combo = 0;
+    this.enter('attack');
+  }
+
+  parry() {
+    if (this.busy() && this.state !== 'stagger') return;
+    if (this.state === 'stagger') return;
+    this.enter('parry');
+  }
+
+  /** Dash along dir (ground plane), or straight back when standing still. */
+  dash(dir: THREE.Vector2) {
+    if (this.busy() || this.dashCooldown > 0) return;
+    if (dir.lengthSq() < 0.01) this.dashDir.set(-Math.sin(this.facing), 0, -Math.cos(this.facing));
+    else this.dashDir.set(dir.x, 0, dir.y).normalize();
+    this.dashCooldown = DASH_TIME + DASH_COOLDOWN;
+    this.enter('dash');
+  }
+
+  /** Parry is live during the first part of the parry state. */
+  isParrying() {
+    return this.state === 'parry' && this.stateTime <= STANCES[this.stance].parry;
+  }
+
+  isInvulnerable() {
+    return this.state === 'dash' || this.state === 'dead';
+  }
+
+  /** Called when a parry lands: nyama, and a window for a talking-drum counter. */
+  onParried() {
+    this.nyama = Math.min(MAX_NYAMA, this.nyama + 25);
+    this.counterWindow = 0.6;
+    // A clean parry ends the recovery early so the counter can follow.
+    this.stateTime = Math.max(this.stateTime, STANCES[this.stance].parry + PARRY_RECOVERY * 0.5);
+  }
+
+  /** Applies damage unless parried or dodged; returns what happened. */
+  takeHit(damage: number, from: THREE.Vector3, unblockable = false): 'hit' | 'parried' | 'dodged' {
+    if (this.isInvulnerable()) return 'dodged';
+    if (this.isParrying() && !unblockable) {
+      this.onParried();
+      return 'parried';
     }
+    this.hp = Math.max(0, this.hp - damage);
+    const away = this.root.position.clone().sub(from).setY(0).normalize();
+    this.velocity.addScaledVector(away, 7);
+    this.enter(this.hp <= 0 ? 'dead' : 'stagger');
+    return 'hit';
+  }
+
+  respawn(at: THREE.Vector3) {
+    this.hp = MAX_HP;
+    this.nyama = 40;
+    this.root.position.copy(at);
+    this.velocity.set(0, 0, 0);
+    this.body.rotation.set(0, 0, 0);
+    this.enter('idle');
   }
 
   /** move: desired direction on the ground plane, length 0..1. */
   update(dt: number, move: THREE.Vector2, sprint: boolean) {
-    const speed = sprint ? 11 : 6;
-    const target = new THREE.Vector3(move.x * speed, 0, move.y * speed);
-    this.velocity.lerp(target, 1 - Math.exp(-dt * 10));
+    this.stateTime += dt;
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    this.counterWindow = Math.max(0, this.counterWindow - dt);
+    this.swing = null;
+
+    const fwd = new THREE.Vector3(Math.sin(this.facing), 0, Math.cos(this.facing));
+    let speed = sprint ? 11 : 6;
+    let steer = true;
+    const target = new THREE.Vector3(move.x, 0, move.y);
+    let swingPose = 0;
+
+    switch (this.state) {
+      case 'dead':
+        target.set(0, 0, 0);
+        steer = false;
+        break;
+      case 'stagger':
+        target.set(0, 0, 0);
+        steer = false;
+        if (this.stateTime > 0.4) this.enter('idle');
+        break;
+      case 'dash':
+        this.velocity.copy(this.dashDir).multiplyScalar(DASH_SPEED * (1 - (this.stateTime / DASH_TIME) * 0.5));
+        target.copy(this.velocity);
+        speed = 1;
+        steer = false;
+        if (this.stateTime >= DASH_TIME) this.enter('idle');
+        break;
+      case 'parry':
+        target.multiplyScalar(0.15);
+        if (this.stateTime >= STANCES[this.stance].parry + PARRY_RECOVERY) this.enter('idle');
+        break;
+      case 'attack': {
+        const chain = STANCES[this.stance].chain;
+        const sw = chain[Math.min(this.combo, chain.length - 1)];
+        const t = this.stateTime;
+        steer = t < sw.windup * 0.5;
+        // Micro-step forward during the windup, otherwise mostly planted.
+        target.multiplyScalar(0.2);
+        if (t < sw.windup + sw.active) target.addScaledVector(fwd, sw.step / (sw.windup + sw.active) / speed);
+        if (t >= sw.windup && t - dt < sw.windup) {
+          this.swing = {
+            ...sw,
+            origin: this.root.position.clone(),
+            facing: this.facing,
+            counter: this.stance === 'talking_drum' && this.counterWindow > 0,
+          };
+          if (this.swing.counter) {
+            this.swing.damage *= 2;
+            this.swing.posture *= 2;
+            this.counterWindow = 0;
+          }
+        }
+        swingPose = t < sw.windup ? -t / sw.windup : Math.min(1, (t - sw.windup) / sw.active);
+        const end = sw.windup + sw.active + sw.recover;
+        if (this.queuedAttack > 0 && t >= sw.windup + sw.active && this.combo < chain.length - 1) {
+          this.queuedAttack--;
+          this.combo++;
+          this.stateTime = 0;
+        } else if (t >= end) {
+          this.queuedAttack = 0;
+          this.enter('idle');
+        }
+        break;
+      }
+      default:
+        this.enter(move.lengthSq() > 0.01 ? 'move' : 'idle');
+        this.stateTime = 0;
+    }
+
+    if (this.state !== 'dash') {
+      target.multiplyScalar(speed);
+      this.velocity.lerp(target, 1 - Math.exp(-dt * 10));
+    }
     this.root.position.addScaledVector(this.velocity, dt);
-    this.resolveCollisions();
+    pushOut(this.root.position, Player.RADIUS, this.colliders);
 
     const flat = Math.hypot(this.velocity.x, this.velocity.z);
-    if (flat > 0.3) {
+    if (steer && flat > 0.3) {
       const want = Math.atan2(this.velocity.x, this.velocity.z);
       let d = want - this.root.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -164,5 +349,19 @@ export class Player {
     this.armR.rotation.x = -Math.sin(this.stride) * 0.4 * amt;
     this.robe.rotation.z = Math.sin(this.stride) * 0.06 * amt;
     this.body.rotation.x = 0.15 * amt;
+
+    // Combat poses on top of the run cycle.
+    if (this.state === 'attack') {
+      // Wind back, then sweep the blade arm across the body.
+      this.armR.rotation.y = swingPose < 0 ? -swingPose * 0.9 : 0.9 - swingPose * 2.2;
+      this.armR.rotation.x = -0.6 - Math.max(0, swingPose) * 0.4;
+    } else if (this.state === 'parry') {
+      this.armR.rotation.x = -1.3;
+      this.armR.rotation.y = -0.6;
+    } else {
+      this.armR.rotation.y *= Math.exp(-dt * 12);
+    }
+    if (this.state === 'stagger') this.body.rotation.x = -0.25;
+    if (this.state === 'dead') this.body.rotation.x = THREE.MathUtils.lerp(this.body.rotation.x, -1.45, 1 - Math.exp(-dt * 6));
   }
 }

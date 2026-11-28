@@ -314,12 +314,14 @@ export class MoonShadow {
     this.camera.updateProjectionMatrix();
     shared.uShadowMatrix.value.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
 
+    // Restore each object's own visibility afterwards (some VFX are hidden).
+    const was = hidden.map((o) => o.visible);
     hidden.forEach((o) => (o.visible = false));
     scene.overrideMaterial = this.depthMaterial;
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(scene, this.camera);
     scene.overrideMaterial = null;
-    hidden.forEach((o) => (o.visible = true));
+    hidden.forEach((o, i) => (o.visible = was[i]));
   }
 }
