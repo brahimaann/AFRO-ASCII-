@@ -35,6 +35,31 @@ body {
   opacity: 0.8;
 }
 
+#hud .stat {
+  color: #e6dfd3;
+  white-space: pre;
+}
+
+#hud .stat b {
+  color: #f2c94c;
+  font-weight: normal;
+}
+
+#hud .stance {
+  color: #3a4f7a;
+  white-space: pre;
+}
+
+#hud .stance b {
+  color: #ff9e3d;
+}
+
+#hud .prompt {
+  color: #f2c94c;
+  font-weight: bold;
+  letter-spacing: 0.15em;
+}
+
 #hud .keys {
   margin-left: auto;
   color: #3a4f7a;
@@ -50,7 +75,32 @@ body {
 }
 
 @media (max-width: 720px) {
-  #hud .keys {
+  #hud .stat {
+  color: #e6dfd3;
+  white-space: pre;
+}
+
+#hud .stat b {
+  color: #f2c94c;
+  font-weight: normal;
+}
+
+#hud .stance {
+  color: #3a4f7a;
+  white-space: pre;
+}
+
+#hud .stance b {
+  color: #ff9e3d;
+}
+
+#hud .prompt {
+  color: #f2c94c;
+  font-weight: bold;
+  letter-spacing: 0.15em;
+}
+
+#hud .keys {
     display: none;
   }
 }

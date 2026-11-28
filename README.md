@@ -24,4 +24,29 @@ npm run dev      # open the printed localhost URL
 npm run build    # type-check and build to dist/
 ```
 
-Controls: WASD or arrows to move, Shift to sprint, Space for a resonance ring, Q / E to turn the camera, mouse wheel to zoom.
+## Controls
+
+| Input | Action |
+|---|---|
+| WASD / arrows | Move (camera-relative) |
+| Shift (hold) | Sprint |
+| L, or a quick Shift tap while moving | Dash (brief invulnerability) |
+| J / left click | Attack (chain depends on stance) |
+| K / right click | Parry (a clean parry freezes time for a beat and builds nyama) |
+| 1 / 2 / 3 | Djembe (heavy, breaks guards) / Talking Drum (parry and counter) / Kora (fast chain) |
+| Space | Silencing Chord: stuns bandits nearby, costs 30 nyama |
+| E (when prompted) | Call a standoff with the Iron Silence Captain, then strike with J on his flash |
+| Q / E | Turn the camera |
+| Mouse wheel | Zoom |
+| R | Rise again after falling |
+
+## Combat
+
+![Combat](docs/combat-overview.png)
+
+Two bandit scouts pick through the courtyard. An Iron Silence enforcer and a captain hold the north side.
+- **Scouts** fall to the chord.
+- **Armoured troops** shrug off the chord. They need Djembe blows or Talking Drum parries to break their guard.
+- **The captain** telegraphs an unblockable slam with an amber ground ring. Dash out of it.
+
+![Captain slam telegraph](docs/captain-standoff.png)
