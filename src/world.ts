@@ -185,7 +185,11 @@ function dust(): THREE.Points {
   return points;
 }
 
-export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D; updateLights: (t: number) => void } {
+export function buildWorld(scene: THREE.Scene): {
+  dust: THREE.Object3D;
+  updateLights: (t: number) => void;
+  noReflect: THREE.Object3D[];
+} {
   const ground = new THREE.Mesh(new THREE.CircleGeometry(FIELD_R + 30, 64), glyphMaterial(MAT.ground));
   ground.rotation.x = -Math.PI / 2;
   scene.add(ground);
@@ -195,7 +199,8 @@ export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D; updateLi
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.set(PLAZA.x, 0.02, PLAZA.y);
   scene.add(plaza);
-  scene.add(grassField());
+  const grass = grassField();
+  scene.add(grass);
   const dustPoints = dust();
   scene.add(dustPoints);
 
@@ -283,5 +288,5 @@ export function buildWorld(scene: THREE.Scene): { dust: THREE.Object3D; updateLi
       shared.uLampPower.value[i] = l.power * (1 - l.flicker * 0.5 + l.flicker * 0.5 * f);
     });
   };
-  return { dust: dustPoints, updateLights };
+  return { dust: dustPoints, updateLights, noReflect: [ground, plaza, grass, water, dustPoints] };
 }
