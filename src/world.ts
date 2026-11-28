@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAT } from './glyphs';
-import { glyphMaterial, dustMaterial, shared, MAX_LAMPS } from './sceneMaterial';
+import { glyphMaterial, dustMaterial, shared } from './sceneMaterial';
 
 /** Seeded random so the world is the same on every load. */
 function rng(seed: number) {
@@ -206,7 +206,8 @@ export interface Colliders {
 
 export function buildWorld(scene: THREE.Scene): {
   dust: THREE.Object3D;
-  updateLights: (t: number) => void;
+  /** Static lamps, handed to the LightManager. */
+  lamps: { pos: THREE.Vector3; power: number; flicker: number; color: string; radius: number }[];
   noReflect: THREE.Object3D[];
   colliders: Colliders;
   braziers: THREE.Vector3[];
@@ -308,21 +309,9 @@ export function buildWorld(scene: THREE.Scene): {
     colliders.circles.push({ x, z, r: 2.0 * sc });
   }
 
-  lamps.slice(0, MAX_LAMPS).forEach((l, i) => {
-    shared.uLamps.value[i].copy(l.pos);
-    shared.uLampColor.value[i].set(l.color);
-  });
-
-  /** Flickers every lamp; call once per frame. */
-  const updateLights = (t: number) => {
-    lamps.slice(0, MAX_LAMPS).forEach((l, i) => {
-      const f = 0.6 * Math.sin(t * 9.1 + i * 3.7) + 0.4 * Math.sin(t * 23.3 + i * 1.3);
-      shared.uLampPower.value[i] = l.power * (1 - l.flicker * 0.5 + l.flicker * 0.5 * f);
-    });
-  };
   return {
     dust: dustPoints,
-    updateLights,
+    lamps: lamps.map((l) => ({ ...l, radius: 14 })),
     noReflect: [ground, plaza, grass, water, dustPoints],
     colliders,
     braziers: braziers.map(([x, z]) => new THREE.Vector3(x, 0.7, z)),

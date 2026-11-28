@@ -84,6 +84,9 @@ uniform vec3 uPal[${PAL_N}];
 uniform vec3 uPalLab[${PAL_N}];
 // 0..1: how strongly hues lock onto the palette.
 uniform float uSnap;
+// Drained-zone ash tint and strength.
+uniform vec3 uAsh;
+uniform float uDrain;
 uniform sampler2D uDepth;
 uniform sampler2D uReflect;
 uniform sampler2D uAtlas;
@@ -146,12 +149,13 @@ vec4 sampleCell(vec2 cell) {
   return vec4(lum, best.g, best.b, max(best.a, avgWarm));
 }
 
-// Lamp colour over the cell's 2x2 block (light is smooth, so an average is fine).
-vec3 lightAt(vec2 cell) {
+// Light buffer over the cell's 2x2 block (light is smooth, so an average is
+// fine): rgb = coloured irradiance, a = extraction drain.
+vec4 lightAt(vec2 cell) {
   vec2 res = uGrid * 2.0;
   vec2 base = cell * 2.0;
-  return 0.25 * (texture2D(uLight, (base + vec2(0.5, 0.5)) / res).rgb + texture2D(uLight, (base + vec2(1.5, 0.5)) / res).rgb
-    + texture2D(uLight, (base + vec2(0.5, 1.5)) / res).rgb + texture2D(uLight, (base + vec2(1.5, 1.5)) / res).rgb);
+  return 0.25 * (texture2D(uLight, (base + vec2(0.5, 0.5)) / res) + texture2D(uLight, (base + vec2(1.5, 0.5)) / res)
+    + texture2D(uLight, (base + vec2(0.5, 1.5)) / res) + texture2D(uLight, (base + vec2(1.5, 1.5)) / res));
 }
 
 // sRGB display values <-> linear, and linear <-> OKLab (Bjorn Ottosson).
@@ -297,14 +301,21 @@ void main() {
     col = mix(uDark[cm], uRamp[cm], clum);
     // Lamp light tints toward the lamps' own colour (amber fire, gold
     // lanterns); reflections fall back to amber.
+    vec4 lgt = lightAt(cell);
     vec3 hue = uWarm;
     if (cm == mat) {
-      vec3 irr = lightAt(cell);
-      float m = max(max(irr.r, irr.g), irr.b);
-      if (m > 0.001) hue = irr / m;
+      float m = max(max(lgt.r, lgt.g), lgt.b);
+      if (m > 0.001) hue = lgt.rgb / m;
     }
     col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92));
     col *= dim;
+    // Drained zone: ash and slate. Only emissive glyphs (embers, the blade,
+    // telegraphs) keep their colour.
+    if (cm != ${MAT.glow} && cm != ${MAT.vfx}) {
+      float l = dot(col, vec3(0.299, 0.587, 0.114));
+      vec3 ash = mix(vec3(l * 1.1), uAsh * (l * 1.9), 0.4);
+      col = mix(col, ash, lgt.a * uDrain);
+    }
     if (uSnap > 0.0) col = mix(col, snapPalette(col), uSnap);
     // Emissive glyphs go above 1.0 so only they feed the bloom pass.
     if (cm == ${MAT.glow} || cm == ${MAT.vfx}) col *= uGlow;
@@ -393,6 +404,8 @@ export class AsciiRenderer {
         uPal: { value: PAL_ANCHORS.map((h) => new THREE.Color(h)) },
         uPalLab: { value: PAL_ANCHORS.map((h) => new THREE.Vector3(...oklabOf(h))) },
         uSnap: { value: 1 },
+        uAsh: { value: new THREE.Color(P.slate) },
+        uDrain: { value: 0.85 },
         uWarm: { value: new THREE.Color(P.lanternAmber) },
         uBg: { value: new THREE.Color(P.background) },
         uStar: { value: new THREE.Color(P.slate).lerp(new THREE.Color(P.boneWhite), 0.4) },
