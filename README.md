@@ -30,6 +30,20 @@ The ASCII pass then locks each glyph's hue to the nearest of the palette colours
 |---|---|
 | ![before](docs/render-before.png) | ![after](docs/render-woodblock-oklab.png) |
 
+## The drained courtyard
+
+A Collaborator extraction pylon stands behind the captain's post. While it stands, the courtyard is drained to ash and slate. Only embers, the Ngoni-Blade and telegraphs keep their colour.
+
+Break its dampener plates with the blade and it rings true again as a Kora node. A signal-green and gold wave then sweeps outward, and colour returns wherever it passes.
+
+| Drained | Wave | Restored |
+|---|---|---|
+| ![drained](docs/restore-drained.png) | ![wave](docs/restore-wave.png) | ![restored](docs/restore-restored.png) |
+
+### Lighting
+- The shader takes the 16 lights nearest the player, sorted on the CPU each frame. These include tower lanterns, braziers, the pylon and the blade's gold bounce light.
+- There are four analytic ring emitters: the chord, parry shockwaves and the restoration wave.
+
 ## Run it
 
 ```bash

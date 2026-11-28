@@ -6,6 +6,8 @@ import { Player, STANCES, MAX_HP, MAX_NYAMA, type Stance } from './player';
 import { EnemyManager } from './enemies';
 import { shared, MoonShadow } from './sceneMaterial';
 import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from './vfx';
+import { LightManager, RingLights, Restoration } from './lights';
+import { ExtractionPylon } from './outpost';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -23,7 +25,14 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, updateLights, noReflect, colliders, braziers } = buildWorld(scene);
+const { dust, lamps, noReflect, colliders, braziers } = buildWorld(scene);
+const lights = new LightManager();
+lamps.forEach((l) => lights.add(l));
+const ringLights = new RingLights();
+const restoration = new Restoration();
+// The Collaborator extraction pylon stands behind the captain's post.
+const pylon = new ExtractionPylon(scene, new THREE.Vector3(0, 0, -24.5), colliders, lights);
+let restoredAt = -1;
 const ring = new ResonanceRing(scene);
 const moon = new MoonShadow();
 const player = new Player();
@@ -32,6 +41,8 @@ scene.add(player.root);
 const sparks = new BrazierSparks(scene, braziers);
 const trail = new BladeTrail(scene);
 const tip = new THREE.Vector3();
+// The Ngoni-Blade throws a little gold bounce light around the hero.
+const bladeLight = lights.add({ pos: new THREE.Vector3(), color: '#F2C94C', power: 0.3, flicker: 0.05, radius: 5 });
 
 const slashes = new SlashArcs(scene);
 const embers = new EmberBurst(scene);
@@ -55,6 +66,7 @@ const combat = {
     combat.hitStop = 0.08;
     ascii.glitchFrames = 2;
     embers.trigger(at);
+    ringLights.trigger(at, '#F2C94C', 4.5, 0.4, 0.8, 1.3);
   },
 };
 
@@ -167,6 +179,10 @@ function updateHud() {
   else if (so.phase === 'flash') prompt = 'STRIKE [J]';
   else if (so.phase === 'done') prompt = so.result;
   else if (enemies.standoffAvailable(player)) prompt = '[E] STANDOFF';
+  else if (restoredAt >= 0 && clock.elapsedTime - restoredAt < 4) prompt = 'THE LAND REMEMBERS';
+  else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
+    prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
+  }
   setHud('prompt', prompt);
 }
 
@@ -180,7 +196,10 @@ function frame() {
   const dt = combat.hitStop > 0 ? 0 : rawDt;
   combat.hitStop = Math.max(0, combat.hitStop - rawDt);
   shared.uTime.value = t;
-  updateLights(t);
+  lights.update(t, player.root.position);
+  ringLights.update(dt);
+  restoration.update(dt);
+  pylon.update(dt, t);
   ring.update(dt);
   slashes.update(dt);
   embers.update(dt);
@@ -192,6 +211,7 @@ function frame() {
     if (player.state !== 'dead' && player.nyama >= combat.CHORD_COST) {
       player.nyama -= combat.CHORD_COST;
       ring.trigger(player.root.position);
+      ringLights.trigger(player.root.position, '#F2C94C', 9.8, 0.9, 1.4, 1.1);
       combat.chordFired = true;
     }
   }
@@ -213,6 +233,14 @@ function frame() {
     const sw = player.swing;
     slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter ? 0.85 : 0.55);
     enemies.applySwing(sw, player);
+    if (pylon.applySwing(sw)) {
+      // The dampener breaks: a green and gold wave restores the land.
+      restoration.begin(pylon.position);
+      ringLights.trigger(pylon.position, '#4B9560', Restoration.REACH, Restoration.LIFE, 3.5, 1.4);
+      ringLights.trigger(pylon.position, '#F2C94C', 80, 5.0, 2.0, 0.9);
+      ascii.glitchFrames = 2;
+      restoredAt = clock.elapsedTime;
+    }
   }
   enemies.update(dt, t, player, combat.chordFired, camera);
   updateHud();
@@ -233,7 +261,10 @@ function frame() {
   player.bladeTip.getWorldPosition(tip);
   const speed = Math.hypot(player.velocity.x, player.velocity.z);
   const attacking = player.state === 'attack' || player.state === 'dash';
-  trail.update(tip, attacking ? 1 : THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95));
+  const trailGlow = attacking ? 1 : THREE.MathUtils.clamp(0.35 + speed / 14, 0.35, 0.95);
+  trail.update(tip, trailGlow);
+  bladeLight.pos.copy(tip);
+  bladeLight.power = 0.15 + trailGlow * 0.3;
 
   ascii.edgeFar = 95 + (distance - 58);
   moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, ...slashes.objects, ...enemies.vfxObjects]);
@@ -276,4 +307,8 @@ const view = {
   view,
   ascii,
   shared,
+  lights,
+  ringLights,
+  restoration,
+  pylon,
 };

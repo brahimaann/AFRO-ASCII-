@@ -14,7 +14,10 @@ import { MAT } from './glyphs';
  * pool light with quadratic falloff, and the hero carries a rim light.
  */
 
-export const MAX_LAMPS = 10;
+/** Lights the shader evaluates per fragment (the CPU picks the nearest). */
+export const MAX_LIGHTS = 16;
+/** Analytic ring emitters (chord, parry, restoration wave). */
+export const MAX_RINGS = 4;
 
 /** Fragment outputs shared by every scene shader (see vfx.ts too). */
 export const SCENE_OUTPUTS = /* glsl */ `
@@ -26,11 +29,20 @@ export const shared = {
   uTime: { value: 0 },
   uMoon: { value: new THREE.Vector3(-0.6, 0.65, 0.45).normalize() },
   uPlayer: { value: new THREE.Vector3() },
-  uLamps: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3(0, -999, 0)) },
-  /** Per-lamp brightness, flickered every frame. */
-  uLampPower: { value: new Array(MAX_LAMPS).fill(0) as number[] },
-  /** Per-lamp colour (display hex values; colour management is off). */
-  uLampColor: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Color('#FF9E3D')) },
+  /** Up to 16 lights, filled every frame by LightManager (lights.ts). */
+  uLightPos: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Vector3(0, -999, 0)) },
+  uLightPower: { value: new Array(MAX_LIGHTS).fill(0) as number[] },
+  /** Display hex colours (colour management is off). */
+  uLightColor: { value: Array.from({ length: MAX_LIGHTS }, () => new THREE.Color('#FF9E3D')) },
+  /** Falloff: 1 / (1 + d^2 * fall). */
+  uLightFall: { value: new Array(MAX_LIGHTS).fill(0.035) as number[] },
+  /** Ring emitters: (x, z, radius, strength), colour and band width. */
+  uRings: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector4(0, 0, 0, 0)) },
+  uRingColor: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Color('#F2C94C')) },
+  uRingWidth: { value: new Array(MAX_RINGS).fill(1) as number[] },
+  /** Restoration wave: colour returns within uRestoreRadius of the origin. */
+  uRestoreOrigin: { value: new THREE.Vector3() },
+  uRestoreRadius: { value: -10 },
   /** 1 = four-band woodblock shading, 0 = smooth Lambert. */
   uBands: { value: 1 },
   /** Centre of the courtyard water basin (y = water level). */
@@ -110,9 +122,15 @@ uniform float uTime;
 uniform float uMat;
 uniform vec3 uMoon;
 uniform vec3 uPlayer;
-uniform vec3 uLamps[${MAX_LAMPS}];
-uniform float uLampPower[${MAX_LAMPS}];
-uniform vec3 uLampColor[${MAX_LAMPS}];
+uniform vec3 uLightPos[${MAX_LIGHTS}];
+uniform float uLightPower[${MAX_LIGHTS}];
+uniform vec3 uLightColor[${MAX_LIGHTS}];
+uniform float uLightFall[${MAX_LIGHTS}];
+uniform vec4 uRings[${MAX_RINGS}];
+uniform vec3 uRingColor[${MAX_RINGS}];
+uniform float uRingWidth[${MAX_RINGS}];
+uniform vec3 uRestoreOrigin;
+uniform float uRestoreRadius;
 uniform float uBands;
 uniform vec3 uBasin;
 uniform float uEmissive;
@@ -187,18 +205,35 @@ void main() {
   // Moon and ambient are quantised; lamps, rim and the carried light stay smooth on top.
   if (uBands > 0.5) lum = woodblock(lum);
 
-  // Amber lamps: wide pools (about 14 units) with a soft falloff and flicker.
+  // Coloured point lights: wide pools with a soft falloff and flicker.
   float warm = 0.0;
   vec3 irr = vec3(0.0);
-  for (int i = 0; i < ${MAX_LAMPS}; i++) {
-    vec3 l = uLamps[i] - vW;
+  for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+    vec3 l = uLightPos[i] - vW;
     float d2 = dot(l, l);
     float facing = 0.4 + 0.6 * max(dot(n, normalize(l)), 0.0);
-    float k = uLampPower[i] * facing / (1.0 + d2 * 0.035);
+    float k = uLightPower[i] * facing / (1.0 + d2 * uLightFall[i]);
     warm += k;
-    irr += uLampColor[i] * k;
+    irr += uLightColor[i] * k;
+  }
+  // Ring emitters: a band of light around each ring's radius, strongest
+  // near the ground so it sweeps across grass and up the base of walls.
+  float ringLift = 0.0;
+  for (int i = 0; i < ${MAX_RINGS}; i++) {
+    vec4 rg = uRings[i];
+    if (rg.w <= 0.0) continue;
+    float dr = (distance(vW.xz, rg.xy) - rg.z) / uRingWidth[i];
+    float k = rg.w * exp(-dr * dr) * mix(1.0, 0.35, smoothstep(0.0, 6.0, vW.y));
+    warm += k;
+    irr += uRingColor[i] * k;
+    ringLift += k;
   }
   warm = clamp(warm, 0.0, 1.0);
+
+  // Extraction drain: 1 = ash, 0 = restored (the wave front softens over 4 units).
+  float drain = smoothstep(uRestoreRadius - 4.0, uRestoreRadius, distance(vW.xz, uRestoreOrigin.xz));
+  // Acoustic rings carry their colour even through drained ground.
+  drain *= 1.0 - clamp(ringLift * 1.5, 0.0, 1.0);
 
   // A faint light carried by the hero keeps him readable at night.
   float pd = distance(vW, uPlayer + vec3(0.0, 1.5, 0.0));
@@ -211,7 +246,7 @@ void main() {
   }
 
   // Terrain is capped low, but lamp light may lift it past the cap.
-  lum = min(lum, uTier) + warm * (uTier < 1.0 ? 0.35 : 0.5);
+  lum = min(lum, uTier) + warm * (uTier < 1.0 ? 0.35 : 0.5) + ringLift * 0.25;
 
   float extra = 0.5;
   if (uMat == ${MAT.grass.toFixed(1)}) {
@@ -247,7 +282,7 @@ void main() {
   lum *= mix(0.35, 1.0, fog);
 
   gBase = vec4(clamp(lum, 0.0, 1.0), uMat / 255.0, extra, warm);
-  gLight = vec4(irr, 0.0);
+  gLight = vec4(irr, drain);
 }
 `;
 
