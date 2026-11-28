@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import { MAT } from './glyphs';
 
 /**
- * The scene is not drawn in colour. Each surface writes four numbers per
- * pixel into a small buffer (one pixel per character cell):
- *   r = brightness, g = material id, b = extra (grass lean or floor motif),
- *   a = warm light from nearby lanterns.
+ * The scene is not drawn in colour. Each surface writes two small buffers
+ * (2x the character grid, GLSL3 multiple render targets):
+ *   buffer 0 (RGBA8):   r = brightness, g = material id, b = extra (grass
+ *                       lean or floor motif), a = how much lamp light lands here
+ *   buffer 1 (RGBA16F): rgb = coloured lamp irradiance, a = haze (reserved)
  * The ASCII pass turns those into coloured glyphs.
  *
  * Lighting follows a three-tier value hierarchy: dark ground, mid-value
@@ -15,6 +16,12 @@ import { MAT } from './glyphs';
 
 export const MAX_LAMPS = 10;
 
+/** Fragment outputs shared by every scene shader (see vfx.ts too). */
+export const SCENE_OUTPUTS = /* glsl */ `
+layout(location = 0) out vec4 gBase;
+layout(location = 1) out vec4 gLight;
+`;
+
 export const shared = {
   uTime: { value: 0 },
   uMoon: { value: new THREE.Vector3(-0.6, 0.65, 0.45).normalize() },
@@ -22,6 +29,10 @@ export const shared = {
   uLamps: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Vector3(0, -999, 0)) },
   /** Per-lamp brightness, flickered every frame. */
   uLampPower: { value: new Array(MAX_LAMPS).fill(0) as number[] },
+  /** Per-lamp colour (display hex values; colour management is off). */
+  uLampColor: { value: Array.from({ length: MAX_LAMPS }, () => new THREE.Color('#FF9E3D')) },
+  /** 1 = four-band woodblock shading, 0 = smooth Lambert. */
+  uBands: { value: 1 },
   /** Centre of the courtyard water basin (y = water level). */
   uBasin: { value: new THREE.Vector3(0, -999, 0) },
   /** 1 while rendering the basin's planar reflection (geometry mirrored about uMirrorY). */
@@ -94,12 +105,15 @@ void main() {
 `;
 
 const fragment = /* glsl */ `
+${SCENE_OUTPUTS}
 uniform float uTime;
 uniform float uMat;
 uniform vec3 uMoon;
 uniform vec3 uPlayer;
 uniform vec3 uLamps[${MAX_LAMPS}];
 uniform float uLampPower[${MAX_LAMPS}];
+uniform vec3 uLampColor[${MAX_LAMPS}];
+uniform float uBands;
 uniform vec3 uBasin;
 uniform float uEmissive;
 uniform float uDouble;
@@ -137,6 +151,11 @@ float shadowAt(vec4 sc) {
   return lit / 9.0;
 }
 
+// Woodblock print: four flat tonal bands instead of a smooth gradient.
+float woodblock(float x) {
+  return x < 0.22 ? 0.11 : (x < 0.48 ? 0.35 : (x < 0.78 ? 0.63 : 0.9));
+}
+
 void main() {
   vec3 n = normalize(vN);
   // Mirroring flips winding; double-sided materials must flip their facing test.
@@ -148,7 +167,12 @@ void main() {
 
   // Deep-indigo ambient (low), cool moon key light with shadows.
   float ambient = 0.08 + 0.06 * (0.5 + 0.5 * n.y);
-  float moon = max(dot(n, uMoon), 0.0) * shade;
+  // Cloth, canopies and rags wrap the light (half-Lambert); banco and beams
+  // keep hard faceted Lambert so their planes read as separate bands.
+  float nd = dot(n, uMoon);
+  bool soft = uMat == ${MAT.cloth.toFixed(1)} || uMat == ${MAT.leaves.toFixed(1)} || uMat == ${MAT.rags.toFixed(1)};
+  float diffuse = (soft && uBands > 0.5) ? pow(nd * 0.5 + 0.5, 2.0) : max(nd, 0.0);
+  float moon = diffuse * shade;
   // Flat ground takes less moon so it sits under its value cap instead of
   // flattening against it; world-space soil noise breaks it up.
   float groundDamp = uMat == ${MAT.ground.toFixed(1)} ? 0.42 : 1.0;
@@ -160,14 +184,19 @@ void main() {
     // Canopies: darker underneath, lit on top.
     lum *= mix(0.45, 1.15, smoothstep(5.5, 11.0, vW.y));
   }
+  // Moon and ambient are quantised; lamps, rim and the carried light stay smooth on top.
+  if (uBands > 0.5) lum = woodblock(lum);
 
   // Amber lamps: wide pools (about 14 units) with a soft falloff and flicker.
   float warm = 0.0;
+  vec3 irr = vec3(0.0);
   for (int i = 0; i < ${MAX_LAMPS}; i++) {
     vec3 l = uLamps[i] - vW;
     float d2 = dot(l, l);
     float facing = 0.4 + 0.6 * max(dot(n, normalize(l)), 0.0);
-    warm += uLampPower[i] * facing / (1.0 + d2 * 0.035);
+    float k = uLampPower[i] * facing / (1.0 + d2 * 0.035);
+    warm += k;
+    irr += uLampColor[i] * k;
   }
   warm = clamp(warm, 0.0, 1.0);
 
@@ -211,12 +240,14 @@ void main() {
   if (uEmissive > 0.0) {
     lum = uEmissive * (0.85 + 0.15 * sin(uTime * 3.0 + vW.x));
     warm = 1.0;
+    irr = vec3(1.0, 0.62, 0.24); // lantern amber
   }
 
   float fog = smoothstep(140.0, 60.0, distance(vW, cameraPosition));
   lum *= mix(0.35, 1.0, fog);
 
-  gl_FragColor = vec4(clamp(lum, 0.0, 1.0), uMat / 255.0, extra, warm);
+  gBase = vec4(clamp(lum, 0.0, 1.0), uMat / 255.0, extra, warm);
+  gLight = vec4(irr, 0.0);
 }
 `;
 
@@ -237,6 +268,7 @@ export function glyphMaterial(
     },
     vertexShader: vertex,
     fragmentShader: fragment,
+    glslVersion: THREE.GLSL3,
     side: opts.side ?? THREE.FrontSide,
     blending: THREE.NoBlending,
   });
@@ -258,11 +290,13 @@ void main() {
 `;
 
 const dustFragment = /* glsl */ `
+${SCENE_OUTPUTS}
 uniform float uMat;
 varying float vFade;
 void main() {
   if (vFade < 0.05) discard;
-  gl_FragColor = vec4(0.3 + 0.3 * vFade, uMat / 255.0, 0.5, 0.0);
+  gBase = vec4(0.3 + 0.3 * vFade, uMat / 255.0, 0.5, 0.0);
+  gLight = vec4(0.0);
 }
 `;
 
@@ -271,6 +305,7 @@ export function dustMaterial() {
     uniforms: { ...shared, uMat: { value: MAT.dust } },
     vertexShader: dustVertex,
     fragmentShader: dustFragment,
+    glslVersion: THREE.GLSL3,
     blending: THREE.NoBlending,
   });
 }

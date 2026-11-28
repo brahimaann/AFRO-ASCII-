@@ -53,8 +53,37 @@ const LOOKS: Record<number, Look> = {
   [MAT.rags]: { row: 'rags', dark: '#141B30', light: P.terracotta },
 };
 
+/**
+ * Palette anchors for the hue lock. The background near-black is left out:
+ * a glyph snapped to it would vanish into the background.
+ */
+const PAL_ANCHORS = [P.ochre, P.terracotta, P.boneWhite, P.deepIndigo, P.slate, P.lanternAmber, P.signalGreen, P.astralGold];
+const PAL_N = PAL_ANCHORS.length;
+
+/** OKLab coordinates of a display hex colour. */
+export function oklabOf(hex: string): [number, number, number] {
+  const c = new THREE.Color(hex);
+  const lin = [c.r, c.g, c.b].map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  const [r, g, b] = lin;
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [
+    0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+    1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+    0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+  ];
+}
+
 const fragment = /* glsl */ `
 uniform sampler2D uScene;
+// Coloured lamp irradiance (scene buffer 1).
+uniform sampler2D uLight;
+// Palette anchors (display colours) and their OKLab coordinates.
+uniform vec3 uPal[${PAL_N}];
+uniform vec3 uPalLab[${PAL_N}];
+// 0..1: how strongly hues lock onto the palette.
+uniform float uSnap;
 uniform sampler2D uDepth;
 uniform sampler2D uReflect;
 uniform sampler2D uAtlas;
@@ -67,7 +96,7 @@ uniform float uFar;
 uniform float uRow[${MAX_MATS}];
 uniform float uCount[${MAX_MATS}];
 uniform vec3 uDark[${MAX_MATS}];
-uniform vec3 uLight[${MAX_MATS}];
+uniform vec3 uRamp[${MAX_MATS}];
 uniform vec3 uWarm;
 uniform vec3 uBg;
 uniform vec3 uStar;
@@ -115,6 +144,58 @@ vec4 sampleCell(vec2 cell) {
   // Emissive and hero cells keep their peak brightness so they stay crisp.
   float lum = bp >= 3.0 ? max(best.r, avgLum) : mix(avgLum, best.r, 0.5);
   return vec4(lum, best.g, best.b, max(best.a, avgWarm));
+}
+
+// Lamp colour over the cell's 2x2 block (light is smooth, so an average is fine).
+vec3 lightAt(vec2 cell) {
+  vec2 res = uGrid * 2.0;
+  vec2 base = cell * 2.0;
+  return 0.25 * (texture2D(uLight, (base + vec2(0.5, 0.5)) / res).rgb + texture2D(uLight, (base + vec2(1.5, 0.5)) / res).rgb
+    + texture2D(uLight, (base + vec2(0.5, 1.5)) / res).rgb + texture2D(uLight, (base + vec2(1.5, 1.5)) / res).rgb);
+}
+
+// sRGB display values <-> linear, and linear <-> OKLab (Bjorn Ottosson).
+vec3 toLinear(vec3 c) { return mix(c / 12.92, pow((c + 0.055) / 1.055, vec3(2.4)), step(0.04045, c)); }
+vec3 toSrgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
+vec3 oklab(vec3 c) {
+  vec3 lms = mat3(0.4122214708, 0.2119034982, 0.0883024619,
+                  0.5363325363, 0.6806995451, 0.2817188376,
+                  0.0514459929, 0.1073969566, 0.6299787005) * c;
+  lms = pow(max(lms, vec3(0.0)), vec3(1.0 / 3.0));
+  return mat3(0.2104542553, 1.9779984951, 0.0259040371,
+              0.7936177850, -2.4285922050, 0.7827717662,
+              -0.0040720468, 0.4505937099, -0.8086757660) * lms;
+}
+vec3 fromOklab(vec3 lab) {
+  vec3 lms = mat3(1.0, 1.0, 1.0,
+                  0.3963377774, -0.1055613458, -0.0894841775,
+                  0.2158037573, -0.0638541728, -1.2914855480) * lab;
+  lms = lms * lms * lms;
+  return mat3(4.0767416621, -1.2684380046, -0.0041960863,
+              -3.3077115913, 2.6097574011, -0.7034186147,
+              0.2309699292, -0.3413193965, 1.7076147010) * lms;
+}
+
+// Weighted OKLab palette lock: find the nearest anchor (chroma weighted
+// 1.35x over lightness), take its hue and chroma, keep this cell's own
+// lightness so glyph values still read. Chroma eases off below the
+// anchor's lightness so dark cells don't go neon.
+vec3 snapPalette(vec3 c) {
+  vec3 lab = oklab(toLinear(clamp(c, 0.0, 1.0)));
+  float best = 1e9;
+  vec3 pick = lab;
+  for (int i = 0; i < ${PAL_N}; i++) {
+    vec3 d = lab - uPalLab[i];
+    float dist = d.x * d.x + 1.8225 * (d.y * d.y + d.z * d.z);
+    if (dist < best) { best = dist; pick = uPalLab[i]; }
+  }
+  float k = clamp(lab.x / max(pick.x, 0.05), 0.35, 1.0);
+  vec3 outLab = vec3(lab.x, pick.yz * k);
+  vec3 snapped = clamp(toSrgb(max(fromOklab(outLab), vec3(0.0))), 0.0, 1.0);
+  // Near-black, near-grey cells have no stable hue: leave them alone, or
+  // neighbouring cells flicker between unrelated anchors.
+  float w = smoothstep(0.02, 0.07, length(lab.yz)) * smoothstep(0.12, 0.25, lab.x);
+  return mix(c, snapped, w);
 }
 
 float depthAt(vec2 cell) {
@@ -213,11 +294,20 @@ void main() {
     }
 
     if (cm == mat) clum = lum;
-    col = mix(uDark[cm], uLight[cm], clum);
-    col = mix(col, uWarm, clamp(cwarm * 0.85, 0.0, 0.92));
+    col = mix(uDark[cm], uRamp[cm], clum);
+    // Lamp light tints toward the lamps' own colour (amber fire, gold
+    // lanterns); reflections fall back to amber.
+    vec3 hue = uWarm;
+    if (cm == mat) {
+      vec3 irr = lightAt(cell);
+      float m = max(max(irr.r, irr.g), irr.b);
+      if (m > 0.001) hue = irr / m;
+    }
+    col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92));
+    col *= dim;
+    if (uSnap > 0.0) col = mix(col, snapPalette(col), uSnap);
     // Emissive glyphs go above 1.0 so only they feed the bloom pass.
     if (cm == ${MAT.glow} || cm == ${MAT.vfx}) col *= uGlow;
-    col *= dim;
   }
 
   if (uGlitch > 0.0 && idx > 0.0 && hash(cell * 1.37 + fract(uTime)) < 0.3 * uGlitch) {
@@ -249,16 +339,21 @@ export class AsciiRenderer {
   edgeFar = 95;
   /** Frames left of the parry glitch; set to 2 on a successful parry. */
   glitchFrames = 0;
+  /** 0..1 palette hue lock (P toggles it in main.ts). */
+  snap = 1;
   cols = 1;
   rows = 1;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
+    // Two attachments: base (RGBA8) and coloured light (RGBA16F).
     this.target = new THREE.WebGLRenderTarget(1, 1, {
+      count: 2,
       minFilter: THREE.NearestFilter,
       magFilter: THREE.NearestFilter,
       depthBuffer: true,
       depthTexture: new THREE.DepthTexture(1, 1, THREE.UnsignedIntType),
     });
+    this.target.textures[1].type = THREE.HalfFloatType;
 
     this.reflectTarget = new THREE.WebGLRenderTarget(1, 1, {
       minFilter: THREE.NearestFilter,
@@ -293,7 +388,11 @@ export class AsciiRenderer {
         uRow: { value: rowArr },
         uCount: { value: countArr },
         uDark: { value: dark },
-        uLight: { value: light },
+        uRamp: { value: light },
+        uLight: { value: this.target.textures[1] },
+        uPal: { value: PAL_ANCHORS.map((h) => new THREE.Color(h)) },
+        uPalLab: { value: PAL_ANCHORS.map((h) => new THREE.Vector3(...oklabOf(h))) },
+        uSnap: { value: 1 },
         uWarm: { value: new THREE.Color(P.lanternAmber) },
         uBg: { value: new THREE.Color(P.background) },
         uStar: { value: new THREE.Color(P.slate).lerp(new THREE.Color(P.boneWhite), 0.4) },
@@ -346,6 +445,7 @@ export class AsciiRenderer {
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, time: number, noReflect: THREE.Object3D[] = []) {
     this.material.uniforms.uTime.value = time;
     this.material.uniforms.uEdgeFar.value = this.edgeFar;
+    this.material.uniforms.uSnap.value = this.snap;
     this.material.uniforms.uGlitch.value = this.glitchFrames > 0 ? 1 : 0;
     if (this.glitchFrames > 0) this.glitchFrames--;
     this.material.uniforms.uNear.value = camera.near;

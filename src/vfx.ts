@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAT } from './glyphs';
-import { glyphMaterial, shared } from './sceneMaterial';
+import { glyphMaterial, shared, SCENE_OUTPUTS } from './sceneMaterial';
 
 /**
  * A resonance ring: an expanding dashed circle laid on the ground, used to
@@ -50,11 +50,13 @@ export class ResonanceRing {
  * brightness fades with vFade, so the ASCII pass draws ' .:-*+~' glyphs.
  */
 const vfxFragment = /* glsl */ `
+${SCENE_OUTPUTS}
 uniform float uIntensity;
 varying float vFade;
 void main() {
   if (vFade < 0.08) discard;
-  gl_FragColor = vec4(clamp(vFade * uIntensity, 0.0, 1.0), ${MAT.vfx}.0 / 255.0, 0.5, 0.0);
+  gBase = vec4(clamp(vFade * uIntensity, 0.0, 1.0), ${MAT.vfx}.0 / 255.0, 0.5, 0.0);
+  gLight = vec4(0.0);
 }
 `;
 
@@ -63,6 +65,7 @@ function vfxMaterial(vertexShader: string, intensity: number) {
     uniforms: { ...shared, uIntensity: { value: intensity } },
     vertexShader,
     fragmentShader: vfxFragment,
+    glslVersion: THREE.GLSL3,
     blending: THREE.NoBlending,
   });
 }
