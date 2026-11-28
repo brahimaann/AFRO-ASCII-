@@ -10,7 +10,7 @@ import { MAT, ROWS, ROW_NAMES, ATLAS_COLS, rowIndex, buildGlyphAtlas, type RowNa
 export const CELL_W = 7;
 export const CELL_H = 9;
 
-const MAX_MATS = 16;
+const MAX_MATS = 20;
 const MAX_FIRES = 8;
 
 interface Look {
@@ -52,6 +52,10 @@ const LOOKS: Record<number, Look> = {
   // Enemies: cold slate armour for the Collaborators, rust for the bandits.
   [MAT.iron]: { row: 'iron', dark: P.deepIndigo, light: '#8E9AB5' },
   [MAT.rags]: { row: 'rags', dark: '#141B30', light: P.terracotta },
+  // Terrain biomes: ochre dunes, dark river mud, pale bank terraces.
+  [MAT.sand]: { row: 'sand', dark: '#0B0E18', light: P.ochre },
+  [MAT.mud]: { row: 'mud', dark: '#0B0E18', light: '#9A5230' },
+  [MAT.bank]: { row: 'bank', dark: '#0B0E18', light: '#B9A98C' },
 };
 
 /**
@@ -120,6 +124,10 @@ uniform float uGlitch;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
 int matOf(vec4 s) { return int(s.g * 255.0 + 0.5); }
+
+bool isTerrain(int m) {
+  return m == ${MAT.ground} || m == ${MAT.sand} || m == ${MAT.mud} || m == ${MAT.bank};
+}
 
 // Which material wins a 2x2 block: emissive > hero > props > grass > ground and sky.
 float priorityOf(int m) {
@@ -249,7 +257,10 @@ void main() {
     if (lum > 0.06) idx = max(idx, 1.0);
     // Negative space: unlit open ground is mostly empty cells and dots, so
     // massing reads against it; lamp light brings the full ramp back.
-    if (mat == ${MAT.ground} && s.b <= 0.5) {
+    // Moonlit dune faces and bank terraces keep their full ramp so the dune
+    // shapes and the river's edge read.
+    bool keep = (mat == ${MAT.sand} || mat == ${MAT.bank}) && lum > 0.3;
+    if (isTerrain(mat) && s.b <= 0.5 && !keep) {
       float gap = s.a < 0.25 ? 0.55 : 0.3;
       if (hash(cell * 0.73 + 3.1) < gap) idx = 0.0;
       else idx = min(idx, s.a < 0.5 ? 2.0 : 3.0);
@@ -266,6 +277,7 @@ void main() {
       // at reduced brightness, or a glint where nothing is reflected.
       if (s.b > 0.9) idx = 4.0;
       else if (s.b > 0.6) idx = 3.0;
+      else if (s.b > 0.45) idx = 2.0; // river current streaks
       else {
         idx = lum > 0.3 ? 2.0 : (lum > 0.1 ? 1.0 : 0.0);
         vec2 ruv = (cell + 0.5) / uGrid + vec2(sin(uTime * 3.0 + cell.y * 0.6) * 0.004, 0.0);
@@ -292,7 +304,7 @@ void main() {
     // drawn only on the nearer side of a depth step.
     // The far side of a step is carved to an empty cell: a dark outline that
     // separates overlapping walls and lifts the hero off the ground.
-    bool strokes = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves};
+    bool strokes = mat != ${MAT.grass} && mat != ${MAT.dust} && !isTerrain(mat) && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves};
     bool carves = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.vfx} && mat != ${MAT.glow};
     if (strokes || carves) {
       float d00 = depthAt(cell + vec2(-1.0, -1.0));

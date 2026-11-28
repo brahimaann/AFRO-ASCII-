@@ -25,7 +25,7 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, lamps, noReflect, colliders, braziers } = buildWorld(scene);
+const { dust, lamps, noReflect, colliders, braziers, terrain } = buildWorld(scene);
 const lights = new LightManager();
 lamps.forEach((l) => lights.add(l));
 const ringLights = new RingLights();
@@ -244,6 +244,10 @@ function frame() {
     }
   }
   enemies.update(dt, t, player, combat.chordFired, camera);
+  // Everyone stands on the procedural terrain (and wades in the river).
+  const pr = player.root.position;
+  pr.y = terrain.heightAt(pr.x, pr.z);
+  for (const e of enemies.list) e.position.y = terrain.heightAt(e.position.x, e.position.z);
   updateHud();
   shared.uPlayer.value.copy(player.root.position);
 
@@ -312,4 +316,5 @@ const view = {
   ringLights,
   restoration,
   pylon,
+  terrain,
 };
