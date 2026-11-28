@@ -79,6 +79,8 @@ The land is generated on the CPU with [FastNoiseLite](https://github.com/Auburn/
 
 ## Run it
 
+**Play in the browser:** https://brahimaann.github.io/AFRO-ASCII-/ (rebuilt from `main` on every merge by `.github/workflows/pages.yml`).
+
 ```bash
 npm install
 npm run dev      # open the printed localhost URL
