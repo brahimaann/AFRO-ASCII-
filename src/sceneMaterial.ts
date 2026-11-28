@@ -283,6 +283,11 @@ export class MoonShadow {
   readonly camera = new THREE.OrthographicCamera(-45, 45, 45, -45, 1, 200);
   readonly target: THREE.WebGLRenderTarget;
   private readonly depthMaterial = new THREE.MeshBasicMaterial({ colorWrite: false });
+  private readonly snapped = new THREE.Vector3();
+  private readonly lightRot = new THREE.Matrix4();
+  private readonly lightRotInv = new THREE.Matrix4();
+  /** World units per shadow-map texel (90 unit frustum over 2048 texels). */
+  private static readonly TEXEL = 90 / 2048;
 
   constructor() {
     this.target = new THREE.WebGLRenderTarget(2048, 2048, {
@@ -294,8 +299,17 @@ export class MoonShadow {
 
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, focus: THREE.Vector3, hidden: THREE.Object3D[]) {
     const dir = shared.uMoon.value;
-    this.camera.position.copy(focus).addScaledVector(dir, 100);
-    this.camera.lookAt(focus);
+    // Snap the focus to whole texels in light space so shadow edges stay put
+    // while the player moves (no crawling stair-steps).
+    this.lightRot.lookAt(dir, new THREE.Vector3(), THREE.Object3D.DEFAULT_UP);
+    this.lightRotInv.copy(this.lightRot).invert();
+    const T = MoonShadow.TEXEL;
+    this.snapped.copy(focus).applyMatrix4(this.lightRotInv);
+    this.snapped.x = Math.round(this.snapped.x / T) * T;
+    this.snapped.y = Math.round(this.snapped.y / T) * T;
+    this.snapped.applyMatrix4(this.lightRot);
+    this.camera.position.copy(this.snapped).addScaledVector(dir, 100);
+    this.camera.lookAt(this.snapped);
     this.camera.updateMatrixWorld();
     this.camera.updateProjectionMatrix();
     shared.uShadowMatrix.value.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
