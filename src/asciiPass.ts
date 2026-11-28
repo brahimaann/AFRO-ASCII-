@@ -11,6 +11,7 @@ export const CELL_W = 7;
 export const CELL_H = 9;
 
 const MAX_MATS = 16;
+const MAX_FIRES = 8;
 
 interface Look {
   row: RowName;
@@ -108,6 +109,9 @@ uniform float uMotifRow;
 uniform float uStarRow;
 uniform float uEdgeRow;
 uniform float uGlow;
+// Fire halos: xy = screen cell, z = radius in cells, w = strength.
+uniform vec4 uFires[${MAX_FIRES}];
+uniform vec3 uFireCol;
 // Depth beyond which Sobel strokes are skipped (95 at the default zoom).
 uniform float uEdgeFar;
 // 0..1: parry glitch (band tears and scrambled glyphs) for a couple of frames.
@@ -358,7 +362,19 @@ void main() {
     vec2 uv = vec2((idx + local.x) / ${ATLAS_COLS.toFixed(1)}, 1.0 - (row + 1.0 - local.y) / uAtlasRows);
     mask = texture2D(uAtlas, uv).a;
   }
-  gl_FragColor = vec4(mix(uBg, col, mask), 1.0);
+  // Fire halo: a soft warm pool behind the glyphs, so a brazier glows without
+  // its glyphs blowing out. Glyphs inside it lift a little too.
+  float halo = 0.0;
+  for (int i = 0; i < ${MAX_FIRES}; i++) {
+    vec4 f = uFires[i];
+    if (f.w <= 0.0) continue;
+    vec2 d = (cell - f.xy) * vec2(1.0, 1.6);
+    halo += f.w * exp(-dot(d, d) / (f.z * f.z));
+  }
+  halo = min(halo, 1.0);
+  vec3 bg = uBg + uFireCol * halo * 0.2;
+  col *= 1.0 + halo * 0.35;
+  gl_FragColor = vec4(mix(bg, col, mask), 1.0);
 }
 `;
 
@@ -375,6 +391,12 @@ export class AsciiRenderer {
   private readonly material: THREE.ShaderMaterial;
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
+  /** World positions of fires that get a screen-space halo (up to MAX_FIRES). */
+  fires: THREE.Vector3[] = [];
+  /** Halo radius in world units. */
+  fireRadius = 2.6;
+  private readonly _v = new THREE.Vector3();
+  private readonly _d = new THREE.Vector3();
   /** Sobel strokes are skipped past this view depth; main.ts scales it with zoom. */
   edgeFar = 95;
   /** Frames left of the parry glitch; set to 2 on a successful parry. */
@@ -443,6 +465,8 @@ export class AsciiRenderer {
         uStarRow: { value: rowIndex('stars') },
         uEdgeRow: { value: rowIndex('edges') },
         uGlow: { value: 2.2 },
+        uFires: { value: Array.from({ length: MAX_FIRES }, () => new THREE.Vector4()) },
+        uFireCol: { value: new THREE.Color(P.lanternAmber) },
         uEdgeFar: { value: 95 },
         uGlitch: { value: 0 },
       },
@@ -495,6 +519,7 @@ export class AsciiRenderer {
     this.material.uniforms.uNear.value = camera.near;
     this.material.uniforms.uFar.value = camera.far;
     this.renderer.setClearColor(0x000000, 0);
+    this.updateFires(camera, time);
 
     this.renderReflection(scene, camera, noReflect);
 
@@ -503,6 +528,27 @@ export class AsciiRenderer {
     this.renderer.render(scene, camera);
     this.renderer.setRenderTarget(null);
     this.composer.render();
+  }
+
+  /** Projects each fire to screen cells for the halo; flickers like the lamps. */
+  private updateFires(camera: THREE.PerspectiveCamera, time: number) {
+    const u = this.material.uniforms.uFires.value as THREE.Vector4[];
+    const cellsPerUnit = this.rows / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    for (let i = 0; i < MAX_FIRES; i++) {
+      const f = this.fires[i];
+      if (!f) {
+        u[i].w = 0;
+        continue;
+      }
+      const dist = this._v.copy(f).sub(camera.position).dot(camera.getWorldDirection(this._d));
+      this._v.copy(f).project(camera);
+      if (dist <= camera.near || Math.abs(this._v.x) > 1.3 || Math.abs(this._v.y) > 1.3) {
+        u[i].w = 0;
+        continue;
+      }
+      const flick = 0.85 + 0.1 * Math.sin(time * 9.1 + i * 3.7) + 0.05 * Math.sin(time * 23.3 + i * 1.3);
+      u[i].set(((this._v.x + 1) / 2) * this.cols, ((this._v.y + 1) / 2) * this.rows, (this.fireRadius * cellsPerUnit) / dist, flick);
+    }
   }
 
   /**

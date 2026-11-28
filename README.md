@@ -49,7 +49,7 @@ Break its dampener plates with the blade and it rings true again as a Kora node.
 - Surfaces in shadow fall toward Deep Indigo (#1C2951), while lamplit surfaces stay warm.
 - The hero's boubou, skin and straw take only a little of the lamp tint, so he reads bone white.
 - Flat ground and facades leave empty cells, which gives the scene negative space.
-- Bloom is gentler (glow 2.2, strength 0.55), so braziers keep their glyphs.
+- Bloom is gentler (glow 2.2, strength 0.55), so braziers keep their glyphs. Each fire instead casts a soft, flickering screen-space halo behind its glyphs.
 - A dark Sobel carve sits on the far side of depth edges.
 - Basin reflections are legible.
 - Grass thins and shortens into a bare-earth band before it reaches the plaza and road. Rings ripple the grass as they pass.

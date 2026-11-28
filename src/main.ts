@@ -39,6 +39,7 @@ const player = new Player();
 player.setColliders(colliders);
 scene.add(player.root);
 const sparks = new BrazierSparks(scene, braziers);
+ascii.fires = braziers.map((b) => b.clone().setY(1.0));
 const trail = new BladeTrail(scene);
 const tip = new THREE.Vector3();
 // The Ngoni-Blade throws a little gold bounce light around the hero.
