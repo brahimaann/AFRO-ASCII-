@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { MAT, ROWS, ROW_NAMES, ATLAS_COLS, rowIndex, buildGlyphAtlas, type RowName } from './glyphs';
 
 /** Character cell size in CSS pixels. */
@@ -30,7 +34,7 @@ const P = PALETTE;
 
 /** One glyph set and one colour ramp (shadow to lit) per material. */
 const LOOKS: Record<number, Look> = {
-  [MAT.ground]: { row: 'ground', dark: '#141B30', light: P.terracotta },
+  [MAT.ground]: { row: 'ground', dark: '#0B0E18', light: P.terracotta },
   [MAT.grass]: { row: 'grass', dark: '#141B30', light: P.signalGreen },
   [MAT.cloth]: { row: 'cloth', dark: P.deepIndigo, light: P.boneWhite },
   [MAT.skin]: { row: 'skin', dark: P.deepIndigo, light: P.ochre },
@@ -40,6 +44,9 @@ const LOOKS: Record<number, Look> = {
   [MAT.dust]: { row: 'dust', dark: P.slate, light: P.ochre },
   [MAT.accent]: { row: 'cloth', dark: P.terracotta, light: P.astralGold },
   [MAT.leaves]: { row: 'wood', dark: P.deepIndigo, light: P.signalGreen },
+  [MAT.straw]: { row: 'straw', dark: P.terracotta, light: P.astralGold },
+  [MAT.water]: { row: 'water', dark: '#060A12', light: P.boneWhite },
+  [MAT.vfx]: { row: 'vfx', dark: P.terracotta, light: P.astralGold },
 };
 
 const fragment = /* glsl */ `
@@ -62,6 +69,7 @@ uniform vec3 uStar;
 uniform float uMotifRow;
 uniform float uStarRow;
 uniform float uEdgeRow;
+uniform float uGlow;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -101,6 +109,11 @@ void main() {
 
     if (mat == ${MAT.ground} && s.b > 0.5) {
       row = uMotifRow;
+    } else if (mat == ${MAT.water}) {
+      // Ripple arcs open toward the basin centre; otherwise glints.
+      if (s.b > 0.9) idx = 4.0;
+      else if (s.b > 0.6) idx = 3.0;
+      else idx = lum > 0.3 ? 2.0 : (lum > 0.1 ? 1.0 : 0.0);
     } else if (mat == ${MAT.grass}) {
       if (lum < 0.12) idx = 1.0;
       else if (r > 0.93) idx = 2.0;
@@ -109,7 +122,7 @@ void main() {
 
     // Sobel on linear depth: crisp strokes on silhouettes and tower edges,
     // drawn only on the nearer side of a depth step.
-    if (mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground}) {
+    if (mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.ground} && mat != ${MAT.water} && mat != ${MAT.vfx}) {
       float d00 = depthAt(cell + vec2(-1.0, -1.0));
       float d10 = depthAt(cell + vec2(0.0, -1.0));
       float d20 = depthAt(cell + vec2(1.0, -1.0));
@@ -134,6 +147,8 @@ void main() {
 
     col = mix(uDark[mat], uLight[mat], lum);
     col = mix(col, uWarm, s.a * 0.5);
+    // Emissive glyphs go above 1.0 so only they feed the bloom pass.
+    if (mat == ${MAT.glow} || mat == ${MAT.vfx}) col *= uGlow;
   }
 
   float mask = 0.0;
@@ -154,6 +169,8 @@ export class AsciiRenderer {
   private readonly quadScene = new THREE.Scene();
   private readonly quadCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: THREE.ShaderMaterial;
+  private readonly composer: EffectComposer;
+  private readonly bloom: UnrealBloomPass;
   cols = 1;
   rows = 1;
 
@@ -198,6 +215,7 @@ export class AsciiRenderer {
         uMotifRow: { value: rowIndex('motif') },
         uStarRow: { value: rowIndex('stars') },
         uEdgeRow: { value: rowIndex('edges') },
+        uGlow: { value: 2.4 },
       },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: fragment,
@@ -205,10 +223,21 @@ export class AsciiRenderer {
       depthWrite: false,
     });
     this.quadScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material));
+
+    // Post-ASCII bloom: emissive glyphs bleed soft light over nearby cells.
+    // The threshold sits just under the boosted emissive colours, so bone-white
+    // cloth and lit edges stay crisp.
+    this.composer = new EffectComposer(renderer);
+    this.composer.addPass(new RenderPass(this.quadScene, this.quadCamera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.55, 0.4, 0.95);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
   }
 
   /** Recomputes the character grid for the drawing buffer size. */
   resize(width: number, height: number, pixelRatio: number) {
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(width, height);
     const cw = Math.round(CELL_W * pixelRatio);
     const ch = Math.round(CELL_H * pixelRatio);
     this.cols = Math.ceil((width * pixelRatio) / cw);
@@ -231,6 +260,6 @@ export class AsciiRenderer {
     this.renderer.clear();
     this.renderer.render(scene, camera);
     this.renderer.setRenderTarget(null);
-    this.renderer.render(this.quadScene, this.quadCamera);
+    this.composer.render();
   }
 }

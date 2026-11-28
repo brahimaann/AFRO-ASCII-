@@ -16,6 +16,9 @@ export const MAT = {
   dust: 8,
   accent: 9,
   leaves: 10,
+  straw: 11,
+  water: 12,
+  vfx: 13,
 } as const;
 
 /**
@@ -26,13 +29,16 @@ export const ROWS = {
   ground: ' .:-+~', // sparse: terrain stays in the low end of the ramp
   motif: ' .:=<>+#', // mudcloth-style diamonds on paths and plazas
   grass: " ,'\\|/", // picked by blade lean, not brightness
-  cloth: ' .:szSZ#',
+  cloth: ' .:/=%8#Z', // robes: strokes into dense weave
   skin: ' .-~=oO@',
   banco: ' .:=[]H#@',
   wood: ' .:%&8B@',
   glow: ' .*oO@@@',
   dust: " .'`",
   stars: ' .+*',
+  straw: ' .-=+#W@', // woven Fulani hat
+  water: ' .~()', // dark basin: glints and ripple arcs
+  vfx: ' .:-*+~', // telegraph rings and embers
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 
