@@ -91,6 +91,9 @@ addEventListener('keydown', (e) => {
     enemies.reset();
   }
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
+  // Look-dev toggles: P = palette hue lock, B = woodblock bands.
+  if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
+  if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
 addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
@@ -271,4 +274,6 @@ const view = {
   enemies,
   scene,
   view,
+  ascii,
+  shared,
 };

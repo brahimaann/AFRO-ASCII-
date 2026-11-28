@@ -226,7 +226,7 @@ export function buildWorld(scene: THREE.Scene): {
   const dustPoints = dust();
   scene.add(dustPoints);
 
-  const lamps: { pos: THREE.Vector3; power: number; flicker: number }[] = [];
+  const lamps: { pos: THREE.Vector3; power: number; flicker: number; color: string }[] = [];
 
   // An asymmetric Sahelian outpost: towers of different heights and ages,
   // turned toward the courtyard, with a ruin on the west side.
@@ -247,7 +247,7 @@ export function buildWorld(scene: THREE.Scene): {
     // The base is a square of half-diagonal 0.55w; 0.5w sits between its
     // inscribed and circumscribed circles.
     colliders.circles.push({ x, z, r: w * 0.5 });
-    if (!ruined) lamps.push({ pos: group.localToWorld(lamp), power: 0.7, flicker: 0.15 });
+    if (!ruined) lamps.push({ pos: group.localToWorld(lamp), power: 0.7, flicker: 0.15, color: '#F2C94C' }); // astral gold lantern
   }
 
   // Broken banco walls, offset and angled rather than one straight line.
@@ -291,7 +291,7 @@ export function buildWorld(scene: THREE.Scene): {
     brazier.position.set(x, 0.4, z);
     scene.add(brazier);
     colliders.circles.push({ x, z, r: 0.45 });
-    lamps.push({ pos: brazier.position.clone().setY(1.2), power: 1, flicker: 0.3 });
+    lamps.push({ pos: brazier.position.clone().setY(1.2), power: 1, flicker: 0.3, color: '#FF9E3D' }); // amber fire
   }
 
   const trees: [number, number, number][] = [
@@ -308,7 +308,10 @@ export function buildWorld(scene: THREE.Scene): {
     colliders.circles.push({ x, z, r: 2.0 * sc });
   }
 
-  lamps.slice(0, MAX_LAMPS).forEach((l, i) => shared.uLamps.value[i].copy(l.pos));
+  lamps.slice(0, MAX_LAMPS).forEach((l, i) => {
+    shared.uLamps.value[i].copy(l.pos);
+    shared.uLampColor.value[i].set(l.color);
+  });
 
   /** Flickers every lamp; call once per frame. */
   const updateLights = (t: number) => {

@@ -16,6 +16,20 @@ Everything on screen is drawn with text characters, in real time, in the browser
 6. The water basin shows a planar reflection: the scene is drawn a second time, mirrored about the water level, and water cells draw the reflected material's own glyphs at 45% brightness between the ripple arcs.
 7. Cells are 7 x 9 px (about 270 columns at 1080p) and the glyph atlas is rebuilt at the exact device-pixel cell size, so glyphs stay crisp.
 
+## Woodblock shading and palette lock
+
+The scene writes two buffers in one pass (GLSL3 multiple render targets):
+- **Base buffer (RGBA8):** brightness, material, extra and lamp amount.
+- **Light buffer (RGBA16F):** coloured lamp light. Braziers are amber; tower lanterns are gold.
+
+Moon and ambient light fall into four flat woodblock bands. Cloth and canopies wrap the light (half-Lambert); banco walls stay hard-faceted.
+
+The ASCII pass then locks each glyph's hue to the nearest of the palette colours in OKLab, with chroma weighted 1.35x, and keeps the glyph's own lightness.
+
+| Before | After |
+|---|---|
+| ![before](docs/render-before.png) | ![after](docs/render-woodblock-oklab.png) |
+
 ## Run it
 
 ```bash
@@ -39,6 +53,7 @@ npm run build    # type-check and build to dist/
 | Q / E | Turn the camera |
 | Mouse wheel | Zoom |
 | R | Rise again after falling |
+| P / B | Look-dev: toggle the palette hue lock / the woodblock bands |
 
 ## Combat
 
