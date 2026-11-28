@@ -58,6 +58,25 @@ Break its dampener plates with the blade and it rings true again as a Kora node.
 |---|---|
 | ![before](docs/readability-before.png) | ![after](docs/readability-after.png) |
 
+## The land around the outpost
+
+The land is generated on the CPU with [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) (`src/procgen/terrain.ts`):
+
+- **Savanna:** rolling laterite near the outpost. The outpost core and the road stay level.
+- **The Harmattan Dune Sea:** long ridged dunes rise to the north and around the edges. Moonlit faces glow ochre, and the hollows sink to indigo.
+- **The river:** it meanders down the west side.
+  - Its bed is clamped below the 0.06 waterline.
+  - Pale bank terraces mark its edge.
+  - You can wade in it.
+- **Biomes:** each fragment picks sand, mud or bank glyphs from per-vertex biome weights.
+- **Water:** `src/waterMaterial.ts` covers both the basin and the river. The river has streaks drifting downstream, and a wake forms around the hero.
+- **Grass:** it is either a dense, tall stealth patch or sparse short tufts, never in between.
+- **Chunks:** the terrain is 25 chunks of 40×40 units. Normals come from the height function, so shading has no seams.
+
+| Courtyard | River | Dune Sea |
+|---|---|---|
+| ![courtyard](docs/terrain-courtyard.png) | ![river](docs/terrain-river.png) | ![dunes](docs/terrain-dunes.png) |
+
 ## Run it
 
 ```bash

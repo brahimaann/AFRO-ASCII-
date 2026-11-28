@@ -74,8 +74,15 @@ varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
 varying vec4 vShadow;
+#ifdef USE_SPLAT
+attribute vec3 aSplat;
+varying vec3 vSplat;
+#endif
 
 void main() {
+  #ifdef USE_SPLAT
+    vSplat = aSplat;
+  #endif
   vec4 p = vec4(position, 1.0);
   vec3 nrm = normal;
   #ifdef USE_INSTANCING
@@ -126,12 +133,12 @@ void main() {
 }
 `;
 
-const fragment = /* glsl */ `
-${SCENE_OUTPUTS}
-uniform float uTime;
-uniform float uMat;
-uniform vec3 uMoon;
-uniform vec3 uPlayer;
+/**
+ * Lamp, ring and drain lighting shared by every scene shader (water too).
+ * sceneLight() adds coloured irradiance into irr and returns the warm scalar;
+ * ringLift is how much of it came from ring emitters.
+ */
+export const LIGHT_GLSL = /* glsl */ `
 uniform vec3 uLightPos[${MAX_LIGHTS}];
 uniform float uLightPower[${MAX_LIGHTS}];
 uniform vec3 uLightColor[${MAX_LIGHTS}];
@@ -141,8 +148,49 @@ uniform vec3 uRingColor[${MAX_RINGS}];
 uniform float uRingWidth[${MAX_RINGS}];
 uniform vec3 uRestoreOrigin;
 uniform float uRestoreRadius;
+
+float sceneLight(vec3 p, vec3 n, inout vec3 irr, out float ringLift) {
+  // Coloured point lights: wide pools with a soft falloff and flicker.
+  float warm = 0.0;
+  for (int i = 0; i < ${MAX_LIGHTS}; i++) {
+    vec3 l = uLightPos[i] - p;
+    float d2 = dot(l, l);
+    float facing = 0.4 + 0.6 * max(dot(n, normalize(l)), 0.0);
+    float k = uLightPower[i] * facing / (1.0 + d2 * uLightFall[i]);
+    warm += k;
+    irr += uLightColor[i] * k;
+  }
+  // Ring emitters: a band of light around each ring's radius, strongest
+  // near the ground so it sweeps across grass and up the base of walls.
+  ringLift = 0.0;
+  for (int i = 0; i < ${MAX_RINGS}; i++) {
+    vec4 rg = uRings[i];
+    if (rg.w <= 0.0) continue;
+    float dr = (distance(p.xz, rg.xy) - rg.z) / uRingWidth[i];
+    float k = rg.w * exp(-dr * dr) * mix(1.0, 0.35, smoothstep(0.0, 6.0, p.y));
+    warm += k;
+    irr += uRingColor[i] * k;
+    ringLift += k;
+  }
+  return clamp(warm, 0.0, 1.0);
+}
+
+// Extraction drain: 1 = ash, 0 = restored (the wave front softens over 4
+// units). Acoustic rings carry their colour even through drained ground.
+float sceneDrain(vec3 p, float ringLift) {
+  float drain = smoothstep(uRestoreRadius - 4.0, uRestoreRadius, distance(p.xz, uRestoreOrigin.xz));
+  return drain * (1.0 - clamp(ringLift * 1.5, 0.0, 1.0));
+}
+`;
+
+const fragment = /* glsl */ `
+${SCENE_OUTPUTS}
+${LIGHT_GLSL}
+uniform float uTime;
+uniform float uMat;
+uniform vec3 uMoon;
+uniform vec3 uPlayer;
 uniform float uBands;
-uniform vec3 uBasin;
 uniform float uEmissive;
 uniform float uDouble;
 uniform float uMirror;
@@ -154,6 +202,9 @@ varying vec3 vN;
 varying vec3 vW;
 varying float vLean;
 varying vec4 vShadow;
+#ifdef USE_SPLAT
+varying vec3 vSplat;
+#endif
 
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -185,6 +236,15 @@ float woodblock(float x) {
 }
 
 void main() {
+  // Terrain splatting: the ground mesh picks sand, mud or bank per fragment
+  // from its biome weights, with a noisy edge so borders don't look ruled.
+  float mat = uMat;
+  #ifdef USE_SPLAT
+    vec3 sw = vSplat + (vnoise(vW.xz * 0.9) - 0.5) * 0.35;
+    if (sw.z > 0.5 && sw.z >= sw.y) mat = ${MAT.bank.toFixed(1)};
+    else if (sw.y > 0.5) mat = ${MAT.mud.toFixed(1)};
+    else if (sw.x > 0.5) mat = ${MAT.sand.toFixed(1)};
+  #endif
   vec3 n = normalize(vN);
   // Mirroring flips winding; double-sided materials must flip their facing test.
   bool front = gl_FrontFacing;
@@ -203,7 +263,8 @@ void main() {
   float moon = diffuse * shade;
   // Flat ground takes less moon so it sits under its value cap instead of
   // flattening against it; world-space soil noise breaks it up.
-  float groundDamp = uMat == ${MAT.ground.toFixed(1)} ? 0.42 : 1.0;
+  // Dune faces take more of the moon so their lit and shadowed sides read.
+  float groundDamp = uMat == ${MAT.ground.toFixed(1)} ? (mat == ${MAT.sand.toFixed(1)} || mat == ${MAT.bank.toFixed(1)} ? 0.75 : 0.42) : 1.0;
   float lum = ambient + 0.75 * moon * groundDamp;
   if (uMat == ${MAT.ground.toFixed(1)}) {
     float soil = vnoise(vW.xz * 0.35) * 0.65 + vnoise(vW.xz * 1.3 + 7.0) * 0.35;
@@ -215,35 +276,10 @@ void main() {
   // Moon and ambient are quantised; lamps, rim and the carried light stay smooth on top.
   if (uBands > 0.5) lum = woodblock(lum);
 
-  // Coloured point lights: wide pools with a soft falloff and flicker.
-  float warm = 0.0;
   vec3 irr = vec3(0.0);
-  for (int i = 0; i < ${MAX_LIGHTS}; i++) {
-    vec3 l = uLightPos[i] - vW;
-    float d2 = dot(l, l);
-    float facing = 0.4 + 0.6 * max(dot(n, normalize(l)), 0.0);
-    float k = uLightPower[i] * facing / (1.0 + d2 * uLightFall[i]);
-    warm += k;
-    irr += uLightColor[i] * k;
-  }
-  // Ring emitters: a band of light around each ring's radius, strongest
-  // near the ground so it sweeps across grass and up the base of walls.
-  float ringLift = 0.0;
-  for (int i = 0; i < ${MAX_RINGS}; i++) {
-    vec4 rg = uRings[i];
-    if (rg.w <= 0.0) continue;
-    float dr = (distance(vW.xz, rg.xy) - rg.z) / uRingWidth[i];
-    float k = rg.w * exp(-dr * dr) * mix(1.0, 0.35, smoothstep(0.0, 6.0, vW.y));
-    warm += k;
-    irr += uRingColor[i] * k;
-    ringLift += k;
-  }
-  warm = clamp(warm, 0.0, 1.0);
-
-  // Extraction drain: 1 = ash, 0 = restored (the wave front softens over 4 units).
-  float drain = smoothstep(uRestoreRadius - 4.0, uRestoreRadius, distance(vW.xz, uRestoreOrigin.xz));
-  // Acoustic rings carry their colour even through drained ground.
-  drain *= 1.0 - clamp(ringLift * 1.5, 0.0, 1.0);
+  float ringLift;
+  float warm = sceneLight(vW, n, irr, ringLift);
+  float drain = sceneDrain(vW, ringLift);
 
   // A faint light carried by the hero keeps him readable at night.
   float pd = distance(vW, uPlayer + vec3(0.0, 1.5, 0.0));
@@ -256,7 +292,10 @@ void main() {
   }
 
   // Terrain is capped low, but lamp light may lift it past the cap.
-  lum = min(lum, uTier) + warm * (uTier < 1.0 ? 0.35 : 0.5) + ringLift * 0.25;
+  // Moonlit dune faces and the pale bank terraces may climb higher than the
+  // rest of the terrain, so dune shapes and the river's edge read at night.
+  float tier = mat == ${MAT.sand.toFixed(1)} ? 0.72 : (mat == ${MAT.bank.toFixed(1)} ? 0.62 : uTier);
+  lum = min(lum, tier) + warm * (tier < 1.0 ? 0.35 : 0.5) + ringLift * 0.25;
 
   float extra = 0.5;
   if (uMat == ${MAT.grass.toFixed(1)}) {
@@ -270,16 +309,6 @@ void main() {
       float dd = abs(t.x) + abs(t.y);
       extra = step(abs(fract(dd * 3.0) - 0.5), 0.14);
     }
-  } else if (uMat == ${MAT.water.toFixed(1)}) {
-    // Dark water: moon and lamp glints plus travelling ripple rings.
-    vec3 r = reflect(-view, vec3(0.0, 1.0, 0.0));
-    float glint = pow(max(dot(r, uMoon), 0.0), 24.0);
-    float dc = distance(vW.xz, uBasin.xz);
-    float ring = step(0.88, sin(dc * 2.6 - uTime * 2.2));
-    float dp = distance(vW.xz, uPlayer.xz);
-    ring = max(ring, step(0.9, sin(dp * 4.0 - uTime * 6.0)) * smoothstep(5.0, 1.0, dp));
-    lum = 0.06 + glint * 0.7 + warm * 0.35 + ring * 0.25;
-    extra = ring > 0.5 ? (vW.x < uBasin.x ? 0.75 : 1.0) : 0.25;
   }
 
   if (uEmissive > 0.0) {
@@ -291,16 +320,17 @@ void main() {
   float fog = smoothstep(140.0, 60.0, distance(vW, cameraPosition));
   lum *= mix(0.35, 1.0, fog);
 
-  gBase = vec4(clamp(lum, 0.0, 1.0), uMat / 255.0, extra, warm);
+  gBase = vec4(clamp(lum, 0.0, 1.0), mat / 255.0, extra, warm);
   gLight = vec4(irr, drain);
 }
 `;
 
 export function glyphMaterial(
   mat: number,
-  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number; sway?: number } = {},
+  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number; sway?: number; splat?: boolean } = {},
 ) {
   return new THREE.ShaderMaterial({
+    defines: opts.splat ? { USE_SPLAT: '' } : {},
     uniforms: {
       ...shared,
       uMat: { value: mat },

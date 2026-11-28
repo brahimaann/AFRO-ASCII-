@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { MAT } from './glyphs';
 import { glyphMaterial, dustMaterial, shared } from './sceneMaterial';
+import { waterMaterial } from './waterMaterial';
+import { Terrain, WATER_Y } from './procgen/terrain';
 
 /** Seeded random so the world is the same on every load. */
 function rng(seed: number) {
@@ -8,29 +10,6 @@ function rng(seed: number) {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-}
-
-/** Smooth 2D value noise in [0, 1], used to clump the grass. */
-function valueNoise(x: number, z: number): number {
-  const h = (i: number, j: number) => {
-    const v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
-    return v - Math.floor(v);
-  };
-  const xi = Math.floor(x);
-  const zi = Math.floor(z);
-  const fx = x - xi;
-  const fz = z - zi;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sz = fz * fz * (3 - 2 * fz);
-  const a = h(xi, zi) + (h(xi + 1, zi) - h(xi, zi)) * sx;
-  const b = h(xi, zi + 1) + (h(xi + 1, zi + 1) - h(xi, zi + 1)) * sx;
-  return a + (b - a) * sz;
-}
-
-/** Grass density: clumps with bare soil showing between them. */
-function clump(x: number, z: number): number {
-  const n = 0.65 * valueNoise(x * 0.12, z * 0.12) + 0.35 * valueNoise(x * 0.35 + 17, z * 0.35 - 9);
-  return Math.min(1, Math.max(0, (n - 0.38) / 0.25));
 }
 
 const PLAZA = new THREE.Vector2(0, -14);
@@ -46,6 +25,13 @@ function distToRoad(x: number, z: number): number {
   const ab = ROAD_B.clone().sub(ROAD_A);
   const t = THREE.MathUtils.clamp(new THREE.Vector2(x, z).sub(ROAD_A).dot(ab) / ab.lengthSq(), 0, 1);
   return new THREE.Vector2(x, z).distanceTo(ROAD_A.clone().addScaledVector(ab, t));
+}
+
+/** 1 where the land must stay level: the outpost core and the road. */
+function flatMask(x: number, z: number): number {
+  const core = 1 - THREE.MathUtils.smoothstep(Math.hypot(x, z + 10), 26, 40);
+  const road = 1 - THREE.MathUtils.smoothstep(distToRoad(x, z), 3, 9);
+  return Math.max(core, road);
 }
 
 /** True where the ground is bare: the courtyard, the basin and the diagonal road. */
@@ -153,34 +139,42 @@ function baobab(scale: number): THREE.Group {
   return group;
 }
 
-function grassField(): THREE.InstancedMesh {
+function grassField(terrain: Terrain): THREE.InstancedMesh {
   // One blade: a thin triangle, height 1, base at y = 0.
   const blade = new THREE.BufferGeometry();
   blade.setAttribute('position', new THREE.Float32BufferAttribute([-0.16, 0, 0, 0.16, 0, 0, 0, 1, 0], 3));
   blade.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0.6, 0.8, 0, 0.6, 0.8, 0, 0.6, 0.8], 3));
 
-  const count = 110000;
-  const mesh = new THREE.InstancedMesh(blade, glyphMaterial(MAT.grass, { side: THREE.DoubleSide }), count);
+  const max = 120000;
+  const mesh = new THREE.InstancedMesh(blade, glyphMaterial(MAT.grass, { side: THREE.DoubleSide }), max);
   const rand = rng(7);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   let placed = 0;
-  while (placed < count) {
+  // About 30 tries per square unit; stealth patches keep nearly all of them,
+  // tufts keep one in twenty.
+  const tries = Math.round(30 * Math.PI * FIELD_R * FIELD_R);
+  for (let k = 0; k < tries && placed < max; k++) {
     const a = rand() * Math.PI * 2;
     const r = Math.sqrt(rand()) * FIELD_R;
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    if (isBare(x, z) || rand() > clump(x, z) * edgeFade(x, z)) continue;
+    if (isBare(x, z)) continue;
+    const density = terrain.grassDensity(x, z);
+    if (rand() > density * edgeFade(x, z)) continue;
     q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rand() * Math.PI);
-    // Blades shorten as they approach the plaza and road edges.
-    const h = (0.6 + rand() * 0.9) * (0.45 + 0.55 * edgeFade(x, z));
+    // Stealth patches stand tall; tufts are short. Both shorten near the
+    // plaza and road edges.
+    const tall = density >= 1;
+    const h = (tall ? 1.0 + rand() * 0.6 : 0.35 + rand() * 0.35) * (0.45 + 0.55 * edgeFade(x, z));
     s.set(1, h, 1);
-    p.set(x, 0, z);
+    p.set(x, terrain.heightAt(x, z), z);
     m.compose(p, q, s);
     mesh.setMatrixAt(placed++, m);
   }
+  mesh.count = placed;
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -222,18 +216,19 @@ export function buildWorld(scene: THREE.Scene): {
   noReflect: THREE.Object3D[];
   colliders: Colliders;
   braziers: THREE.Vector3[];
+  terrain: Terrain;
 } {
   const colliders: Colliders = { circles: [], boxes: [] };
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(FIELD_R + 30, 64), glyphMaterial(MAT.ground));
-  ground.rotation.x = -Math.PI / 2;
-  scene.add(ground);
+  // Procedural land: savanna, the Dune Sea to the north and a river to the west.
+  const terrain = new Terrain(11, flatMask);
+  const { chunks, river } = terrain.build(scene);
 
   // The plaza floor carries the mudcloth motif.
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(PLAZA_R, 48), glyphMaterial(MAT.ground, { motif: true }));
   plaza.rotation.x = -Math.PI / 2;
   plaza.position.set(PLAZA.x, 0.02, PLAZA.y);
   scene.add(plaza);
-  const grass = grassField();
+  const grass = grassField(terrain);
   scene.add(grass);
   const dustPoints = dust();
   scene.add(dustPoints);
@@ -283,11 +278,11 @@ export function buildWorld(scene: THREE.Scene): {
   rim.rotation.x = Math.PI / 2;
   rim.position.set(BASIN.x, 0.2, BASIN.y);
   scene.add(rim);
-  const water = new THREE.Mesh(new THREE.CircleGeometry(BASIN_R, 48), glyphMaterial(MAT.water));
+  const water = new THREE.Mesh(new THREE.CircleGeometry(BASIN_R, 48), waterMaterial());
   water.rotation.x = -Math.PI / 2;
-  water.position.set(BASIN.x, 0.06, BASIN.y);
+  water.position.set(BASIN.x, WATER_Y, BASIN.y);
   scene.add(water);
-  shared.uBasin.value.set(BASIN.x, 0.06, BASIN.y);
+  shared.uBasin.value.set(BASIN.x, WATER_Y, BASIN.y);
   colliders.circles.push({ x: BASIN.x, z: BASIN.y, r: BASIN_R + 0.5 });
 
   // Staggered braziers.
@@ -314,7 +309,7 @@ export function buildWorld(scene: THREE.Scene): {
   ];
   for (const [x, z, sc] of trees) {
     const t = baobab(sc);
-    t.position.set(x, 0, z);
+    t.position.set(x, terrain.heightAt(x, z) - 0.3, z);
     t.rotation.y = x;
     scene.add(t);
     colliders.circles.push({ x, z, r: 2.0 * sc });
@@ -323,8 +318,9 @@ export function buildWorld(scene: THREE.Scene): {
   return {
     dust: dustPoints,
     lamps: lamps.map((l) => ({ ...l, radius: 14 })),
-    noReflect: [ground, plaza, grass, water, dustPoints],
+    noReflect: [...chunks, river, plaza, grass, water, dustPoints],
     colliders,
     braziers: braziers.map(([x, z]) => new THREE.Vector3(x, 0.7, z)),
+    terrain,
   };
 }

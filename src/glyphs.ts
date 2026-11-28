@@ -23,6 +23,12 @@ export const MAT = {
   iron: 14,
   /** Wrapped cloth and scavenged leather of Interregnum bandits. */
   rags: 15,
+  /** Dune sand: the Harmattan Dune Sea beyond the outpost. */
+  sand: 16,
+  /** Dark wet earth along the river and in low hollows. */
+  mud: 17,
+  /** Pale packed sediment on the river terraces. */
+  bank: 18,
 } as const;
 
 /**
@@ -46,6 +52,9 @@ export const ROWS = {
   vfx: ' .:-*+~', // telegraph rings and embers
   iron: ' .:-=+#%@', // riveted armour plates
   rags: " .,;/%&#", // ragged wraps and scarves
+  sand: ' .,-~=', // wind ripples on dune faces
+  mud: ' .:;%&', // wet, clotted earth
+  bank: ' ._-=:', // flat terrace strata
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 
