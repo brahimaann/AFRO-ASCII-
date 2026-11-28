@@ -3,9 +3,9 @@ import { MAT } from './glyphs';
 import { glyphMaterial } from './sceneMaterial';
 
 /**
- * Kandia Diabaté, apprentice griot. Built from simple shapes for now:
- * an indigo robe, a gold-banded headwrap, and her grandfather's kora-blade
- * slung across her back.
+ * The hero, a griot-sentinel (final character still to be chosen). Built from
+ * simple shapes for now: a robe, a gold-banded headwrap, and the Ngoni-Blade
+ * slung across the back.
  */
 export class Player {
   readonly root = new THREE.Group();
@@ -48,7 +48,7 @@ export class Player {
     this.armR.position.set(0.42, 1.9, 0);
     this.body.add(this.armL, this.armR);
 
-    // Kora-blade: gourd body, long neck with a resonant copper edge.
+    // Ngoni-Blade: gourd body, long neck with a resonant copper edge.
     const kora = new THREE.Group();
     const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), wood);
     gourd.scale.set(1, 1, 0.6);

@@ -20,7 +20,7 @@ buildWorld(scene);
 const player = new Player();
 scene.add(player.root);
 
-// Camera orbit around Kandia: Q/E turn, mouse wheel zooms.
+// Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
 let distance = 12;
 const keys = new Set<string>();
