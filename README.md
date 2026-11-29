@@ -115,6 +115,8 @@ Two bandit scouts pick through the courtyard. An Iron Silence enforcer and a cap
 ![Captain slam telegraph](docs/captain-standoff.png)
 
 ### Feel
+
+![A Kora hit: the scout flashes and sparks fly](docs/combat-hit-flash.png)
 - **Aim assist:** a swing turns toward the best enemy in a cone around the stick, or around your facing when standing still. It lunges to reach the enemy, or plants if you're already touching.
 - **Every connect shows:**
   - hit-stop: 0.05 s for a light hit, 0.08 s for a heavy one, 0.12 s for a kill
