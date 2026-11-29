@@ -90,8 +90,10 @@ Granary  -> Drum + ThatchCone
 ```
 
 - **Seeded:** every rule draws from the compound's own seed, so the same village builds on every load.
-- **Instanced:** parts are batched into one `InstancedMesh` per part kind per 40-unit chunk, so a whole hamlet costs about 20 draw calls.
+- **Instanced:** parts are batched into one `InstancedMesh` per part kind per 40-unit chunk, so the five-compound hamlet (320 parts) costs 32 draw calls.
 - **Toron beams:** they are flagged as detail, and the Sobel pass skips edges next to them. They also sit on a coarse 1.2-unit grid, so they read as dotted rows instead of fizzing strokes.
+![The hamlet](docs/hamlet.png)
+
 - **The hamlet:** `src/procgen/hamlet.ts` places a hamlet east of the courtyard by seeded rejection sampling. It avoids the road, the plaza, steep ground, sand, mud, banks and existing colliders. The full settlement layout comes next.
 
 ## Run it
