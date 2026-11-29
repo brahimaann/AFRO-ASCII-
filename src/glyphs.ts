@@ -29,6 +29,8 @@ export const MAT = {
   mud: 17,
   /** Pale packed sediment on the river terraces. */
   bank: 18,
+  /** Trodden footpaths and village lanes. */
+  path: 19,
 } as const;
 
 /**
@@ -55,6 +57,7 @@ export const ROWS = {
   sand: ' .,-~=', // wind ripples on dune faces
   mud: ' .:;%&', // wet, clotted earth
   bank: ' ._-=:', // flat terrace strata
+  path: ' .:oO', // packed earth and pebbles underfoot
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 

@@ -94,7 +94,25 @@ Granary  -> Drum + ThatchCone
 - **Toron beams:** they are flagged as detail, and the Sobel pass skips edges next to them. They also sit on a coarse 1.2-unit grid, so they read as dotted rows instead of fizzing strokes.
 ![The hamlet](docs/hamlet.png)
 
-- **The hamlet:** `src/procgen/hamlet.ts` places a hamlet east of the courtyard by seeded rejection sampling. It avoids the road, the plaza, steep ground, sand, mud, banks and existing colliders. The full settlement layout comes next.
+- **The hamlet:** `src/procgen/hamlet.ts` places a hamlet east of the courtyard by seeded rejection sampling. It avoids the road, the plaza, steep ground, sand, mud, banks, footpaths and existing colliders.
+
+## Settlement layout
+
+`src/procgen/settlement.ts` lays out the villages and the paths between them. All of it is seeded, so the map is the same on every load.
+
+1. **Sites:** the outpost gate (the outer end of the road) and the east hamlet are fixed. Three more village sites are found by rejection sampling, clear of the river and the walled core. The terrain then levels a pad under each village, which leaves a flat pan where a village sits in the dunes.
+2. **Graph:** a Delaunay triangulation of the sites (Bowyer–Watson), then its minimum spanning tree (Kruskal), plus the shortest leftover edge so there is one loop.
+3. **Paths:** each link is routed by A* over a 2 m grid. Slopes, dunes and mud cost more, and fording the river costs a lot. Ground an earlier path already wore is cheap, so paths merge like real desire lines. The routes are then Chaikin-smoothed and draped on the terrain.
+4. **Lanes:** each village lays out its lanes by wave function collapse on a 4×4 grid of 11 m cells, with 16 lane tiles. Lanes must open where a path arrives at the village edge and nowhere else on the border. Lanes cut off from every entrance are cleared. Paths stop at the edge and join the lane there.
+5. **Houses:** every open cell next to a lane gets a grammar-built compound with its door facing the lane. The compound is expanded once into a scratch sink first, and kept only if none of its walls land on a lane or a neighbour. The busiest crossing becomes the village square, with a brazier.
+
+Footpaths have their own material, with pale pebbled glyphs (` .:oO`), so the network reads at night against the laterite and the sand.
+
+![Settlement map: sites, paths and village lanes](docs/settlement-map.png)
+
+![A village in the north: houses along the lanes, a brazier on the square](docs/settlement-village.png)
+
+![A path leaving the outpost](docs/settlement-paths.png)
 
 ## Run it
 
