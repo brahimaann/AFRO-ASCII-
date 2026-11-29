@@ -114,6 +114,25 @@ Footpaths have their own material, with pale pebbled glyphs (` .:oO`), so the ne
 
 ![A path leaving the outpost](docs/settlement-paths.png)
 
+## Animation: mocap-ready hero
+
+The hero now moves on a 19-joint skeleton with Mixamo joint names (`src/anim/rig.json`). His body parts are rigid shapes on the joints, which stay crisp as glyphs.
+
+- **Animator (`src/anim/animator.ts`):** an `AnimationMixer` that blends idle and run by speed. Swings, parry, dash, stagger and death play on top with short crossfades.
+- **Timing:** the game still owns all timing. Each attack clip carries `contact`/`release` markers, and the animator stretches the clip so the blade connects exactly when the swing becomes active. Hit-stop freezes it too.
+- **Starter clips:** twelve hand-keyed clips (`src/anim/clips`, from `tools/make-starter-clips.mjs`), posed pose-to-pose so they read in glyph cells.
+- **Mocap:** `tools/bvh2clip.mjs` turns a `.bvh` from HY-Motion, MoMask, video2mocap, MocapAnything, CMU or Mixamo into a game clip.
+  - It retargets the take, drops fingers and face, turns it to face forward and skips reference T-pose frames.
+  - It exaggerates arms and torso, snaps the take to its key poses and finds the timing markers.
+  - `npm run check:anim` round-trips every clip through a different skeleton (within 0.5°).
+- **Preview:** `tools/preview/` scrubs any clip on a plainly shaded hero.
+
+![Clip preview: six frames of kora_1](docs/anim-preview-kora1.png)
+
+The full workflow, with a text prompt for every move, is in [docs/motion-pipeline.md](docs/motion-pipeline.md).
+
+![Starter clips in game: idle, Kora windup and cut, Kora overhead, Djembe smash, thrust, parry](docs/anim-poses.png)
+
 ## Run it
 
 **Play in the browser:** https://brahimaann.github.io/AFRO-ASCII-/ (rebuilt from `main` on every merge by `.github/workflows/pages.yml`).
