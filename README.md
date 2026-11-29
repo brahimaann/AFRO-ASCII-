@@ -77,6 +77,23 @@ The land is generated on the CPU with [FastNoiseLite](https://github.com/Auburn/
 |---|---|---|
 | ![courtyard](docs/terrain-courtyard.png) | ![river](docs/terrain-river.png) | ![dunes](docs/terrain-dunes.png) |
 
+## Banco compounds (building grammar)
+
+`src/procgen/buildingGrammar.ts` is a small shape grammar for Sudano-Sahelian banco compounds:
+
+```
+Compound -> House + Granary* + YardWall?
+House    -> Body + Facade x4 + Roofline
+Facade   -> Pilaster* + TorRow* + Door? (front only)
+Roofline -> Parapet + Merlon* (corners and pilaster tips)
+Granary  -> Drum + ThatchCone
+```
+
+- **Seeded:** every rule draws from the compound's own seed, so the same village builds on every load.
+- **Instanced:** parts are batched into one `InstancedMesh` per part kind per 40-unit chunk, so a whole hamlet costs about 20 draw calls.
+- **Toron beams:** they are flagged as detail, and the Sobel pass skips edges next to them. They also sit on a coarse 1.2-unit grid, so they read as dotted rows instead of fizzing strokes.
+- **The hamlet:** `src/procgen/hamlet.ts` places a hamlet east of the courtyard by seeded rejection sampling. It avoids the road, the plaza, steep ground, sand, mud, banks and existing colliders. The full settlement layout comes next.
+
 ## Run it
 
 ```bash

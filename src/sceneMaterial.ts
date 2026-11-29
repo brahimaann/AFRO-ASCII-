@@ -192,6 +192,8 @@ uniform vec3 uMoon;
 uniform vec3 uPlayer;
 uniform float uBands;
 uniform float uEmissive;
+// 1 = small detail (toron beams): flagged so the Sobel pass ignores it.
+uniform float uDetail;
 uniform float uDouble;
 uniform float uMirror;
 uniform float uMotif;
@@ -311,6 +313,8 @@ void main() {
     }
   }
 
+  if (uDetail > 0.5) extra = 1.0;
+
   if (uEmissive > 0.0) {
     lum = uEmissive * (0.85 + 0.15 * sin(uTime * 3.0 + vW.x));
     warm = 1.0;
@@ -327,7 +331,7 @@ void main() {
 
 export function glyphMaterial(
   mat: number,
-  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number; sway?: number; splat?: boolean } = {},
+  opts: { emissive?: number; side?: THREE.Side; motif?: boolean; rim?: number; sway?: number; splat?: boolean; detail?: boolean } = {},
 ) {
   return new THREE.ShaderMaterial({
     defines: opts.splat ? { USE_SPLAT: '' } : {},
@@ -335,6 +339,7 @@ export function glyphMaterial(
       ...shared,
       uMat: { value: mat },
       uEmissive: { value: opts.emissive ?? 0 },
+      uDetail: { value: opts.detail ? 1 : 0 },
       uMotif: { value: opts.motif ? 1 : 0 },
       uRim: { value: opts.rim ?? 0 },
       uSway: { value: opts.sway ?? 0 },
