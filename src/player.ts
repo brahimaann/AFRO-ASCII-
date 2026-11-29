@@ -1,8 +1,11 @@
 import * as THREE from 'three';
-import { MAT } from './glyphs';
-import { glyphMaterial } from './sceneMaterial';
 import type { Colliders } from './world';
 import { pushOut } from './collision';
+import { buildHeroRig, type HeroRig } from './anim/heroRig';
+import { Animator, type AnimState } from './anim/animator';
+
+/** Clip name prefix for each stance's swings: kora_1, kora_2, djembe_1, drum_1... */
+const STANCE_CLIP: Record<Stance, string> = { kora: 'kora', djembe: 'djembe', talking_drum: 'drum' };
 
 /**
  * The hero: a griot-sentinel whose name was taken from him (the player names
@@ -95,14 +98,12 @@ export class Player {
   readonly root = new THREE.Group();
   readonly velocity = new THREE.Vector3();
   /** Marker at the end of the Ngoni-Blade, for the light trail. */
-  readonly bladeTip = new THREE.Object3D();
+  readonly bladeTip: THREE.Object3D;
+  /** The skeleton and the clips that drive it (see src/anim). */
+  readonly rig: HeroRig;
+  readonly animator: Animator;
   static readonly RADIUS = 0.65;
   private colliders: Colliders = { circles: [], boxes: [] };
-  private readonly body = new THREE.Group();
-  private readonly armL: THREE.Mesh;
-  private readonly armR: THREE.Group;
-  private readonly robe: THREE.Mesh;
-  private stride = 0;
 
   // ---- Combat ----
   hp = 100;
@@ -131,64 +132,15 @@ export class Player {
   private readonly lastMove = new THREE.Vector2();
   /** Targets for aim assist; set by the game each frame. */
   targets: () => AimTarget[] = () => [];
+  /** Bumped on every state change and every new swing, so the animator can tell moves apart. */
+  private moveSerial = 0;
+  private attackSerial = 0;
 
   constructor() {
-    // Every part carries a Fresnel rim so the silhouette reads against dark ground.
-    const cloth = glyphMaterial(MAT.cloth, { rim: 0.6, side: THREE.DoubleSide, sway: 1 });
-    const sleeve = glyphMaterial(MAT.cloth, { rim: 0.6 });
-    const skin = glyphMaterial(MAT.skin, { rim: 0.5 });
-    const straw = glyphMaterial(MAT.straw, { rim: 0.5, side: THREE.DoubleSide });
-    const leather = glyphMaterial(MAT.wood, { rim: 0.5 });
-    const blade = glyphMaterial(MAT.glow, { emissive: 0.85 });
-
-    // Boubou: a wide flared robe whose hem sways in the vertex shader.
-    this.robe = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.95, 1.8, 14, 4, true), cloth);
-    this.robe.position.y = 0.95;
-    this.body.add(this.robe);
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), sleeve);
-    chest.position.y = 1.8;
-    chest.scale.set(1.1, 0.9, 0.8);
-    this.body.add(chest);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 10), skin);
-    head.position.y = 2.28;
-    this.body.add(head);
-
-    // Fulani hat (tengaade): a wide, shallow straw cone with a leather crown.
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.95, 0.55, 20, 1, true), straw);
-    hat.position.y = 2.6;
-    this.body.add(hat);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.35, 8), leather);
-    crown.position.y = 2.95;
-    this.body.add(crown);
-
-    const armGeo = new THREE.CylinderGeometry(0.1, 0.16, 0.85, 6);
-    armGeo.translate(0, -0.42, 0);
-    this.armL = new THREE.Mesh(armGeo, sleeve);
-    this.armL.position.set(-0.5, 1.95, 0);
-    this.body.add(this.armL);
-
-    // Right arm holds the Ngoni-Blade out on a diagonal.
-    this.armR = new THREE.Group();
-    this.armR.position.set(0.5, 1.95, 0);
-    this.armR.add(new THREE.Mesh(armGeo, sleeve));
-    const ngoni = new THREE.Group();
-    const gourd = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), leather);
-    gourd.scale.set(1, 1, 0.6);
-    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.1, 0.18), blade);
-    edge.position.y = 1.15;
-    this.bladeTip.position.y = 1.05;
-    edge.add(this.bladeTip);
-    ngoni.add(gourd, edge);
-    ngoni.position.y = -0.85;
-    ngoni.rotation.set(0.5, 0, -2.1);
-    this.armR.add(ngoni);
-    this.armR.rotation.z = 0.35;
-    this.body.add(this.armR);
-
-    this.body.scale.setScalar(1.3);
-    this.root.add(this.body);
+    this.rig = buildHeroRig();
+    this.bladeTip = this.rig.bladeTip;
+    this.root.add(this.rig.root);
+    this.animator = new Animator(this.rig.root);
     this.root.position.set(4, 0, 6);
   }
 
@@ -203,6 +155,8 @@ export class Player {
   private enter(state: PlayerState) {
     this.state = state;
     this.stateTime = 0;
+    this.moveSerial++;
+    if (state === 'attack') this.attackSerial++;
   }
 
   private busy() {
@@ -351,7 +305,6 @@ export class Player {
     this.nyama = 40;
     this.root.position.copy(at);
     this.velocity.set(0, 0, 0);
-    this.body.rotation.set(0, 0, 0);
     this.buffered = null;
     this.queuedAttack = 0;
     this.enter('idle');
@@ -373,7 +326,6 @@ export class Player {
     let speed = sprint ? 11 : 6;
     let steer = true;
     const target = new THREE.Vector3(move.x, 0, move.y);
-    let swingPose = 0;
 
     switch (this.state) {
       case 'dead':
@@ -423,12 +375,12 @@ export class Player {
             this.counterWindow = 0;
           }
         }
-        swingPose = t < sw.windup ? -t / sw.windup : Math.min(1, (t - sw.windup) / sw.active);
         const end = sw.windup + sw.active + sw.recover;
         if (this.queuedAttack > 0 && t >= sw.windup + sw.active && this.combo < chain.length - 1) {
           this.queuedAttack--;
           this.combo++;
           this.stateTime = 0;
+          this.attackSerial++;
           this.aim();
         } else if (t >= end) {
           this.queuedAttack = 0;
@@ -468,27 +420,41 @@ export class Player {
       this.root.rotation.y += d * (1 - Math.exp(-dt * 12));
     }
 
-    // Running cycle: bob, arm swing, robe sway, lean into the run.
-    this.stride += dt * flat * 1.6;
-    const amt = Math.min(flat / 6, 1.4);
-    this.body.position.y = Math.abs(Math.sin(this.stride)) * 0.12 * amt;
-    this.armL.rotation.x = Math.sin(this.stride) * 0.9 * amt;
-    this.armR.rotation.x = -Math.sin(this.stride) * 0.4 * amt;
-    this.robe.rotation.z = Math.sin(this.stride) * 0.06 * amt;
-    this.body.rotation.x = 0.15 * amt;
+    this.animator.update(dt, { speed: flat, move: this.animMove() });
+  }
 
-    // Combat poses on top of the run cycle.
-    if (this.state === 'attack') {
-      // Wind back, then sweep the blade arm across the body.
-      this.armR.rotation.y = swingPose < 0 ? -swingPose * 0.9 : 0.9 - swingPose * 2.2;
-      this.armR.rotation.x = -0.6 - Math.max(0, swingPose) * 0.4;
-    } else if (this.state === 'parry') {
-      this.armR.rotation.x = -1.3;
-      this.armR.rotation.y = -0.6;
-    } else {
-      this.armR.rotation.y *= Math.exp(-dt * 12);
+  /** The one-shot move the animator should play now, timed by the game's own phases. */
+  private animMove(): AnimState['move'] {
+    const t = this.stateTime;
+    switch (this.state) {
+      case 'attack': {
+        const chain = STANCES[this.stance].chain;
+        const i = Math.min(this.combo, chain.length - 1);
+        const sw = chain[i];
+        const prefix = STANCE_CLIP[this.stance];
+        return {
+          id: `attack:${this.attackSerial}`,
+          clip: `${prefix}_${i + 1}`,
+          fallback: [`${prefix}_1`, 'kora_1'],
+          time: t,
+          contact: sw.windup,
+          release: sw.windup + sw.active,
+          end: sw.windup + sw.active + sw.recover,
+        };
+      }
+      case 'parry': {
+        const win = STANCES[this.stance].parry;
+        // The guard comes up over the window and holds while K is held.
+        return { id: `parry:${this.moveSerial}`, clip: 'parry', time: t, contact: win * 0.6, release: win + 0.01, end: win + PARRY_RECOVERY };
+      }
+      case 'dash':
+        return { id: `dash:${this.moveSerial}`, clip: 'dash', time: t, contact: DASH_TIME * 0.3, release: DASH_TIME * 0.7, end: DASH_TIME };
+      case 'stagger':
+        return { id: `stagger:${this.moveSerial}`, clip: 'stagger', time: t, contact: 0.08, release: 0.2, end: 0.4 };
+      case 'dead':
+        return { id: `dead:${this.moveSerial}`, clip: 'death', time: t, contact: 0.25, release: 0.6, end: 1.2, hold: true };
+      default:
+        return null;
     }
-    if (this.state === 'stagger') this.body.rotation.x = -0.25;
-    if (this.state === 'dead') this.body.rotation.x = THREE.MathUtils.lerp(this.body.rotation.x, -1.45, 1 - Math.exp(-dt * 6));
   }
 }
