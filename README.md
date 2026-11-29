@@ -95,7 +95,8 @@ npm run build    # type-check and build to dist/
 | Shift (hold) | Sprint |
 | L, or a quick Shift tap while moving | Dash (brief invulnerability) |
 | J / left click | Attack (chain depends on stance) |
-| K / right click | Parry (a clean parry freezes time for a beat and builds nyama) |
+| K / right click | Parry when an enemy's eye goes solid (freezes time for a beat, builds nyama). Hold to guard: blocks 75% of a hit, but not the captain's slam |
+| M | Mute sound |
 | 1 / 2 / 3 | Djembe (heavy, breaks guards) / Talking Drum (parry and counter) / Kora (fast chain) |
 | Space | Silencing Chord: stuns bandits nearby, costs 30 nyama |
 | E (when prompted) | Call a standoff with the Iron Silence Captain, then strike with J on his flash |
@@ -114,3 +115,24 @@ Two bandit scouts pick through the courtyard. An Iron Silence enforcer and a cap
 - **The captain** telegraphs an unblockable slam with an amber ground ring. Dash out of it.
 
 ![Captain slam telegraph](docs/captain-standoff.png)
+
+### Feel
+
+![A Kora hit: the scout flashes and sparks fly](docs/combat-hit-flash.png)
+- **Aim assist:** a swing turns toward the best enemy in a cone around the stick, or around your facing when standing still. It lunges to reach the enemy, or plants if you're already touching.
+- **Every connect shows:**
+  - hit-stop: 0.05 s for a light hit, 0.08 s for a heavy one, 0.12 s for a kill
+  - the enemy's body flashes and gets knocked back
+  - sparks fly at the contact point
+  - the screen shakes
+  - a hit sound plays
+- **Misses only make a whoosh,** so you can always tell a hit from a miss.
+- **Defense reads at a glance:**
+  - An enemy's eye builds through its windup, then goes solid exactly when a parry would land. A "tick" plays at the same moment.
+  - A parry clangs and flashes gold.
+  - A guarded hit knocks.
+  - Taking a hit flashes red.
+- **Fluid inputs:**
+  - Presses during a dash, parry or stagger are buffered for 0.25 s.
+  - You can attack or dash straight out of a guard.
+- **Sound:** every sound is synthesised in `src/audio.ts` with WebAudio. There are no sample files.

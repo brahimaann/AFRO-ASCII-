@@ -8,6 +8,7 @@ import { shared, MoonShadow } from './sceneMaterial';
 import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from './vfx';
 import { LightManager, RingLights, Restoration } from './lights';
 import { ExtractionPylon } from './outpost';
+import { CombatAudio } from './audio';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -37,6 +38,13 @@ const ring = new ResonanceRing(scene);
 const moon = new MoonShadow();
 const player = new Player();
 player.setColliders(colliders);
+// Aim assist turns swings toward living enemies and the standing pylon.
+player.targets = () => {
+  const out = enemies.list.filter((e) => e.alive).map((e) => ({ pos: e.position, r: e.a.radius }));
+  if (!pylon.broken) out.push({ pos: pylon.position, r: ExtractionPylon.RADIUS });
+  return out;
+};
+let lastPlayerState = player.state;
 scene.add(player.root);
 const sparks = new BrazierSparks(scene, braziers);
 ascii.fires = braziers.map((b) => b.clone().setY(1.0));
@@ -53,21 +61,79 @@ const SPAWN = new THREE.Vector3(4, 0, 6);
 let yaw = 0;
 let distance = 58;
 const keys = new Set<string>();
+const audio = new CombatAudio();
+
+// Red edge flash when the hero is hurt; gold when he parries.
+const flash = document.createElement('div');
+flash.id = 'flash';
+document.body.appendChild(flash);
+function screenFlash(color: string, strength: number) {
+  flash.style.transition = 'none';
+  flash.style.boxShadow = `inset 0 0 160px 40px ${color}`;
+  flash.style.opacity = String(strength);
+  void flash.offsetWidth;
+  flash.style.transition = 'opacity 0.35s ease-out';
+  flash.style.opacity = '0';
+}
+/** Short prompt overrides (PARRY, GUARD) shown for a moment. */
+let callout = '';
+let calloutUntil = 0;
+function callOut(text: string, seconds = 0.5) {
+  callout = text;
+  calloutUntil = clock.elapsedTime + seconds;
+}
 
 /** Combat feedback shared with the enemy code. */
 const combat = {
   /** Seconds of hit-stop left: the simulation freezes, rendering continues. */
   hitStop: 0,
+  /** Camera shake (0..1), decays every frame. */
+  shake: 0,
   /** True for the frame the Silencing Chord goes off. */
   chordFired: false,
   /** Nyama the Silencing Chord costs. */
   CHORD_COST: 30,
-  /** A successful parry: freeze, glitch, embers. Nyama is granted by the player. */
+  freeze(s: number) {
+    combat.hitStop = Math.max(combat.hitStop, s);
+  },
+  kick(a: number) {
+    combat.shake = Math.min(1, combat.shake + a);
+  },
+  /** A successful parry: freeze, glitch, embers, a clang. Nyama is granted by the player. */
   onParry(at: THREE.Vector3) {
-    combat.hitStop = 0.08;
+    combat.freeze(0.12);
+    combat.kick(0.35);
     ascii.glitchFrames = 2;
     embers.trigger(at);
     ringLights.trigger(at, '#F2C94C', 4.5, 0.4, 0.8, 1.3);
+    audio.clang();
+    screenFlash('#F2C94C', 0.35);
+    callOut('PARRY &middot; COUNTER [J]', 0.7);
+  },
+  onBlock(at: THREE.Vector3) {
+    combat.freeze(0.04);
+    combat.kick(0.15);
+    embers.trigger(at);
+    audio.block();
+    callOut('GUARD', 0.4);
+  },
+  onPlayerHurt(_at: THREE.Vector3, heavy: boolean) {
+    combat.freeze(heavy ? 0.12 : 0.07);
+    combat.kick(heavy ? 0.9 : 0.5);
+    audio.hurt();
+    screenFlash('#A64B2A', heavy ? 0.9 : 0.6);
+  },
+  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean) {
+    combat.freeze(killed ? 0.12 : heavy ? 0.08 : 0.05);
+    combat.kick(killed ? 0.4 : heavy ? 0.3 : 0.18);
+    embers.trigger(at);
+    audio.hit(heavy, killed);
+  },
+  onTell(e: { slam: boolean }) {
+    audio.tell(e.slam);
+  },
+  onWindow() {
+    audio.now();
   },
 };
 
@@ -80,6 +146,7 @@ let chordQueued = false;
 const moveDir = new THREE.Vector2();
 
 addEventListener('keydown', (e) => {
+  audio.unlock();
   const k = e.key.toLowerCase();
   keys.add(k);
   if (e.repeat) return;
@@ -105,12 +172,14 @@ addEventListener('keydown', (e) => {
   }
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
   // Look-dev toggles: P = palette hue lock, B = woodblock bands.
+  if (k === 'm') audio.toggleMute();
   if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
   if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
 addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
   keys.delete(k);
+  if (k === 'k') player.releaseGuard();
   // A quick Shift tap while moving dashes; holding Shift sprints.
   if (k === 'shift' && shiftDownAt >= 0 && clock.elapsedTime - shiftDownAt < SHIFT_TAP && moveDir.lengthSq() > 0.01) {
     player.dash(moveDir);
@@ -119,11 +188,15 @@ addEventListener('keyup', (e) => {
 });
 addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => {
+  audio.unlock();
   if (e.button === 0) {
     if (enemies.standoffLocked) enemies.standoffStrike(player);
     else player.attack();
   }
   if (e.button === 2) player.parry();
+});
+canvas.addEventListener('mouseup', (e) => {
+  if (e.button === 2) player.releaseGuard();
 });
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener(
@@ -179,6 +252,7 @@ function updateHud() {
   else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
   else if (so.phase === 'flash') prompt = 'STRIKE [J]';
   else if (so.phase === 'done') prompt = so.result;
+  else if (clock.elapsedTime < calloutUntil) prompt = callout;
   else if (enemies.standoffAvailable(player)) prompt = '[E] STANDOFF';
   else if (restoredAt >= 0 && clock.elapsedTime - restoredAt < 4) prompt = 'THE LAND REMEMBERS';
   else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
@@ -212,6 +286,7 @@ function frame() {
     if (player.state !== 'dead' && player.nyama >= combat.CHORD_COST) {
       player.nyama -= combat.CHORD_COST;
       ring.trigger(player.root.position);
+      audio.chord();
       ringLights.trigger(player.root.position, '#F2C94C', 9.8, 0.9, 1.4, 1.1);
       combat.chordFired = true;
     }
@@ -230,8 +305,12 @@ function frame() {
   moveDir.copy(move);
   const sprinting = keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP;
   player.update(dt, move, sprinting);
+  if (player.state === 'dash' && lastPlayerState !== 'dash') audio.dash();
+  lastPlayerState = player.state;
   if (player.swing) {
     const sw = player.swing;
+    audio.whoosh(player.stance === 'djembe' ? 1 : player.stance === 'kora' ? 0.45 : 0.2);
+    const pylonHp = pylon.hp;
     slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter ? 0.85 : 0.55);
     enemies.applySwing(sw, player);
     if (pylon.applySwing(sw)) {
@@ -241,6 +320,11 @@ function frame() {
       ringLights.trigger(pylon.position, '#F2C94C', 80, 5.0, 2.0, 0.9);
       ascii.glitchFrames = 2;
       restoredAt = clock.elapsedTime;
+    }
+    if (pylon.hp < pylonHp) {
+      // Blade on iron: same connect feedback as an enemy hit.
+      combat.onEnemyHit(pylon.position.clone().setY(3), pylon.broken, pylon.broken);
+      audio.clang();
     }
   }
   enemies.update(dt, t, player, combat.chordFired, camera);
@@ -260,6 +344,14 @@ function frame() {
   );
   camera.position.lerp(desired, 1 - Math.exp(-rawDt * 6));
   camera.lookAt(p.x, p.y + 1.2, p.z);
+  // Screen shake: squared so small hits nudge and big ones jolt.
+  combat.shake = Math.max(0, combat.shake - rawDt * 2.2);
+  if (combat.shake > 0) {
+    const k = combat.shake * combat.shake * 0.5;
+    camera.position.x += (Math.random() - 0.5) * k;
+    camera.position.y += (Math.random() - 0.5) * k;
+    camera.position.z += (Math.random() - 0.5) * k;
+  }
 
   // The trail brightens with speed (sprinting pushes it near full glow).
   player.root.updateMatrixWorld(true);
