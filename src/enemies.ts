@@ -6,7 +6,11 @@ import { pushOut, separate, inArc } from './collision';
 import { Player, STANCES, type Swing } from './player';
 
 export type AIState = 'patrol' | 'investigate' | 'combat' | 'telegraph' | 'staggered' | 'dead';
-export type Kind = 'scout' | 'enforcer' | 'captain';
+export type Kind = 'scout' | 'enforcer' | 'captain' | 'raider' | 'scavenger' | 'tough';
+/** Iron Silence (Collaborators) and the Underworld fight the hero and each other. */
+export type Faction = 'silence' | 'underworld';
+/** Dirty-combat signatures: harpoon hooks, overloading spark rigs, feints and sand. */
+export type Special = 'none' | 'hook' | 'overload' | 'dirty';
 
 interface Archetype {
   label: string;
@@ -32,6 +36,8 @@ interface Archetype {
   koraPosture: number;
   /** Hits interrupt their windup. */
   flinches: boolean;
+  faction: Faction;
+  special: Special;
 }
 
 const deg = THREE.MathUtils.degToRad;
@@ -47,12 +53,14 @@ const ARCH: Record<Kind, Archetype> = {
     hp: 40, posture: 30, walk: 2.2, run: 5.8, radius: 0.6,
     damage: 10, range: 2.3, arc: deg(100), windup: 0.45, recover: 0.5, cooldown: [1.1, 2.0],
     sight: 11, near: 4, chordImmune: false, armour: 1, koraPosture: 1, flinches: true,
+    faction: 'underworld', special: 'none',
   },
   enforcer: {
     label: 'IRON SILENCE ENFORCER',
     hp: 120, posture: 90, walk: 1.6, run: 3.4, radius: 0.85,
     damage: 22, range: 2.9, arc: deg(140), windup: 0.7, recover: 0.8, cooldown: [1.5, 2.4],
     sight: 13, near: 4, chordImmune: true, armour: 0.4, koraPosture: 0.3, flinches: false,
+    faction: 'silence', special: 'none',
   },
   captain: {
     label: 'IRON SILENCE CAPTAIN',
@@ -61,8 +69,61 @@ const ARCH: Record<Kind, Archetype> = {
     // A guard who watches the plaza: only notices you up close, which leaves
     // room to call a standoff from further out.
     sight: 5.5, near: 3.5, chordImmune: true, armour: 0.5, koraPosture: 0.4, flinches: false,
+    faction: 'silence', special: 'none',
+  },
+  // ---- The Underworld: river pirates, tech-scavengers and syndicate toughs ----
+  raider: {
+    label: 'SEA PEOPLE RAIDER',
+    // A harpoon on a line: long, narrow thrust that reels you in.
+    hp: 60, posture: 45, walk: 2.0, run: 5.0, radius: 0.7,
+    damage: 12, range: 4.8, arc: deg(36), windup: 0.6, recover: 0.6, cooldown: [1.5, 2.5],
+    sight: 12, near: 4, chordImmune: false, armour: 0.9, koraPosture: 1, flinches: true,
+    faction: 'underworld', special: 'hook',
+  },
+  scavenger: {
+    label: 'REBEL',
+    // A bootleg spark rig on the back: parry the shock baton and it overloads.
+    hp: 55, posture: 40, walk: 2.0, run: 4.6, radius: 0.7,
+    damage: 14, range: 2.5, arc: deg(110), windup: 0.55, recover: 0.6, cooldown: [1.3, 2.2],
+    sight: 10, near: 4, chordImmune: false, armour: 0.8, koraPosture: 1, flinches: true,
+    faction: 'underworld', special: 'overload',
+  },
+  tough: {
+    label: 'ZOGO',
+    // A capital street enforcer: feints, and throws sand to blind.
+    hp: 90, posture: 60, walk: 1.8, run: 4.4, radius: 0.8,
+    damage: 16, range: 2.6, arc: deg(120), windup: 0.62, recover: 0.6, cooldown: [1.2, 2.0],
+    sight: 11, near: 4, chordImmune: false, armour: 0.7, koraPosture: 0.7, flinches: false,
+    faction: 'underworld', special: 'dirty',
   },
 };
+
+/** Sand throw: a short cone that blinds instead of hurting. */
+const SAND_RANGE = 4.6;
+const SAND_ARC = deg(70);
+/** A feint aborts just before the parry window would open. */
+const FEINT_LEAD = 0.06;
+/** Overload: the spark rig bursts and shocks everyone close by, friend or foe. */
+const OVERLOAD_RADIUS = 3.6;
+const OVERLOAD_DAMAGE = 30;
+/** Enemies hurt each other less than the hero hurts them, so skirmishes last. */
+const NPC_DAMAGE = 0.8;
+
+/** Seeded random for silhouette variants. */
+function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function hostile(a: Enemy, b: Enemy) {
+  return a.a.faction !== b.a.faction && !(a.truce && b.truce);
+}
 
 const SLAM_RADIUS = 3.2;
 const SLAM_WINDUP = 1.1;
@@ -136,17 +197,43 @@ export class Enemy {
   windowCued = false;
   /** Body materials, for the hit flash. */
   private readonly flashable: THREE.ShaderMaterial[] = [];
+  /** Flickering spark-rig bulbs (scavengers). */
+  private readonly sparkMats: THREE.ShaderMaterial[] = [];
+  /** The rival fighter this one is attacking instead of the hero. */
+  foe: Enemy | null = null;
+  /** Whoever hurt it last. */
+  grudge: Enemy | 'player' | null = null;
+  /** Fights the hero when it sees him; roaming squads only care once he shows up. */
+  aggro = true;
+  /** Outpost guards: the garrison and its paid bandit lookouts don't fight each other. */
+  truce = false;
+  /** Who landed the killing blow. */
+  killedBy: 'player' | 'npc' | null = null;
+  /** The current attack is a feint (aborts early) or a sand throw. */
+  feint = false;
+  sand = false;
+  /** Seconds of rig overload stun (scavengers). */
+  overloaded = 0;
+  /** Director squad id (0: outpost garrison), and whether its death was tallied. */
+  squad = 0;
+  counted = false;
+  /** Seconds a patroller has made no headway toward its waypoint. */
+  stuck = 0;
+  goalDist = 0;
 
   constructor(
     readonly kind: Kind,
     readonly home: THREE.Vector3,
     readonly patrol: THREE.Vector3[],
     facing = 0,
+    /** Seeds a modular silhouette for Underworld kinds. */
+    readonly variant = 0,
   ) {
     this.a = ARCH[kind];
     this.hp = this.a.hp;
     this.flashMat = glyphMaterial(MAT.glow, { emissive: 0.15 });
-    this.buildBody();
+    if (kind === 'scout' || kind === 'enforcer' || kind === 'captain') this.buildBody();
+    else this.buildUnderworld(rng(variant * 7919 + kind.length));
     this.body.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
       if (m && m !== this.flashMat && m.uniforms?.uEmissive && m.uniforms.uEmissive.value === 0 && !this.flashable.includes(m)) {
@@ -163,7 +250,7 @@ export class Enemy {
     this.hpBar.position.set(-0.8, 0.12, 0);
     this.postureBar.position.set(-0.8, -0.12, 0);
     this.bars.add(this.hpBar, this.postureBar);
-    this.bars.position.y = kind === 'scout' ? 3.4 : 4.2;
+    this.bars.position.y = kind === 'enforcer' || kind === 'captain' ? 4.2 : kind === 'scout' ? 3.4 : 3.6;
     this.bars.visible = false;
     this.root.add(this.bars);
 
@@ -267,6 +354,120 @@ export class Enemy {
     this.root.add(b);
   }
 
+  get faction() {
+    return this.a.faction;
+  }
+
+  /**
+   * Modular Underworld silhouettes: a seeded mix of turbans, hoods and goggles,
+   * one-sided shoulder plates and trailing scarves, so no two read the same,
+   * plus a kind signature (harpoon, spark rig, notched blade).
+   */
+  private buildUnderworld(r: () => number) {
+    const b = this.body;
+    const pick = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)];
+    const rags = glyphMaterial(MAT.rags, { rim: 0.35, side: THREE.DoubleSide, sway: 1 });
+    const wrap = glyphMaterial(MAT.rags, { rim: 0.35 });
+    const cloth = glyphMaterial(MAT.cloth, { rim: 0.3 });
+    const iron = glyphMaterial(MAT.iron, { rim: 0.25 });
+    const wood = glyphMaterial(MAT.wood, { rim: 0.3 });
+    const mesh = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+      const o = new THREE.Mesh(g, m);
+      o.position.set(x, y, z);
+      b.add(o);
+      return o;
+    };
+    // Lower body: a long tunic or wrapped trousers.
+    if (r() < 0.5) mesh(new THREE.CylinderGeometry(0.28, 0.55, 1.3, 9, 2, true), rags, 0, 0.75, 0);
+    else {
+      mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 6), wrap, -0.17, 0.55, 0);
+      mesh(new THREE.CylinderGeometry(0.13, 0.17, 1.1, 6), wrap, 0.17, 0.55, 0);
+      mesh(new THREE.CylinderGeometry(0.36, 0.3, 0.35, 8), rags, 0, 1.12, 0);
+    }
+    const bulky = this.kind === 'tough' ? 1.2 : 1;
+    const chest = mesh(new THREE.SphereGeometry(0.34 * bulky, 8, 6), wrap, 0, 1.6, 0);
+    chest.scale.set(1.05, 0.95, 0.8);
+    // Head: turban, hood, or a wrap with salvaged goggles.
+    const head = pick(['turban', 'hood', 'goggles']);
+    mesh(new THREE.SphereGeometry(0.23, 8, 6), wrap, 0, 2.08, 0);
+    if (head === 'turban') {
+      const t = mesh(new THREE.TorusGeometry(0.22, 0.1, 5, 9), cloth, 0, 2.22, 0);
+      t.rotation.x = Math.PI / 2;
+      mesh(new THREE.SphereGeometry(0.2, 7, 5), cloth, 0, 2.3, -0.03).scale.set(1, 0.7, 1);
+      // The loose tail of the cloth hangs to one side.
+      const tail = mesh(new THREE.ConeGeometry(0.08, 0.6, 4), rags, r() < 0.5 ? -0.2 : 0.2, 2.0, -0.15);
+      tail.rotation.set(0.4, 0, 0.3);
+    } else if (head === 'hood') {
+      mesh(new THREE.ConeGeometry(0.3, 0.75, 7, 1, true), rags, 0, 2.25, -0.04).rotation.x = -0.15;
+    }
+    // Eye slit, or twin goggle lenses that flash on the tell.
+    if (head === 'goggles') {
+      mesh(new THREE.SphereGeometry(0.07, 6, 4), this.flashMat, -0.09, 2.1, 0.2);
+      mesh(new THREE.SphereGeometry(0.07, 6, 4), this.flashMat, 0.09, 2.1, 0.2);
+    } else mesh(new THREE.BoxGeometry(0.3, 0.06, 0.06), this.flashMat, 0, 2.08, 0.21);
+    // One shoulder plate, never two: asymmetric at 7x9 cells.
+    if (r() < 0.75 || this.kind === 'tough') {
+      const side = r() < 0.5 ? -1 : 1;
+      const pad = mesh(new THREE.BoxGeometry(0.48, 0.24 + r() * 0.12, 0.55), iron, side * 0.48 * bulky, 1.95, 0);
+      pad.rotation.z = -side * (0.3 + r() * 0.2);
+    }
+    if (r() < 0.6) {
+      const scarf = mesh(new THREE.PlaneGeometry(0.35, 1.2), rags, r() < 0.5 ? -0.2 : 0.2, 1.55, -0.33);
+      scarf.rotation.set(0.25, 0, (r() - 0.5) * 0.5);
+    }
+
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.75, 5).translate(0, -0.37, 0), wrap);
+    this.weaponArm.add(arm);
+    if (this.kind === 'raider') {
+      // Harpoon on a rope: a long haft, a barbed head, a coil at the hip.
+      const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.0, 5), wood);
+      haft.position.set(0, -0.75, 0.9);
+      haft.rotation.x = 1.3;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.5, 4), iron);
+      tip.position.set(0, -0.35, 2.4);
+      tip.rotation.x = 1.3 + Math.PI / 2;
+      const barb = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.08), iron);
+      barb.position.set(0, -0.42, 2.15);
+      this.weaponArm.add(haft, tip, barb);
+      const coil = mesh(new THREE.TorusGeometry(0.22, 0.06, 4, 10), wood, -0.38, 1.15, 0.05);
+      coil.rotation.y = Math.PI / 2;
+    } else if (this.kind === 'scavenger') {
+      // Bootleg spark rig: a scrap box on the back, antennae, bulbs that spit sparks.
+      mesh(new THREE.BoxGeometry(0.6, 0.7, 0.35), iron, 0, 1.7, -0.42);
+      for (let i = 0; i < 2 + Math.floor(r() * 2); i++) {
+        const x = (i - 0.8) * 0.22;
+        const h = 0.5 + r() * 0.6;
+        mesh(new THREE.CylinderGeometry(0.025, 0.025, h, 4), iron, x, 2.05 + h / 2, -0.45).rotation.z = (r() - 0.5) * 0.6;
+        const m = glyphMaterial(MAT.vfx, { emissive: 0.6 });
+        this.sparkMats.push(m);
+        mesh(new THREE.SphereGeometry(0.1, 6, 4), m, x, 2.1 + h, -0.45);
+      }
+      const baton = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 5), iron);
+      baton.position.set(0, -0.85, 0.3);
+      baton.rotation.x = 1.2;
+      const m = glyphMaterial(MAT.vfx, { emissive: 0.6 });
+      this.sparkMats.push(m);
+      const end = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), m);
+      end.position.set(0, -0.7, 0.75);
+      this.weaponArm.add(baton, end);
+    } else {
+      // Notched cleaver: two offset slabs leave a bite out of the edge.
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.9), iron);
+      blade.position.set(0, -0.95, 0.5);
+      blade.rotation.x = 1.2;
+      const tipSlab = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.32, 0.4), iron);
+      tipSlab.position.set(0, -0.62, 1.05);
+      tipSlab.rotation.x = 1.2;
+      this.weaponArm.add(blade, tipSlab);
+      // Sand pouch on the off hip.
+      mesh(new THREE.SphereGeometry(0.15, 6, 4), wood, -0.4, 1.1, 0.12);
+    }
+    this.weaponArm.position.set(0.42 * bulky, 1.78, 0);
+    b.add(this.weaponArm);
+    b.scale.setScalar(this.kind === 'tough' ? 1.35 : 1.25);
+    this.root.add(b);
+  }
+
   enter(state: AIState) {
     this.state = state;
     this.stateTime = 0;
@@ -276,6 +477,9 @@ export class Enemy {
   hit(damage: number, posture: number, knock?: THREE.Vector3) {
     if (!this.alive) return false;
     this.hitFlash = 0.12;
+    this.grudge = 'player';
+    this.aggro = true;
+    this.foe = null;
     if (knock) this.velocity.addScaledVector(knock, this.kind === 'scout' ? 1 : 0.45);
     const staggered = this.state === 'staggered';
     this.hp -= staggered ? damage * 1.5 : damage * this.a.armour;
@@ -292,6 +496,7 @@ export class Enemy {
     }
     if (this.hp <= 0) {
       this.hp = 0;
+      this.killedBy = 'player';
       this.enter('dead');
       return true;
     }
@@ -299,8 +504,38 @@ export class Enemy {
     return false;
   }
 
+  /** Damage from a rival fighter. Returns true if it killed. */
+  struck(by: Enemy, damage: number, knock: THREE.Vector3) {
+    if (!this.alive) return false;
+    this.hitFlash = 0.08;
+    this.velocity.addScaledVector(knock, this.kind === 'enforcer' || this.kind === 'captain' ? 0.4 : 0.9);
+    const staggered = this.state === 'staggered';
+    this.hp -= staggered ? damage * 1.5 : damage;
+    this.sinceHit = 0;
+    this.grudge = by;
+    if (!staggered) {
+      this.posture += damage * 0.8;
+      if (this.posture >= this.a.posture) {
+        this.posture = this.a.posture;
+        this.enter('staggered');
+      } else if (this.a.flinches) this.flinch = 0.2;
+    }
+    if (this.hp <= 0) {
+      this.hp = 0;
+      this.killedBy = 'npc';
+      this.enter('dead');
+      return true;
+    }
+    if (this.state === 'patrol' || this.state === 'investigate') {
+      this.foe = by;
+      this.enter('combat');
+    }
+    return false;
+  }
+
   stun(seconds: number) {
     if (!this.alive || this.a.chordImmune) return false;
+    this.aggro = true;
     this.enter('staggered');
     this.stateTime = STAGGER_TIME - seconds;
     return true;
@@ -329,6 +564,12 @@ export class Enemy {
     if (this.state === 'combat' && this.cooldown > this.a.cooldown[0] - this.a.recover) armX = 0.6;
     this.weaponArm.rotation.x += (armX - this.weaponArm.rotation.x) * (1 - Math.exp(-dt * 14));
     this.flashMat.uniforms.uEmissive.value = flashing;
+    // Spark rigs spit and stutter: brighter in the windup, dark when overloaded.
+    for (let i = 0; i < this.sparkMats.length; i++) {
+      const n = Math.sin(this.stateTime * 37 + i * 2.1) * Math.sin(this.stateTime * 23 + i);
+      const base = this.overloaded > 0 ? 0.05 : this.state === 'telegraph' ? 1.1 : 0.45;
+      this.sparkMats[i].uniforms.uEmissive.value = base + (n > 0.3 ? 0.6 : 0) * (this.overloaded > 0 ? 0.3 : 1);
+    }
     // Hit flash: the whole body blazes for a moment so a connect is unmistakable.
     this.hitFlash = Math.max(0, this.hitFlash - dt);
     const f = this.hitFlash > 0 ? 1 : 0;
@@ -347,10 +588,16 @@ export class Enemy {
     return this.patrol[this.waypoint];
   }
 
-  /** The captain alternates two cleaves, then an unblockable slam. */
-  chooseAttack() {
+  /**
+   * The captain alternates two cleaves, then an unblockable slam. Toughs throw
+   * sand every third attack and feint a third of the rest (never at a rival).
+   */
+  chooseAttack(r = Math.random()) {
     this.attacks++;
     this.slam = this.kind === 'captain' && this.attacks % 3 === 0;
+    const dirty = this.a.special === 'dirty' && !this.foe;
+    this.sand = dirty && this.attacks % 3 === 0;
+    this.feint = dirty && !this.sand && r < 0.33;
   }
 }
 
@@ -367,6 +614,10 @@ export interface CombatHooks {
   onTell(e: Enemy): void;
   /** The parry window just opened on an enemy's windup: press K now. */
   onWindow(e: Enemy): void;
+  /** A syndicate tough's sand throw landed. */
+  onBlind?(at: THREE.Vector3): void;
+  /** A parried spark rig overloaded and burst. */
+  onOverload?(at: THREE.Vector3): void;
 }
 
 type StandoffPhase = 'none' | 'wait' | 'flash' | 'done';
@@ -386,6 +637,7 @@ export class EnemyManager {
     result: '',
   };
   private readonly tmp = new THREE.Vector3();
+  private readonly tmp2 = new THREE.Vector3();
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -399,11 +651,61 @@ export class EnemyManager {
     this.add(new Enemy('scout', v(-14, -12), [v(-14, -12), v(-6, -19), v(-12, -2)]));
     this.add(new Enemy('enforcer', v(-10, -17), [v(-10, -17), v(-5, -21), v(-13, -14)]));
     this.add(new Enemy('captain', v(6, -19.5), [v(6, -19.5)], 0));
+    // The garrison pays its bandit lookouts: they keep an uneasy truce.
+    for (const e of this.list) e.truce = true;
   }
 
-  private add(e: Enemy) {
+  add(e: Enemy) {
     this.list.push(e);
     this.scene.add(e.root);
+    return e;
+  }
+
+  /** Takes an enemy out of the world for good (director squads). */
+  remove(e: Enemy) {
+    const i = this.list.indexOf(e);
+    if (i >= 0) this.list.splice(i, 1);
+    this.scene.remove(e.root);
+    for (const o of this.list) {
+      if (o.foe === e) o.foe = null;
+      if (o.grudge === e) o.grudge = null;
+    }
+    e.root.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      if (m.material) (m.material as THREE.Material).dispose();
+    });
+  }
+
+  /** The nearest living rival of another faction within `radius`. */
+  nearestFoe(e: Enemy, radius: number): Enemy | null {
+    let best: Enemy | null = null;
+    let bd = radius;
+    for (const o of this.list) {
+      if (o === e || !o.alive || !hostile(e, o)) continue;
+      const d = o.position.distanceTo(e.position);
+      if (d < bd) {
+        bd = d;
+        best = o;
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Who a fighter in combat goes for: a rival who hurt it, else the hero if
+   * he's its quarry, unless a rival is clearly closer.
+   */
+  private chooseFoe(e: Enemy, distP: number, chase: boolean): Enemy | null {
+    const g = e.grudge;
+    if (g === 'player' && chase) return null;
+    if (g instanceof Enemy && g.alive && hostile(e, g) && g.position.distanceTo(e.position) < 18) return g;
+    if (e.foe && e.foe.alive && e.foe.position.distanceTo(e.position) < 18 && (!chase || e.foe.position.distanceTo(e.position) < distP)) {
+      return e.foe;
+    }
+    const r = this.nearestFoe(e, 18);
+    if (!r || !chase) return r;
+    return r.position.distanceTo(e.position) < distP * 0.8 ? r : null;
   }
 
   get captain() {
@@ -415,8 +717,9 @@ export class EnemyManager {
     return [this.slamTelegraph.group];
   }
 
+  /** Someone is fighting the hero (rival skirmishes elsewhere don't count). */
   inCombat() {
-    return this.list.some((e) => e.engaged);
+    return this.list.some((e) => e.engaged && !e.foe);
   }
 
   /** The [E] Standoff prompt: an unaware, living captain within 10 units, nobody fighting. */
@@ -484,6 +787,7 @@ export class EnemyManager {
         // Hesitated: the captain draws first.
         s.result = 'TOO SLOW';
         player.takeHit(c.a.damage, c.position);
+        c.aggro = true;
         c.enter('combat');
         s.phase = 'done';
         s.t = 0;
@@ -500,6 +804,7 @@ export class EnemyManager {
       e.stateTime += dt;
       e.sinceHit += dt;
       e.flinch = Math.max(0, e.flinch - dt);
+      e.overloaded = Math.max(0, e.overloaded - dt);
       e.cooldown = Math.max(0, e.cooldown - dt);
       if (e.sinceHit > 2 && e.state !== 'staggered') e.posture = Math.max(0, e.posture - 12 * dt);
 
@@ -537,12 +842,31 @@ export class EnemyManager {
         case 'patrol':
         case 'investigate': {
           if (playerAlive && this.sees(e, toP, dist, player)) {
+            e.aggro = true;
+            e.foe = null;
             e.enter('combat');
             this.alert(e, pp);
             break;
           }
+          // Rival patrols that cross paths fall on each other.
+          const rival = this.nearestFoe(e, e.a.sight);
+          if (rival) {
+            e.foe = rival;
+            e.enter('combat');
+            this.alert(e, rival.position);
+            break;
+          }
           const goal = e.state === 'investigate' ? e.lastSeen : e.currentWaypoint();
           const d = goal.distanceTo(e.position);
+          // Blocked by a wall with no way round: give up on this waypoint.
+          if (d > 0.6 && e.goalDist - d < e.a.walk * dt * 0.25) e.stuck += dt;
+          else e.stuck = 0;
+          e.goalDist = d;
+          if (e.stuck > 2.5) {
+            e.stuck = 0;
+            if (e.state === 'investigate') e.enter('patrol');
+            else if (e.patrol.length > 1) e.nextWaypoint();
+          }
           if (d < 0.6) {
             if (e.state === 'investigate') {
               if (e.stateTime > 4) e.enter('patrol');
@@ -556,44 +880,54 @@ export class EnemyManager {
           break;
         }
         case 'combat': {
-          if (!playerAlive) {
-            e.enter('patrol');
+          const chase = playerAlive && e.aggro && dist <= 30;
+          const foe = this.chooseFoe(e, dist, chase);
+          e.foe = foe;
+          if (!foe && !chase) {
+            e.enter(playerAlive && e.aggro ? 'investigate' : 'patrol');
             break;
           }
-          e.lastSeen.copy(pp);
-          face = Math.atan2(toP.x, toP.z);
-          if (dist > 30) {
-            e.enter('investigate');
-            break;
-          }
+          const toT = foe ? this.tmp2.copy(foe.position).sub(e.position).setY(0) : toP;
+          const tDist = toT.length();
+          if (!foe) e.lastSeen.copy(pp);
+          face = Math.atan2(toT.x, toT.z);
           const want = e.a.range * 0.8;
-          if (e.flinch > 0) break;
-          if (dist > want) {
-            target.copy(toP).normalize();
+          if (e.flinch > 0 || e.overloaded > 0) break;
+          if (tDist > want) {
+            target.copy(toT).normalize();
             speed = e.a.run;
           } else {
-            // Circle the player while waiting for an opening.
-            target.set(toP.z, 0, -toP.x).normalize().multiplyScalar(e.strafe * 0.4);
-            if (dist < want * 0.6) target.addScaledVector(toP.clone().normalize(), -0.6);
+            // Circle the target while waiting for an opening.
+            target.set(toT.z, 0, -toT.x).normalize().multiplyScalar(e.strafe * 0.4);
+            if (tDist < want * 0.6) target.addScaledVector(toT.clone().normalize(), -0.6);
             speed = e.a.walk;
             if (e.cooldown <= 0) {
               e.chooseAttack();
               e.enter('telegraph');
               e.windowCued = false;
-              this.hooks.onTell(e);
+              if (!foe || dist < 22) this.hooks.onTell(e);
             }
           }
           break;
         }
         case 'telegraph': {
           const windup = e.slam ? SLAM_WINDUP : e.a.windup;
-          // Track the player early in the windup, then commit.
-          if (e.stateTime < windup * 0.5) face = Math.atan2(toP.x, toP.z);
+          const foe = e.foe && e.foe.alive ? e.foe : null;
+          const toT = foe ? this.tmp2.copy(foe.position).sub(e.position).setY(0) : toP;
+          // Track the target early in the windup, then commit.
+          if (e.stateTime < windup * 0.5) face = Math.atan2(toT.x, toT.z);
           // The eye builds through the windup, then holds full bright for
           // exactly the parry window: press K when it goes solid.
           const win = STANCES[player.stance].parry;
           const left = windup - e.stateTime;
-          if (left <= win) {
+          if (e.feint && left <= win + FEINT_LEAD) {
+            // A feint: the arm drops before the eye goes solid. Parry now and you're open.
+            e.feint = false;
+            e.enter('combat');
+            e.cooldown = 0.3;
+            break;
+          }
+          if (left <= win && !foe) {
             flashing = 1.2;
             if (!e.windowCued) {
               e.windowCued = true;
@@ -603,7 +937,8 @@ export class EnemyManager {
           const slamAt = this.tmp.set(Math.sin(e.facing), 0, Math.cos(e.facing)).multiplyScalar(2).add(e.position);
           if (e.slam) this.slamTelegraph.show(slamAt, e.stateTime / windup, time);
           if (e.stateTime >= windup) {
-            this.resolveAttack(e, player, slamAt.clone());
+            if (foe) this.resolveVsRival(e, foe);
+            else if (e.foe === null) this.resolveAttack(e, player, slamAt.clone());
             if (e.slam) this.slamTelegraph.hide();
             e.cooldown = e.a.cooldown[0] + Math.random() * (e.a.cooldown[1] - e.a.cooldown[0]);
             if (e.state === 'telegraph') e.enter('combat');
@@ -660,10 +995,10 @@ export class EnemyManager {
     return Math.abs(a) < deg(65) || (loud && e.kind !== 'captain');
   }
 
-  /** Pulls nearby patrollers into the fight. */
+  /** Pulls nearby patrollers of the same side into the fight. */
   private alert(from: Enemy, at: THREE.Vector3) {
     for (const e of this.list) {
-      if (e === from || e.kind === 'captain' || e.state !== 'patrol') continue;
+      if (e === from || e.kind === 'captain' || e.state !== 'patrol' || e.faction !== from.faction) continue;
       if (e.position.distanceTo(from.position) < 12) {
         e.lastSeen.copy(at);
         e.enter('investigate');
@@ -671,8 +1006,38 @@ export class EnemyManager {
     }
   }
 
+  /** A rival's blow: no parries between fighters, just damage and posture. */
+  private resolveVsRival(e: Enemy, foe: Enemy) {
+    if (!inArc(e.position, e.facing, e.a.arc, e.a.range, foe.position, foe.a.radius)) return;
+    const away = this.tmp2.copy(foe.position).sub(e.position).setY(0).normalize().multiplyScalar(4);
+    foe.struck(e, e.a.damage * NPC_DAMAGE, away);
+  }
+
+  /** The spark rig bursts: the scavenger is stunned and everyone close is shocked. */
+  private overload(e: Enemy) {
+    e.overloaded = 2.4;
+    e.posture = e.a.posture;
+    e.enter('staggered');
+    for (const o of this.list) {
+      if (o === e || !o.alive || o.position.distanceTo(e.position) > OVERLOAD_RADIUS) continue;
+      const away = this.tmp2.copy(o.position).sub(e.position).setY(0).normalize().multiplyScalar(6);
+      o.struck(e, OVERLOAD_DAMAGE, away);
+      // The hero's parry caused it: he gets the credit.
+      o.grudge = 'player';
+      if (!o.alive) o.killedBy = 'player';
+    }
+    e.hp = Math.max(1, e.hp - OVERLOAD_DAMAGE * 0.5);
+    this.hooks.onOverload?.(e.position.clone().setY(2.2));
+  }
+
   private resolveAttack(e: Enemy, player: Player, slamAt: THREE.Vector3) {
     const pp = player.root.position;
+    if (e.sand) {
+      // Sand to the eyes: a wide short cone, dodged only by dashing.
+      if (player.state === 'dash' || player.state === 'dead') return;
+      if (inArc(e.position, e.facing, SAND_ARC, SAND_RANGE, pp, Player.RADIUS)) this.hooks.onBlind?.(pp.clone());
+      return;
+    }
     if (e.slam) {
       if (pp.distanceTo(slamAt) > SLAM_RADIUS + Player.RADIUS) return;
       if (player.takeHit(SLAM_DAMAGE, slamAt, true) === 'hit') this.hooks.onPlayerHurt(pp.clone(), true);
@@ -681,6 +1046,13 @@ export class EnemyManager {
     if (!inArc(e.position, e.facing, e.a.arc, e.a.range, pp, Player.RADIUS)) return;
     const r = player.takeHit(e.a.damage, e.position);
     if (r === 'hit') this.hooks.onPlayerHurt(pp.clone(), false);
+    if (e.a.special === 'hook' && (r === 'hit' || r === 'blocked')) {
+      // The harpoon line reels the hero in.
+      const pull = this.tmp2.copy(e.position).sub(pp).setY(0);
+      const d = pull.length();
+      // It replaces the knockback: a hooked hero is yanked in, not shoved off.
+      if (d > 1.8) player.velocity.copy(pull.normalize().multiplyScalar(Math.min(14, (d - 1.2) * 5)));
+    }
     if (r === 'blocked') this.hooks.onBlock(player.bladeTip.getWorldPosition(new THREE.Vector3()));
     if (r === 'parried') {
       // A parry hurts their posture; the talking drum is built for it.
@@ -692,6 +1064,7 @@ export class EnemyManager {
       }
       e.sinceHit = 0;
       this.hooks.onParry(player.bladeTip.getWorldPosition(new THREE.Vector3()));
+      if (e.a.special === 'overload' && e.alive) this.overload(e);
     }
   }
 
@@ -722,6 +1095,11 @@ export class EnemyManager {
       e.root.visible = true;
       e.position.copy(e.home);
       e.velocity.set(0, 0, 0);
+      e.foe = null;
+      e.grudge = null;
+      e.killedBy = null;
+      e.overloaded = 0;
+      e.feint = e.sand = false;
       e.enter('patrol');
     }
     this.standoff = { phase: 'none', t: 0, delay: 0, captain: null, result: '' };

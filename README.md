@@ -172,6 +172,29 @@ Two bandit scouts pick through the courtyard. An Iron Silence enforcer and a cap
 
 ![Captain slam telegraph](docs/captain-standoff.png)
 
+### The Underworld and the skirmish director
+
+![Underworld lineup: Sea People, Rebels, Zogos, a scout and an enforcer](docs/underworld-lineup.png)
+
+Beyond the walls, `src/director.ts` keeps the land busy. The Underworld fights the hero and the Iron Silence, and the Iron Silence fights them back.
+- **Sea People** (river raiders) throw a harpoon on a line. It reaches about 4.8 m, and a hit or a guarded hit reels you in.
+- **Rebels** (tech scavengers) carry a bootleg spark rig that flickers `* ~`. Parry their baton and the rig overloads: they are stunned, and everyone within 3.6 m is shocked, friend or foe.
+- **Zogos** (syndicate toughs) fight dirty. One attack in three is a sand throw; dash through it or you're blinded and lose aim assist for 1.6 s. A third of their other attacks are feints that drop just before the eye goes solid, so a parry on the tell leaves you open.
+- **Silhouettes are modular and seeded:** turban, hood or goggles, one shoulder plate (never two), a trailing scarf, and a kind signature (harpoon, spark rig, notched cleaver).
+
+![A Zogo squad and an Iron Silence patrol collide](docs/underworld-skirmish.png)
+
+**How the director works:**
+- A threat budget fills over time. Squads cost budget: bandits 10, scavengers 10, raiders 12, an Iron Silence patrol 16.
+- Heat rises with the hero's kills of roaming units, with the land's restoration (+6), and slowly with time. Every 5 heat is a tier (max 3). Higher tiers fill the budget faster, allow more squads at once, and add members to each squad.
+- Squads walk the footpaths there and back; raiders walk the river bank at a ford. They spawn at the far end of a route, at least 34 m from the hero.
+- **Three-way collisions:** when a squad is out on its own, the director saves budget and sends a rival squad down the same road from the other end (or from the nearest village to the raiders' ford). They meet, fight, and the hero can arrive to a brawl. A callout names both sides when it happens within 45 m.
+- Fighters pick the hero over a rival only if he's their quarry and the rival isn't clearly closer. Whoever hurt them last gets their attention. Rival blows can't be parried and do 80% damage, so skirmishes last long enough to find.
+- After the pylon falls, Iron Silence retaliation patrols and scavengers coming for the freed tech become more likely.
+- Squads out of sight move on after 30 s of quiet (or three minutes), so the land keeps churning. Respawning clears the squads but keeps the heat.
+- The outpost garrison and its bandit lookouts keep an uneasy truce, so Act I's courtyard plays as before.
+- `?director=off` turns the director off (used by the combat tests). `game.director.stage(at)` puts two rival squads head to head for testing.
+
 ### Feel
 
 ![A Kora hit: the scout flashes and sparks fly](docs/combat-hit-flash.png)
