@@ -56,6 +56,8 @@ const LOOKS: Record<number, Look> = {
   [MAT.sand]: { row: 'sand', dark: '#0B0E18', light: P.ochre },
   [MAT.mud]: { row: 'mud', dark: '#0B0E18', light: '#9A5230' },
   [MAT.bank]: { row: 'bank', dark: '#0B0E18', light: '#B9A98C' },
+  // Footpaths: the palest ground, so the network reads from a distance.
+  [MAT.path]: { row: 'path', dark: '#0B0E18', light: '#E0CFA6' },
 };
 
 /**
@@ -140,7 +142,7 @@ bool nearDetail(vec2 cell) {
 }
 
 bool isTerrain(int m) {
-  return m == ${MAT.ground} || m == ${MAT.sand} || m == ${MAT.mud} || m == ${MAT.bank};
+  return m == ${MAT.ground} || m == ${MAT.sand} || m == ${MAT.mud} || m == ${MAT.bank} || m == ${MAT.path};
 }
 
 // Which material wins a 2x2 block: emissive > hero > props > grass > ground and sky.
@@ -272,12 +274,14 @@ void main() {
     // Negative space: unlit open ground is mostly empty cells and dots, so
     // massing reads against it; lamp light brings the full ramp back.
     // Moonlit dune faces and bank terraces keep their full ramp so the dune
-    // shapes and the river's edge read.
+    // shapes and the river's edge read. Footpaths are only lightly thinned,
+    // so the way between villages shows at night as a pebbled band.
     bool keep = (mat == ${MAT.sand} || mat == ${MAT.bank}) && lum > 0.3;
+    bool path = mat == ${MAT.path};
     if (isTerrain(mat) && s.b <= 0.5 && !keep) {
-      float gap = s.a < 0.25 ? 0.55 : 0.3;
+      float gap = path ? 0.22 : (s.a < 0.25 ? 0.55 : 0.3);
       if (hash(cell * 0.73 + 3.1) < gap) idx = 0.0;
-      else idx = min(idx, s.a < 0.5 ? 2.0 : 3.0);
+      else idx = min(idx, path ? 3.0 : (s.a < 0.5 ? 2.0 : 3.0));
     }
     // Flat walls and beams lean on the sparser end of their ramp; the dense
     // glyphs are kept for strongly lit faces.
@@ -423,7 +427,7 @@ export class AsciiRenderer {
   private readonly material: THREE.ShaderMaterial;
   private readonly composer: EffectComposer;
   private readonly bloom: UnrealBloomPass;
-  /** World positions of fires that get a screen-space halo (up to MAX_FIRES). */
+  /** World positions of fires that get a screen-space halo (the MAX_FIRES nearest the camera). */
   fires: THREE.Vector3[] = [];
   /** Halo radius in world units. */
   fireRadius = 2.6;
@@ -566,20 +570,27 @@ export class AsciiRenderer {
   private updateFires(camera: THREE.PerspectiveCamera, time: number) {
     const u = this.material.uniforms.uFires.value as THREE.Vector4[];
     const cellsPerUnit = this.rows / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
-    for (let i = 0; i < MAX_FIRES; i++) {
-      const f = this.fires[i];
+    const near = this.fires
+      .map((f, i) => ({ f, i, d: f.distanceToSquared(camera.position) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, MAX_FIRES);
+    for (let slot = 0; slot < MAX_FIRES; slot++) {
+      const v = u[slot];
+      const f = near[slot]?.f;
       if (!f) {
-        u[i].w = 0;
+        v.w = 0;
         continue;
       }
+      // The flicker phase follows the fire (its index), not the slot.
+      const i = near[slot].i;
       const dist = this._v.copy(f).sub(camera.position).dot(camera.getWorldDirection(this._d));
       this._v.copy(f).project(camera);
       if (dist <= camera.near || Math.abs(this._v.x) > 1.3 || Math.abs(this._v.y) > 1.3) {
-        u[i].w = 0;
+        v.w = 0;
         continue;
       }
       const flick = 0.85 + 0.1 * Math.sin(time * 9.1 + i * 3.7) + 0.05 * Math.sin(time * 23.3 + i * 1.3);
-      u[i].set(((this._v.x + 1) / 2) * this.cols, ((this._v.y + 1) / 2) * this.rows, (this.fireRadius * cellsPerUnit) / dist, flick);
+      v.set(((this._v.x + 1) / 2) * this.cols, ((this._v.y + 1) / 2) * this.rows, (this.fireRadius * cellsPerUnit) / dist, flick);
     }
   }
 

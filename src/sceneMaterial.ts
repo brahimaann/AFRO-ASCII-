@@ -59,6 +59,8 @@ const TIER: Record<number, number> = {
   [MAT.ground]: 0.45,
   [MAT.grass]: 0.5,
   [MAT.dust]: 0.6,
+  // Footpaths sit a step above the ground so the network reads.
+  [MAT.path]: 0.62,
 };
 
 const vertex = /* glsl */ `

@@ -4,6 +4,7 @@ import { glyphMaterial, dustMaterial, shared } from './sceneMaterial';
 import { waterMaterial } from './waterMaterial';
 import { Terrain, WATER_Y } from './procgen/terrain';
 import { buildHamlet } from './procgen/hamlet';
+import { layoutSettlement, pickVillageSites, villagePads, type PathField } from './procgen/settlement';
 
 /** Seeded random so the world is the same on every load. */
 function rng(seed: number) {
@@ -35,11 +36,19 @@ function flatMask(x: number, z: number): number {
   return Math.max(core, road);
 }
 
-/** True where the ground is bare: the courtyard, the basin and the diagonal road. */
+/** Set once the settlement is laid out: its paths, and its house lots. */
+let paths: PathField | null = null;
+let lots: { x: number; z: number; r: number }[] = [];
+function distToPath(x: number, z: number): number {
+  return paths ? paths.dist(x, z) : 8;
+}
+
+/** True where the ground is bare: the courtyard, the basin, the roads and paths, and village lots. */
 function isBare(x: number, z: number): boolean {
   if (Math.hypot(x - PLAZA.x, z - PLAZA.y) < PLAZA_R) return true;
   if (Math.hypot(x - BASIN.x, z - BASIN.y) < BASIN_R + 1) return true;
-  return distToRoad(x, z) < 1.8 + Math.sin(x * 0.7 + z * 0.3) * 0.4;
+  if (lots.some((l) => Math.hypot(l.x - x, l.z - z) < l.r)) return true;
+  return Math.min(distToRoad(x, z), distToPath(x, z)) < 1.8 + Math.sin(x * 0.7 + z * 0.3) * 0.4;
 }
 
 /**
@@ -48,7 +57,7 @@ function isBare(x: number, z: number): boolean {
  */
 function edgeFade(x: number, z: number): number {
   const plaza = Math.hypot(x - PLAZA.x, z - PLAZA.y) - PLAZA_R;
-  const road = distToRoad(x, z) - 1.8;
+  const road = Math.min(distToRoad(x, z), distToPath(x, z)) - 1.8;
   return THREE.MathUtils.smoothstep(Math.min(plaza, road), 0, 4);
 }
 
@@ -220,11 +229,38 @@ export function buildWorld(scene: THREE.Scene): {
   braziers: THREE.Vector3[];
   terrain: Terrain;
   hamlet: { compounds: number; parts: number; drawCalls: number };
+  settlement: { sites: { x: number; z: number; kind: string }[]; links: number; paths: number; villageCompounds: number; squares: THREE.Vector3[]; lines: number[][][]; lots: { x: number; z: number; r: number }[] };
 } {
   const colliders: Colliders = { circles: [], boxes: [] };
   // Procedural land: savanna, the Dune Sea to the north and a river to the west.
-  const terrain = new Terrain(11, flatMask);
+  // Village sites come first: the terrain levels a pad under each one.
+  const HAMLET = new THREE.Vector2(32, 6);
+  const probe = new Terrain(11, () => 0);
+  const sites = pickVillageSites((x, z) => probe.riverDist(x, z), {
+    seed: 3,
+    fixed: [
+      { x: ROAD_A.x, z: ROAD_A.y, kind: 'gate' },
+      { x: HAMLET.x, z: HAMLET.y, kind: 'hamlet' },
+    ],
+    villages: 4,
+    keepOut: (x, z, r) => Math.hypot(x, z + 10) < 30 + r || distToRoad(x, z) < r,
+  });
+  const pads = villagePads(sites);
+  const terrain = new Terrain(11, (x, z) => Math.max(flatMask(x, z), pads(x, z)));
   const { chunks, river } = terrain.build(scene);
+
+  // Paths between the outpost gate, the east hamlet and the villages
+  // (Delaunay graph -> spanning tree -> A* routes), and WFC village lanes.
+  const settlement = layoutSettlement(scene, terrain, {
+    seed: 3,
+    sites,
+    impassable: (x, z) => Math.hypot(x, z + 10) < 30,
+    road: (x, z) => distToRoad(x, z) < 2.5,
+  });
+  paths = settlement.field;
+  lots = settlement.lots;
+  colliders.circles.push(...settlement.colliders.circles);
+  colliders.boxes.push(...settlement.colliders.boxes);
 
   // The plaza floor carries the mudcloth motif.
   const plaza = new THREE.Mesh(new THREE.CircleGeometry(PLAZA_R, 48), glyphMaterial(MAT.ground, { motif: true }));
@@ -295,10 +331,12 @@ export function buildWorld(scene: THREE.Scene): {
     [7, -17],
     [-2, -21],
     [15, 12],
+    // One on each village square, set a little off the crossing.
+    ...settlement.squares.map((q): [number, number] => [q.x + 2.2, q.z + 2.2]),
   ];
   for (const [x, z] of braziers) {
     const brazier = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.22, 0.6, 6), glyphMaterial(MAT.glow, { emissive: 1 }));
-    brazier.position.set(x, 0.4, z);
+    brazier.position.set(x, terrain.heightAt(x, z) + 0.4, z);
     scene.add(brazier);
     colliders.circles.push({ x, z, r: 0.45 });
     lamps.push({ pos: brazier.position.clone().setY(1.2), power: 1, flicker: 0.3, color: '#FF9E3D' }); // amber fire
@@ -321,25 +359,37 @@ export function buildWorld(scene: THREE.Scene): {
   // A hamlet of grammar-built banco compounds east of the courtyard, facing a
   // shared yard. Lots avoid the road, the plaza and everything placed above.
   const hamlet = buildHamlet(scene, terrain, colliders, {
-    center: new THREE.Vector2(32, 6),
+    center: HAMLET,
     radius: 20,
     count: 7,
     seed: 5,
     blocked: (x, z, r) =>
       distToRoad(x, z) < r + 1.5 ||
+      distToPath(x, z) < r ||
       Math.hypot(x - PLAZA.x, z - PLAZA.y) < PLAZA_R + r ||
       colliders.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r) ||
       colliders.boxes.some((bx) => Math.hypot(bx.x - x, bx.z - z) < bx.halfW + r),
   });
   hamlet.lamps.forEach((pos) => lamps.push({ pos, power: 0.6, flicker: 0.25, color: '#FF9E3D' }));
+  settlement.lamps.forEach((pos) => lamps.push({ pos, power: 0.6, flicker: 0.25, color: '#FF9E3D' }));
 
   return {
     hamlet: { compounds: hamlet.compounds, parts: hamlet.parts, drawCalls: hamlet.drawCalls },
+    settlement: {
+      sites: settlement.sites,
+      links: settlement.network.length,
+      paths: settlement.paths.length,
+      villageCompounds: settlement.compounds,
+      squares: settlement.squares,
+      // For the debug map and tests.
+      lines: [...settlement.paths, ...settlement.lanes].map((l) => l.map((p) => [p.x, p.y])),
+      lots: settlement.lots,
+    },
     dust: dustPoints,
     lamps: lamps.map((l) => ({ ...l, radius: 14 })),
     noReflect: [...chunks, river, plaza, grass, water, dustPoints],
     colliders,
-    braziers: braziers.map(([x, z]) => new THREE.Vector3(x, 0.7, z)),
+    braziers: braziers.map(([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z) + 0.7, z)),
     terrain,
   };
 }
