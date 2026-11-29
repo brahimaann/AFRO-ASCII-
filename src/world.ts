@@ -3,6 +3,7 @@ import { MAT } from './glyphs';
 import { glyphMaterial, dustMaterial, shared } from './sceneMaterial';
 import { waterMaterial } from './waterMaterial';
 import { Terrain, WATER_Y } from './procgen/terrain';
+import { buildHamlet } from './procgen/hamlet';
 
 /** Seeded random so the world is the same on every load. */
 function rng(seed: number) {
@@ -59,7 +60,8 @@ function bancoTower(height: number, width: number, ruined = false): { group: THR
   // The doorway faces +z (toward the plaza and the path); its lamp hangs just outside.
   const group = new THREE.Group();
   const banco = glyphMaterial(MAT.banco);
-  const wood = glyphMaterial(MAT.wood);
+  // Toron beams are small detail: kept out of the Sobel edge mask.
+  const tor = glyphMaterial(MAT.wood, { detail: true });
   const copper = glyphMaterial(MAT.glow, { emissive: 0.55 });
   const lantern = glyphMaterial(MAT.glow, { emissive: 1 });
 
@@ -75,7 +77,7 @@ function bancoTower(height: number, width: number, ruined = false): { group: THR
     const r = width * (0.55 - (0.17 * y) / height) * 0.72;
     for (let side = 0; side < 4; side++) {
       for (let k = -1; k <= 1; k++) {
-        const m = new THREE.Mesh(beam, wood);
+        const m = new THREE.Mesh(beam, tor);
         const a = (side * Math.PI) / 2;
         m.position.set(Math.sin(a) * r + Math.cos(a) * k * 0.7, y, Math.cos(a) * r - Math.sin(a) * k * 0.7);
         m.rotation.y = a;
@@ -217,6 +219,7 @@ export function buildWorld(scene: THREE.Scene): {
   colliders: Colliders;
   braziers: THREE.Vector3[];
   terrain: Terrain;
+  hamlet: { compounds: number; parts: number; drawCalls: number };
 } {
   const colliders: Colliders = { circles: [], boxes: [] };
   // Procedural land: savanna, the Dune Sea to the north and a river to the west.
@@ -315,7 +318,23 @@ export function buildWorld(scene: THREE.Scene): {
     colliders.circles.push({ x, z, r: 2.0 * sc });
   }
 
+  // A hamlet of grammar-built banco compounds east of the courtyard, facing a
+  // shared yard. Lots avoid the road, the plaza and everything placed above.
+  const hamlet = buildHamlet(scene, terrain, colliders, {
+    center: new THREE.Vector2(32, 6),
+    radius: 20,
+    count: 7,
+    seed: 5,
+    blocked: (x, z, r) =>
+      distToRoad(x, z) < r + 1.5 ||
+      Math.hypot(x - PLAZA.x, z - PLAZA.y) < PLAZA_R + r ||
+      colliders.circles.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + r) ||
+      colliders.boxes.some((bx) => Math.hypot(bx.x - x, bx.z - z) < bx.halfW + r),
+  });
+  hamlet.lamps.forEach((pos) => lamps.push({ pos, power: 0.6, flicker: 0.25, color: '#FF9E3D' }));
+
   return {
+    hamlet: { compounds: hamlet.compounds, parts: hamlet.parts, drawCalls: hamlet.drawCalls },
     dust: dustPoints,
     lamps: lamps.map((l) => ({ ...l, radius: 14 })),
     noReflect: [...chunks, river, plaza, grass, water, dustPoints],

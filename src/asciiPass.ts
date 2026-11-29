@@ -125,6 +125,20 @@ float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 
 int matOf(vec4 s) { return int(s.g * 255.0 + 0.5); }
 
+// Small detail parts (toron beams) are flagged with extra = 1 on wood. They
+// stay out of the Sobel mask so they don't fizz with strokes and carves.
+bool detailTexel(vec4 t) { return matOf(t) == ${MAT.wood} && t.b > 0.9; }
+bool nearDetail(vec2 cell) {
+  vec2 res = uGrid * 2.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 b = (cell + vec2(float(x), float(y))) * 2.0;
+      if (detailTexel(texture2D(uScene, (b + 0.5) / res)) || detailTexel(texture2D(uScene, (b + 1.5) / res))) return true;
+    }
+  }
+  return false;
+}
+
 bool isTerrain(int m) {
   return m == ${MAT.ground} || m == ${MAT.sand} || m == ${MAT.mud} || m == ${MAT.bank};
 }
@@ -321,13 +335,19 @@ void main() {
       float avg = (d00 + d10 + d20 + d01 + d21 + d02 + d12 + d22) / 8.0;
       float mag = length(vec2(gx, gy)) / d11;
       // Far geometry (the horizon ring) is skipped so it doesn't fizz with strokes.
-      if (strokes && mag > 0.35 && d11 <= avg && d11 < uEdgeFar) {
+      bool strokeHit = strokes && mag > 0.35 && d11 <= avg && d11 < uEdgeFar;
+      bool carveHit = !strokeHit && carves && mag > 0.5 && d11 > avg * 1.02 && d11 < uEdgeFar;
+      if ((strokeHit || carveHit) && nearDetail(cell)) {
+        strokeHit = false;
+        carveHit = false;
+      }
+      if (strokeHit) {
         float a = atan(gy, gx) + 1.5707963;
         float o = mod(a + 0.3926991, 3.1415926);
         row = uEdgeRow;
         idx = 1.0 + floor(o / 0.7853982);
         lum = min(1.0, lum + 0.3);
-      } else if (carves && mag > 0.5 && d11 > avg * 1.02 && d11 < uEdgeFar) {
+      } else if (carveHit) {
         idx = 0.0;
       }
     }

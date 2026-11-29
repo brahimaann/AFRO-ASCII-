@@ -26,7 +26,7 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, lamps, noReflect, colliders, braziers, terrain } = buildWorld(scene);
+const { dust, lamps, noReflect, colliders, braziers, terrain, hamlet } = buildWorld(scene);
 const lights = new LightManager();
 lamps.forEach((l) => lights.add(l));
 const ringLights = new RingLights();
@@ -409,4 +409,5 @@ const view = {
   restoration,
   pylon,
   terrain,
+  hamlet,
 };
