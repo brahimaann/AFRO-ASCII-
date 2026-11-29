@@ -155,15 +155,15 @@ Two bandit scouts pick through the courtyard. An Iron Silence enforcer and a cap
 
 ### The Underworld and the skirmish director
 
-![Underworld lineup: raiders, scavengers, toughs, a scout and an enforcer](docs/underworld-lineup.png)
+![Underworld lineup: Sea People, Rebels, Zogos, a scout and an enforcer](docs/underworld-lineup.png)
 
 Beyond the walls, `src/director.ts` keeps the land busy. The Underworld fights the hero and the Iron Silence, and the Iron Silence fights them back.
-- **River raiders** throw a harpoon on a line. It reaches about 4.8 m, and a hit or a guarded hit reels you in.
-- **Tech scavengers** carry a bootleg spark rig that flickers `* ~`. Parry their baton and the rig overloads: they are stunned, and everyone within 3.6 m is shocked, friend or foe.
-- **Syndicate toughs** fight dirty. One attack in three is a sand throw; dash through it or you're blinded and lose aim assist for 1.6 s. A third of their other attacks are feints that drop just before the eye goes solid, so a parry on the tell leaves you open.
+- **Sea People** (river raiders) throw a harpoon on a line. It reaches about 4.8 m, and a hit or a guarded hit reels you in.
+- **Rebels** (tech scavengers) carry a bootleg spark rig that flickers `* ~`. Parry their baton and the rig overloads: they are stunned, and everyone within 3.6 m is shocked, friend or foe.
+- **Zogos** (syndicate toughs) fight dirty. One attack in three is a sand throw; dash through it or you're blinded and lose aim assist for 1.6 s. A third of their other attacks are feints that drop just before the eye goes solid, so a parry on the tell leaves you open.
 - **Silhouettes are modular and seeded:** turban, hood or goggles, one shoulder plate (never two), a trailing scarf, and a kind signature (harpoon, spark rig, notched cleaver).
 
-![A bandit squad and an Iron Silence patrol collide](docs/underworld-skirmish.png)
+![A Zogo squad and an Iron Silence patrol collide](docs/underworld-skirmish.png)
 
 **How the director works:**
 - A threat budget fills over time. Squads cost budget: bandits 10, scavengers 10, raiders 12, an Iron Silence patrol 16.

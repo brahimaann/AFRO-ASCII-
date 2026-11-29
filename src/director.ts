@@ -29,7 +29,7 @@ interface Template {
 
 const SQUADS: Record<SquadKind, Template> = {
   bandits: {
-    label: 'SAHEL BANDITS',
+    label: 'ZOGOS',
     faction: 'underworld',
     cost: 10,
     members: (t) => ['tough', 'scout', ...(t >= 1 ? ['scout' as Kind] : []), ...(t >= 3 ? ['tough' as Kind] : [])],
@@ -37,7 +37,7 @@ const SQUADS: Record<SquadKind, Template> = {
     weight: [3, 2],
   },
   raiders: {
-    label: 'RIVER RAIDERS',
+    label: 'SEA PEOPLE',
     faction: 'underworld',
     cost: 12,
     members: (t) => ['raider', 'raider', ...(t >= 2 ? ['scout' as Kind] : []), ...(t >= 3 ? ['raider' as Kind] : [])],
@@ -45,7 +45,7 @@ const SQUADS: Record<SquadKind, Template> = {
     weight: [2, 2],
   },
   scavengers: {
-    label: 'TECH SCAVENGERS',
+    label: 'REBELS',
     faction: 'underworld',
     cost: 10,
     members: (t) => ['scavenger', 'scout', ...(t >= 1 ? ['scavenger' as Kind] : []), ...(t >= 3 ? ['tough' as Kind] : [])],

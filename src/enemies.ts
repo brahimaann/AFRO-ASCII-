@@ -73,7 +73,7 @@ const ARCH: Record<Kind, Archetype> = {
   },
   // ---- The Underworld: river pirates, tech-scavengers and syndicate toughs ----
   raider: {
-    label: 'RIVER RAIDER',
+    label: 'SEA PEOPLE RAIDER',
     // A harpoon on a line: long, narrow thrust that reels you in.
     hp: 60, posture: 45, walk: 2.0, run: 5.0, radius: 0.7,
     damage: 12, range: 4.8, arc: deg(36), windup: 0.6, recover: 0.6, cooldown: [1.5, 2.5],
@@ -81,7 +81,7 @@ const ARCH: Record<Kind, Archetype> = {
     faction: 'underworld', special: 'hook',
   },
   scavenger: {
-    label: 'TECH SCAVENGER',
+    label: 'REBEL',
     // A bootleg spark rig on the back: parry the shock baton and it overloads.
     hp: 55, posture: 40, walk: 2.0, run: 4.6, radius: 0.7,
     damage: 14, range: 2.5, arc: deg(110), windup: 0.55, recover: 0.6, cooldown: [1.3, 2.2],
@@ -89,7 +89,7 @@ const ARCH: Record<Kind, Archetype> = {
     faction: 'underworld', special: 'overload',
   },
   tough: {
-    label: 'SYNDICATE TOUGH',
+    label: 'ZOGO',
     // A capital street enforcer: feints, and throws sand to blind.
     hp: 90, posture: 60, walk: 1.8, run: 4.4, radius: 0.8,
     damage: 16, range: 2.6, arc: deg(120), windup: 0.62, recover: 0.6, cooldown: [1.2, 2.0],
