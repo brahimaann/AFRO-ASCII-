@@ -70,7 +70,23 @@ export interface Swing extends SwingDef {
   counter: boolean;
 }
 
-export const PARRY_RECOVERY = 0.35;
+/** Recovery after a parry window when K is not held. */
+export const PARRY_RECOVERY = 0.2;
+/** Damage that gets through a held guard. */
+export const GUARD_LEAK = 0.25;
+/** Seconds an action pressed while busy stays buffered. */
+const BUFFER_TIME = 0.25;
+/** How far past its reach a swing looks for a target to turn and lunge to. */
+const AIM_REACH = 2.6;
+/** Half-angle of the aim-assist cone: tighter around the stick, wider around the facing when standing still. */
+const AIM_CONE_STICK = THREE.MathUtils.degToRad(75);
+const AIM_CONE_IDLE = THREE.MathUtils.degToRad(110);
+
+/** Something the blade can be aimed at: enemies, the pylon. */
+export interface AimTarget {
+  pos: THREE.Vector3;
+  r: number;
+}
 export const DASH_TIME = 0.22;
 export const DASH_COOLDOWN = 0.45;
 export const DASH_SPEED = 19;
@@ -105,6 +121,16 @@ export class Player {
   private readonly dashDir = new THREE.Vector3();
   /** Attack presses buffered during a swing (at most the rest of the chain). */
   private queuedAttack = 0;
+  /** An attack, parry or dash pressed while busy, replayed when free. */
+  private buffered: { kind: 'attack' | 'parry'; t: number } | null = null;
+  /** K (or right mouse) is held: after the parry window the hero keeps his guard up. */
+  guarding = false;
+  /** Forward step for the current swing (aim assist lengthens or cancels it). */
+  private stepLen = 0;
+  /** Desired move direction from the last update, for aim assist. */
+  private readonly lastMove = new THREE.Vector2();
+  /** Targets for aim assist; set by the game each frame. */
+  targets: () => AimTarget[] = () => [];
 
   constructor() {
     // Every part carries a Fresnel rim so the silhouette reads against dark ground.
@@ -189,7 +215,18 @@ export class Player {
   }
 
   attack() {
-    if (this.busy()) return;
+    if (this.state === 'dead') return;
+    // Out of the parry window (guard or recovery), a swing cancels the parry.
+    if (this.state === 'parry' && this.stateTime > STANCES[this.stance].parry) {
+      this.combo = 0;
+      this.enter('attack');
+      this.aim();
+      return;
+    }
+    if (this.busy()) {
+      this.buffered = { kind: 'attack', t: BUFFER_TIME };
+      return;
+    }
     if (this.state === 'attack') {
       // Buffer the next swing of the chain.
       this.queuedAttack = Math.min(this.queuedAttack + 1, STANCES[this.stance].chain.length - 1);
@@ -197,17 +234,75 @@ export class Player {
     }
     this.combo = 0;
     this.enter('attack');
+    this.aim();
   }
 
+  /** K pressed: open the parry window; holding K keeps a guard up afterwards. */
   parry() {
-    if (this.busy() && this.state !== 'stagger') return;
-    if (this.state === 'stagger') return;
+    this.guarding = true;
+    if (this.state === 'dead' || this.state === 'parry') return;
+    if (this.state === 'dash' || this.state === 'stagger') {
+      this.buffered = { kind: 'parry', t: BUFFER_TIME };
+      return;
+    }
+    this.queuedAttack = 0;
     this.enter('parry');
+  }
+
+  /** K released. */
+  releaseGuard() {
+    this.guarding = false;
+  }
+
+  /** True while the guard is up (after the parry window, K held). */
+  isGuarding() {
+    return this.state === 'parry' && this.guarding && this.stateTime > STANCES[this.stance].parry;
+  }
+
+  /**
+   * Aim assist: turn toward the best target in a cone around the stick (or
+   * facing), and lengthen the swing's step to reach it, or cancel the step
+   * when already in contact so the hero doesn't slide around it.
+   */
+  private aim() {
+    const chain = STANCES[this.stance].chain;
+    const sw = chain[Math.min(this.combo, chain.length - 1)];
+    this.stepLen = sw.step;
+    const p = this.root.position;
+    const stick = this.lastMove.lengthSq() > 0.01;
+    const want = stick ? Math.atan2(this.lastMove.x, this.lastMove.y) : this.facing;
+    const cone = stick ? AIM_CONE_STICK : AIM_CONE_IDLE;
+    let best: AimTarget | null = null;
+    let bestScore = Infinity;
+    for (const t of this.targets()) {
+      const dx = t.pos.x - p.x;
+      const dz = t.pos.z - p.z;
+      const gap = Math.hypot(dx, dz) - t.r - Player.RADIUS;
+      if (gap > sw.range + AIM_REACH) continue;
+      let a = Math.atan2(dx, dz) - want;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      if (Math.abs(a) > cone) continue;
+      // Prefer close and in front.
+      const score = gap + Math.abs(a) * 2.5;
+      if (score < bestScore) {
+        bestScore = score;
+        best = t;
+      }
+    }
+    if (!best) {
+      this.root.rotation.y = want;
+      return;
+    }
+    this.root.rotation.y = Math.atan2(best.pos.x - p.x, best.pos.z - p.z);
+    const dist = Math.hypot(best.pos.x - p.x, best.pos.z - p.z) - best.r;
+    // Close in to about 60% of reach; never step into something already touching.
+    this.stepLen = THREE.MathUtils.clamp(dist - sw.range * 0.6, 0, sw.step + 1.6);
   }
 
   /** Dash along dir (ground plane), or straight back when standing still. */
   dash(dir: THREE.Vector2) {
-    if (this.busy() || this.dashCooldown > 0) return;
+    const outOfWindow = this.state === 'parry' && this.stateTime > STANCES[this.stance].parry;
+    if ((this.busy() && !outOfWindow) || this.dashCooldown > 0) return;
     if (dir.lengthSq() < 0.01) this.dashDir.set(-Math.sin(this.facing), 0, -Math.cos(this.facing));
     else this.dashDir.set(dir.x, 0, dir.y).normalize();
     this.dashCooldown = DASH_TIME + DASH_COOLDOWN;
@@ -231,15 +326,21 @@ export class Player {
     this.stateTime = Math.max(this.stateTime, STANCES[this.stance].parry + PARRY_RECOVERY * 0.5);
   }
 
-  /** Applies damage unless parried or dodged; returns what happened. */
-  takeHit(damage: number, from: THREE.Vector3, unblockable = false): 'hit' | 'parried' | 'dodged' {
+  /** Applies damage unless parried, guarded or dodged; returns what happened. */
+  takeHit(damage: number, from: THREE.Vector3, unblockable = false): 'hit' | 'parried' | 'blocked' | 'dodged' {
     if (this.isInvulnerable()) return 'dodged';
     if (this.isParrying() && !unblockable) {
       this.onParried();
       return 'parried';
     }
-    this.hp = Math.max(0, this.hp - damage);
     const away = this.root.position.clone().sub(from).setY(0).normalize();
+    if (this.isGuarding() && !unblockable) {
+      // The guard holds: a little damage leaks through and he slides back.
+      this.hp = Math.max(1, this.hp - Math.round(damage * GUARD_LEAK));
+      this.velocity.addScaledVector(away, 4);
+      return 'blocked';
+    }
+    this.hp = Math.max(0, this.hp - damage);
     this.velocity.addScaledVector(away, 7);
     this.enter(this.hp <= 0 ? 'dead' : 'stagger');
     return 'hit';
@@ -251,6 +352,8 @@ export class Player {
     this.root.position.copy(at);
     this.velocity.set(0, 0, 0);
     this.body.rotation.set(0, 0, 0);
+    this.buffered = null;
+    this.queuedAttack = 0;
     this.enter('idle');
   }
 
@@ -260,6 +363,11 @@ export class Player {
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.counterWindow = Math.max(0, this.counterWindow - dt);
     this.swing = null;
+    this.lastMove.copy(move);
+    if (this.buffered) {
+      this.buffered.t -= dt;
+      if (this.buffered.t <= 0) this.buffered = null;
+    }
 
     const fwd = new THREE.Vector3(Math.sin(this.facing), 0, Math.cos(this.facing));
     let speed = sprint ? 11 : 6;
@@ -284,10 +392,16 @@ export class Player {
         steer = false;
         if (this.stateTime >= DASH_TIME) this.enter('idle');
         break;
-      case 'parry':
-        target.multiplyScalar(0.15);
-        if (this.stateTime >= STANCES[this.stance].parry + PARRY_RECOVERY) this.enter('idle');
+      case 'parry': {
+        const win = STANCES[this.stance].parry;
+        // Guarding lets him shuffle; the window itself plants him.
+        target.multiplyScalar(this.stateTime > win && this.guarding ? 0.35 : 0.15);
+        if (this.stateTime > win && this.guarding) {
+          // Hold: stay in guard. Release: a short recovery.
+          this.stateTime = Math.min(this.stateTime, win + 0.01);
+        } else if (this.stateTime >= win + PARRY_RECOVERY) this.enter('idle');
         break;
+      }
       case 'attack': {
         const chain = STANCES[this.stance].chain;
         const sw = chain[Math.min(this.combo, chain.length - 1)];
@@ -295,7 +409,7 @@ export class Player {
         steer = t < sw.windup * 0.5;
         // Micro-step forward during the windup, otherwise mostly planted.
         target.multiplyScalar(0.2);
-        if (t < sw.windup + sw.active) target.addScaledVector(fwd, sw.step / (sw.windup + sw.active) / speed);
+        if (t < sw.windup + sw.active) target.addScaledVector(fwd, this.stepLen / (sw.windup + sw.active) / speed);
         if (t >= sw.windup && t - dt < sw.windup) {
           this.swing = {
             ...sw,
@@ -315,6 +429,7 @@ export class Player {
           this.queuedAttack--;
           this.combo++;
           this.stateTime = 0;
+          this.aim();
         } else if (t >= end) {
           this.queuedAttack = 0;
           this.enter('idle');
@@ -324,6 +439,18 @@ export class Player {
       default:
         this.enter(move.lengthSq() > 0.01 ? 'move' : 'idle');
         this.stateTime = 0;
+        // Replay a press that came in while busy.
+        if (this.buffered) {
+          const b = this.buffered.kind;
+          this.buffered = null;
+          if (b === 'attack') this.attack();
+          else {
+            // parry() raises the guard; keep it only if K is still held.
+            const held = this.guarding;
+            this.parry();
+            this.guarding = held;
+          }
+        }
     }
 
     if (this.state !== 'dash') {

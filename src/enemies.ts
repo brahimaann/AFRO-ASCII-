@@ -3,7 +3,7 @@ import { MAT } from './glyphs';
 import { glyphMaterial } from './sceneMaterial';
 import type { Colliders } from './world';
 import { pushOut, separate, inArc } from './collision';
-import { Player, type Swing } from './player';
+import { Player, STANCES, type Swing } from './player';
 
 export type AIState = 'patrol' | 'investigate' | 'combat' | 'telegraph' | 'staggered' | 'dead';
 export type Kind = 'scout' | 'enforcer' | 'captain';
@@ -130,6 +130,12 @@ export class Enemy {
   private readonly postureBar: THREE.Mesh;
   private readonly postureMat: THREE.ShaderMaterial;
   strafe = Math.random() < 0.5 ? 1 : -1;
+  /** Seconds left of the white hit flash. */
+  hitFlash = 0;
+  /** The parry-window cue already fired for this windup. */
+  windowCued = false;
+  /** Body materials, for the hit flash. */
+  private readonly flashable: THREE.ShaderMaterial[] = [];
 
   constructor(
     readonly kind: Kind,
@@ -141,6 +147,12 @@ export class Enemy {
     this.hp = this.a.hp;
     this.flashMat = glyphMaterial(MAT.glow, { emissive: 0.15 });
     this.buildBody();
+    this.body.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+      if (m && m !== this.flashMat && m.uniforms?.uEmissive && m.uniforms.uEmissive.value === 0 && !this.flashable.includes(m)) {
+        this.flashable.push(m);
+      }
+    });
 
     // Bars hover over the head and turn to face the camera.
     const barGeo = new THREE.BoxGeometry(1, 0.13, 0.05);
@@ -260,9 +272,11 @@ export class Enemy {
     this.stateTime = 0;
   }
 
-  /** Damage from the player. Returns true if it killed. */
-  hit(damage: number, posture: number) {
+  /** Damage from the player. Returns true if it killed. knock: shove along this ground vector. */
+  hit(damage: number, posture: number, knock?: THREE.Vector3) {
     if (!this.alive) return false;
+    this.hitFlash = 0.12;
+    if (knock) this.velocity.addScaledVector(knock, this.kind === 'scout' ? 1 : 0.45);
     const staggered = this.state === 'staggered';
     this.hp -= staggered ? damage * 1.5 : damage * this.a.armour;
     this.sinceHit = 0;
@@ -315,6 +329,10 @@ export class Enemy {
     if (this.state === 'combat' && this.cooldown > this.a.cooldown[0] - this.a.recover) armX = 0.6;
     this.weaponArm.rotation.x += (armX - this.weaponArm.rotation.x) * (1 - Math.exp(-dt * 14));
     this.flashMat.uniforms.uEmissive.value = flashing;
+    // Hit flash: the whole body blazes for a moment so a connect is unmistakable.
+    this.hitFlash = Math.max(0, this.hitFlash - dt);
+    const f = this.hitFlash > 0 ? 1 : 0;
+    for (const m of this.flashable) m.uniforms.uEmissive.value = f;
     if (this.state === 'staggered') this.body.rotation.x = 0.35 + Math.sin(this.stateTime * 9) * 0.05;
     else if (this.state === 'dead') this.body.rotation.x = Math.min(1.5, this.body.rotation.x + dt * 3);
     else this.body.rotation.x *= Math.exp(-dt * 8);
@@ -339,6 +357,16 @@ export class Enemy {
 export interface CombatHooks {
   /** A clean parry landed (hit-stop, glitch, embers). */
   onParry(at: THREE.Vector3): void;
+  /** The hero's guard absorbed a hit. */
+  onBlock(at: THREE.Vector3): void;
+  /** The hero was hit (heavy: the slam). */
+  onPlayerHurt(at: THREE.Vector3, heavy: boolean): void;
+  /** A swing connected with an enemy. */
+  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean): void;
+  /** An enemy began its windup. */
+  onTell(e: Enemy): void;
+  /** The parry window just opened on an enemy's windup: press K now. */
+  onWindow(e: Enemy): void;
 }
 
 type StandoffPhase = 'none' | 'wait' | 'flash' | 'done';
@@ -551,6 +579,8 @@ export class EnemyManager {
             if (e.cooldown <= 0) {
               e.chooseAttack();
               e.enter('telegraph');
+              e.windowCued = false;
+              this.hooks.onTell(e);
             }
           }
           break;
@@ -559,7 +589,17 @@ export class EnemyManager {
           const windup = e.slam ? SLAM_WINDUP : e.a.windup;
           // Track the player early in the windup, then commit.
           if (e.stateTime < windup * 0.5) face = Math.atan2(toP.x, toP.z);
-          flashing = 0.4 + 0.6 * Math.abs(Math.sin(e.stateTime * 18));
+          // The eye builds through the windup, then holds full bright for
+          // exactly the parry window: press K when it goes solid.
+          const win = STANCES[player.stance].parry;
+          const left = windup - e.stateTime;
+          if (left <= win) {
+            flashing = 1.2;
+            if (!e.windowCued) {
+              e.windowCued = true;
+              this.hooks.onWindow(e);
+            }
+          } else flashing = 0.2 + 0.35 * (e.stateTime / windup) * (0.6 + 0.4 * Math.abs(Math.sin(e.stateTime * 10)));
           const slamAt = this.tmp.set(Math.sin(e.facing), 0, Math.cos(e.facing)).multiplyScalar(2).add(e.position);
           if (e.slam) this.slamTelegraph.show(slamAt, e.stateTime / windup, time);
           if (e.stateTime >= windup) {
@@ -635,11 +675,13 @@ export class EnemyManager {
     const pp = player.root.position;
     if (e.slam) {
       if (pp.distanceTo(slamAt) > SLAM_RADIUS + Player.RADIUS) return;
-      player.takeHit(SLAM_DAMAGE, slamAt, true);
+      if (player.takeHit(SLAM_DAMAGE, slamAt, true) === 'hit') this.hooks.onPlayerHurt(pp.clone(), true);
       return;
     }
     if (!inArc(e.position, e.facing, e.a.arc, e.a.range, pp, Player.RADIUS)) return;
     const r = player.takeHit(e.a.damage, e.position);
+    if (r === 'hit') this.hooks.onPlayerHurt(pp.clone(), false);
+    if (r === 'blocked') this.hooks.onBlock(player.bladeTip.getWorldPosition(new THREE.Vector3()));
     if (r === 'parried') {
       // A parry hurts their posture; the talking drum is built for it.
       const pr = player.stance === 'talking_drum' ? 0.45 : 0.25;
@@ -660,7 +702,12 @@ export class EnemyManager {
       if (!e.alive) continue;
       if (!inArc(sw.origin, sw.facing, sw.arc, sw.range, e.position, e.a.radius)) continue;
       const posture = player.stance === 'kora' ? sw.posture * e.a.koraPosture : sw.posture;
-      e.hit(sw.damage, posture);
+      const away = this.tmp.copy(e.position).sub(sw.origin).setY(0).normalize();
+      const heavy = sw.damage >= 16 || sw.counter;
+      const killed = e.hit(sw.damage, posture, away.clone().multiplyScalar(heavy ? 7 : 4));
+      // Sparks where the blade meets them: on their near side, at chest height.
+      const at = e.position.clone().addScaledVector(away, -e.a.radius * 0.8).setY(1.6);
+      this.hooks.onEnemyHit(at, heavy, killed);
       hits++;
     }
     if (hits) player.nyama = Math.min(100, player.nyama + 5 * hits);
