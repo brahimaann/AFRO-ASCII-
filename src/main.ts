@@ -9,6 +9,7 @@ import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from 
 import { LightManager, RingLights, Restoration } from './lights';
 import { ExtractionPylon } from './outpost';
 import { CombatAudio } from './audio';
+import { SkirmishDirector } from './director';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -40,6 +41,8 @@ const player = new Player();
 player.setColliders(colliders);
 // Aim assist turns swings toward living enemies and the standing pylon.
 player.targets = () => {
+  // Sand in the eyes: no aim assist until it clears.
+  if (clock.elapsedTime < blindUntil) return [];
   const out = enemies.list.filter((e) => e.alive).map((e) => ({ pos: e.position, r: e.a.radius }));
   if (!pylon.broken) out.push({ pos: pylon.position, r: ExtractionPylon.RADIUS });
   return out;
@@ -56,6 +59,8 @@ const bladeLight = lights.add({ pos: new THREE.Vector3(), color: '#F2C94C', powe
 const slashes = new SlashArcs(scene);
 const embers = new EmberBurst(scene);
 const SPAWN = new THREE.Vector3(4, 0, 6);
+/** Seconds the hero stays blinded by a sand throw. */
+let blindUntil = -1;
 
 // Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
@@ -135,9 +140,44 @@ const combat = {
   onWindow() {
     audio.now();
   },
+  /** A syndicate tough's sand throw: an ochre wash, a stutter, no aim assist. */
+  onBlind() {
+    blindUntil = clock.elapsedTime + 1.6;
+    combat.kick(0.2);
+    ascii.glitchFrames = 3;
+    audio.block();
+    screenFlash('#C9A15A', 0.85);
+    callOut('BLINDED', 1.2);
+  },
+  /** A parried spark rig bursts: white-blue ring, embers, a hard freeze. */
+  onOverload(at: THREE.Vector3) {
+    combat.freeze(0.1);
+    combat.kick(0.45);
+    embers.trigger(at);
+    ringLights.trigger(at, '#9FD8F0', 3.6, 0.5, 1.2, 1.4);
+    ascii.glitchFrames = 2;
+    audio.clang();
+    callOut('RIG OVERLOAD', 0.9);
+  },
 };
 
 const enemies = new EnemyManager(scene, colliders, combat);
+// Roaming squads beyond the walls: bandits, raiders, scavengers and Iron
+// Silence patrols, steered into each other on the paths and at the fords.
+const director = new SkirmishDirector(enemies, {
+  seed: 7,
+  terrain,
+  paths: settlement.lines.slice(0, settlement.paths).map((l) => l.map(([x, z]) => new THREE.Vector2(x, z))),
+  sites: settlement.sites,
+  outpost: new THREE.Vector2(0, -10),
+  outpostR: 30,
+});
+director.enabled = new URLSearchParams(location.search).get('director') !== 'off';
+director.onClash = (s, at) => {
+  if (at.distanceTo(player.root.position) > 45) return;
+  const other = s.rival ? SkirmishDirector.label(s.rival.kind) : s.faction === 'silence' ? 'THE UNDERWORLD' : 'THE IRON SILENCE';
+  callOut(`SKIRMISH &middot; ${SkirmishDirector.label(s.kind)} vs ${other}`, 2.2);
+};
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora' };
 const SHIFT_TAP = 0.18;
@@ -168,7 +208,9 @@ addEventListener('keydown', (e) => {
   if (k === 'shift') shiftDownAt = clock.elapsedTime;
   if (k === 'r' && player.state === 'dead') {
     player.respawn(SPAWN);
+    director.reset();
     enemies.reset();
+    blindUntil = -1;
   }
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
   // Look-dev toggles: P = palette hue lock, B = woodblock bands.
@@ -327,6 +369,7 @@ function frame() {
       audio.clang();
     }
   }
+  director.update(dt, player.root.position, restoration.restored);
   enemies.update(dt, t, player, combat.chordFired, camera);
   // Everyone stands on the procedural terrain (and wades in the river).
   const pr = player.root.position;
@@ -408,6 +451,7 @@ const view = {
   ringLights,
   restoration,
   pylon,
+  director,
   terrain,
   hamlet,
   settlement,
