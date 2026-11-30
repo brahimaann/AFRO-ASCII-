@@ -194,6 +194,24 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 ![The griot's ledger](docs/honour-ledger.png)
 
+## Saving the journey, and his name
+
+The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:
+- the world seed, so the same Alkebulan comes back;
+- where the hero stands, his health, nyama, stance and the stances he has learned;
+- his Honour, Brutality, recent deeds and how each people sees him;
+- the hour the council has lived to. The council is rolled from the seed, so it is replayed to exactly the same seats, deeds and head;
+- the keys known and taken, Hudas's letters, the quest phase and the home pylon;
+- the hero's name, once he has one.
+
+A returning player is greeted by the griot with CONTINUE or NEW JOURNEY. NEW JOURNEY asks twice before it forgets everything. `?new=1` also starts over. `?seed=N` plays that seed without loading or writing the save, so tests and shared seeds never touch your journey. If you quit mid-duel, the Marshal comes for the keys again when you return to the Spire.
+
+![The griot remembers you](docs/welcome.png)
+
+**The name.** The hero has no name all game. When Hudas falls, the griot sings the song of the journey and stops to ask the one thing no song has held: his name. The player types it, and the song is sung through with it. Walking in Oneness with Honour 40 or more makes him Mansa. In Shadow the griot sings the name low. Otherwise the name is kept for a song not yet finished. From then on the ledger carries his name.
+
+![The griot asks his name](docs/naming.png)
+
 ## Playing on a phone
 
 Open https://brahimaann.github.io/AFRO-ASCII-/ on a phone and hold it sideways. Phones and tablets get touch controls on their own (`?touch=1` forces them on a desktop, `?touch=0` turns them off):
@@ -214,7 +232,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 ## Playtest
 
-`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song), with no console errors. `--only parry,standoff` runs just those.
+`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song, naming the hero), with no console errors. `--only parry,standoff` runs just those.
 
 `npm run test:touch` plays the same build on an emulated Pixel 7 held sideways, driving it only with touch. It checks:
 - touch mode switches on,
@@ -227,6 +245,8 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 - the portrait hint appears.
 
 `--shots` also refreshes docs/mobile.png.
+
+`npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 
 ## Animation: mocap-ready hero
 

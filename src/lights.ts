@@ -110,7 +110,7 @@ export class RingLights {
  * falls; then a wave expands from it and everything it passes regains colour.
  */
 export class Restoration {
-  private age = -1;
+  age = -1;
   static readonly LIFE = 4.5;
   static readonly REACH = 90;
 

@@ -378,6 +378,31 @@ await check('hudas', 'All seven keys, the Marshal unmasked at the Spire, the due
   return `Marshal ${marshal} unmasked (Hudas ${r.hp} HP); song of ${song.split('\n').length} lines`;
 });
 
+await check('name', 'The griot asks his name; the song is sung through with it', async () => {
+  const asks = await g(() => ({
+    text: document.querySelector('#ending .song').textContent,
+    form: !document.querySelector('#ending .naming').hidden,
+    wander: !document.querySelector('#ending .wander').hidden,
+  }));
+  assert(asks.form && !asks.wander && asks.text.includes('what is your name?'), JSON.stringify(asks).slice(0, 200));
+  // The song can't be closed without a name, and typing doesn't move him.
+  await page.keyboard.press('Escape');
+  assert(!(await g(() => document.querySelector('#ending').hidden)), 'closed without a name');
+  await page.locator('#ending input').fill('');
+  await page.locator('#ending input').pressSequentially('ayo wsad');
+  await page.keyboard.press('Enter');
+  const r = await g(() => ({
+    text: document.querySelector('#ending .song').textContent,
+    name: window.game.heroName,
+    ledger: window.game.ledger.lines()[2],
+    keysHeld: [...window.game.keys].join(''),
+  }));
+  assert(r.name === 'ayo wsad' && r.text.includes('His name is AYO WSAD') && r.ledger.startsWith('AYO WSAD') && r.keysHeld === '', JSON.stringify(r).slice(0, 300));
+  await page.keyboard.press('Enter');
+  assert(await g(() => document.querySelector('#ending').hidden), 'did not close');
+  return r.text.split('\n').find((l) => l.startsWith('His name'));
+});
+
 await check('errors', 'No console or page errors', async () => {
   assert(errors.length === 0, errors.slice(0, 3).join(' | '));
 });

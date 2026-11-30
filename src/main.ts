@@ -21,6 +21,7 @@ import { Quest, compass, SPIRE } from './quest';
 import { griotSong } from './ending';
 import { TouchControls, wantsTouch } from './touch';
 import { Quality } from './quality';
+import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -42,7 +43,9 @@ const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
 // Alkebulan is rolled fresh every game (?seed=N replays one).
-const continent = new Continent(worldSeed());
+// A saved journey keeps its continent (?seed=N plays that seed unsaved, ?new=1 starts over).
+const saved = loadSave();
+const continent = new Continent(saved?.seed ?? worldSeed());
 const { dust, lamps, noReflect, colliders, braziers, terrain, hamlet, settlement, isBare } = buildWorld(scene, continent);
 const lights = new LightManager();
 lamps.forEach((l) => lights.add(l));
@@ -233,16 +236,51 @@ const ledger = new Ledger(honour, council);
 // ---- The main quest: the Great Balafon's seven keys, and Hudas ----
 const quest = new Quest(scene, continent, terrain, enemies, council, colliders, lights);
 quest.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
-quest.onKey = (k) => honour.record(clock.elapsedTime, k.x, k.z, 'A KEY OF THE GREAT BALAFON', 8);
-const endingEl = document.createElement('pre');
+quest.onKey = (k) => {
+  honour.record(clock.elapsedTime, k.x, k.z, 'A KEY OF THE GREAT BALAFON', 8);
+  saveNow();
+};
+// ---- The griot's song, and the name the wanderer gives at last ----
+let heroName: string | null = saved?.name ?? null;
+ledger.name = heroName;
+const endingEl = document.createElement('div');
 endingEl.id = 'ending';
 endingEl.hidden = true;
+endingEl.innerHTML = `<pre class="song"></pre>
+<form class="naming"><label>HIS NAME <input name="hero" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="done" /></label><button type="submit">SPEAK IT</button></form>
+<button class="wander" type="button">KEEP WANDERING</button>`;
 document.body.appendChild(endingEl);
+const songEl = endingEl.querySelector<HTMLPreElement>('.song')!;
+const nameForm = endingEl.querySelector<HTMLFormElement>('.naming')!;
+const nameInput = nameForm.querySelector<HTMLInputElement>('input')!;
+const wanderBtn = endingEl.querySelector<HTMLButtonElement>('.wander')!;
+function showSong() {
+  songEl.textContent = griotSong(honour, council, heroName).join('\n');
+  nameForm.hidden = !!heroName;
+  wanderBtn.hidden = !heroName;
+  endingEl.hidden = false;
+  if (!heroName && !touchMode) setTimeout(() => nameInput.focus(), 0);
+}
+nameForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const n = cleanName(nameInput.value);
+  if (!n) {
+    nameInput.value = '';
+    nameInput.placeholder = 'two letters or more';
+    return;
+  }
+  heroName = n;
+  ledger.name = n;
+  nameInput.blur();
+  showSong();
+  saveNow();
+});
+wanderBtn.addEventListener('click', () => act.closeEnding());
 quest.onVictory = () => {
   const h = quest.hudas!.position;
   honour.record(clock.elapsedTime, h.x, h.z, 'HUDAS FALLS', 20);
-  endingEl.textContent = griotSong(honour, council).join('\n');
-  endingEl.hidden = false;
+  showSong();
+  saveNow();
 };
 ledger.sections.push(() => quest.ledger(player.root.position));
 worldMap.markers = () => quest.markers();
@@ -272,11 +310,15 @@ const act = {
     blindUntil = -1;
   },
   closeEnding() {
+    // The song waits for his name.
+    if (!heroName) return;
     endingEl.hidden = true;
   },
 };
 
 addEventListener('keydown', (e) => {
+  // Typing a name is not playing.
+  if (e.target instanceof HTMLInputElement) return;
   audio.unlock();
   const k = e.key.toLowerCase();
   keys.add(k);
@@ -339,7 +381,6 @@ const touch = touchMode
       chord: () => (chordQueued = true),
       context: () => {
         if (player.state === 'dead') act.rise();
-        else if (!endingEl.hidden) act.closeEnding();
         else if (enemies.standoffLocked) act.attack();
         else act.standoff();
       },
@@ -374,7 +415,6 @@ document.getElementById('stance')!.addEventListener('pointerdown', (e) => {
   if (st) player.setStance(st);
 });
 // Tap the ending or an open panel to close it.
-endingEl.addEventListener('pointerdown', () => act.closeEnding());
 
 quality.onChange = (tier, spec) => {
   console.info(`quality tier ${tier}`);
@@ -459,9 +499,7 @@ function updateHud() {
   touch?.setContext(
     player.state === 'dead'
       ? 'RISE'
-      : !endingEl.hidden
-        ? 'CLOSE'
-        : enemies.standoffLocked
+      : enemies.standoffLocked
           ? 'STRIKE'
           : enemies.standoffAvailable(player)
             ? 'DUEL'
@@ -569,6 +607,7 @@ function frame() {
       ascii.glitchFrames = 2;
       restoredAt = clock.elapsedTime;
       honour.record(clock.elapsedTime, pylon.position.x, pylon.position.z, 'THE LAND REMEMBERS', DEEDS.pylon);
+      saveNow();
     }
     if (pylon.hp < pylonHp) {
       // Blade on iron: same connect feedback as an enemy hit.
@@ -583,6 +622,8 @@ function frame() {
   enemies.update(dt, t, player, combat.chordFired, camera);
   honour.judgeKills(t, enemies.list, SkirmishDirector.crew);
   council.update(dt);
+  played += rawDt;
+  if (t >= nextSave) saveNow();
   quest.update(dt, player.root.position);
   ledger.update(t);
   // Everyone stands on the procedural terrain (and wades in the river).
@@ -626,8 +667,106 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
+// ---- Saving the journey: every 15 s, at each deed that matters, and when the page is left ----
+let played = saved?.played ?? 0;
+let nextSave = 15;
+let forgetting = false;
+function snapshot(): SaveData {
+  const p = player.state === 'dead' ? SPAWN : player.root.position;
+  return {
+    v: 1,
+    seed: continent.seed,
+    savedAt: Date.now(),
+    played,
+    name: heroName,
+    hero: {
+      x: p.x,
+      z: p.z,
+      hp: player.state === 'dead' ? MAX_HP : player.hp,
+      nyama: player.nyama,
+      stance: player.stance,
+      learned: [...player.learned],
+    },
+    honour: { honour: honour.honour, brutality: honour.brutality, deeds: honour.deeds.slice(-60), regard: [...honour.regard.entries()] },
+    councilTime: council.time,
+    quest: quest.snapshot(),
+    pylonBroken: pylon.broken,
+  };
+}
+function saveNow() {
+  nextSave = clock.elapsedTime + 15;
+  if (!forgetting) writeSave(snapshot());
+}
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && saveNow());
+
 camera.position.set(4, 39, 49);
+if (saved) {
+  // Back where he left off: the same Honour, the council replayed to the
+  // same hour, the keys he holds, the land he restored.
+  honour.honour = saved.honour.honour;
+  honour.brutality = saved.honour.brutality;
+  honour.deeds.push(...saved.honour.deeds);
+  for (const [k, r] of saved.honour.regard) honour.regard.set(k, { ...r });
+  council.replay(saved.councilTime);
+  quest.restore(saved.quest);
+  if (saved.pylonBroken) {
+    pylon.shatter();
+    restoration.begin(pylon.position);
+    restoration.age = 99;
+  }
+  for (const st of saved.hero.learned) player.learned.add(st);
+  player.setStance(saved.hero.stance);
+  player.hp = saved.hero.hp;
+  player.nyama = saved.hero.nyama;
+  const { x, z } = saved.hero;
+  player.root.position.set(x, terrain.heightAt(x, z), z);
+  streamer.preload(player.root.position);
+  camera.position.set(x, 39, z + 43);
+  showWelcome(saved);
+}
 requestAnimationFrame(frame);
+
+/** The card that greets a returning player: carry on, or forget and start over. */
+function showWelcome(d: SaveData) {
+  const el = document.createElement('div');
+  el.id = 'welcome';
+  const mins = Math.round(d.played / 60);
+  const who = d.name ? d.name.toUpperCase() : 'THE WANDERER';
+  const keys = d.quest.keys.filter((k) => k.taken).length;
+  el.innerHTML = `<pre>THE GRIOT REMEMBERS YOU
+
+${who}
+HONOUR ${d.honour.honour} &middot; BRUTALITY ${d.honour.brutality} &middot; KEYS ${keys}/7
+Alkebulan seed ${d.seed} &middot; ${mins} min on the road</pre>
+<div class="row"><button type="button" class="go">CONTINUE</button><button type="button" class="forget">NEW JOURNEY</button></div>`;
+  document.body.appendChild(el);
+  const forget = el.querySelector<HTMLButtonElement>('.forget')!;
+  const close = () => {
+    el.remove();
+    removeEventListener('keydown', onKey, true);
+  };
+  const startOver = () => {
+    if (!forget.classList.contains('armed')) {
+      forget.classList.add('armed');
+      forget.textContent = 'TAP AGAIN: FORGET IT ALL';
+      return;
+    }
+    forgetting = true;
+    clearSave();
+    location.reload();
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Enter' || e.key === 'Escape') close();
+    else if (e.key.toLowerCase() === 'n') startOver();
+    else return;
+    e.stopPropagation();
+    e.preventDefault();
+  };
+  addEventListener('keydown', onKey, true);
+  el.querySelector('.go')!.addEventListener('click', close);
+  forget.addEventListener('click', startOver);
+}
 
 // Small hook for automated screenshots and debugging.
 const view = {
@@ -676,6 +815,12 @@ const view = {
   quest,
   quality,
   touch,
+  save: { snapshot, saveNow, clear: clearSave, enabled: savingEnabled() },
+  get heroName() {
+    return heroName;
+  },
+  /** Shows the griot's song (tests). */
+  showSong,
   /** Moves the hero and builds the land around him at once (tests, screenshots). */
   teleport(x: number, z: number) {
     player.root.position.set(x, terrain.heightAt(x, z), z);

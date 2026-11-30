@@ -129,13 +129,17 @@ body {
   font-weight: normal;
 }
 
-/* The griot's song when Hudas falls. */
-#ending {
+/* The griot's song when Hudas falls, and the name the wanderer gives. */
+#ending,
+#welcome {
   position: fixed;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  margin: 0;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  box-sizing: border-box;
   padding: 22px 28px;
   background: rgba(8, 8, 10, 0.95);
   border: 1px solid #f2c94c;
@@ -143,8 +147,76 @@ body {
   border-bottom: 2px solid #4b9560;
   color: #e6dfd3;
   font: 13px/17px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  z-index: 9;
+}
+#welcome {
+  z-index: 10;
+  text-align: center;
+}
+#ending pre,
+#welcome pre {
+  margin: 0;
+  font: inherit;
   white-space: pre;
-  z-index: 7;
+}
+/* Narrow screens wrap the song rather than scroll it. */
+@media (max-width: 760px) {
+  #ending pre {
+    white-space: pre-wrap;
+  }
+}
+#ending[hidden],
+#ending [hidden] {
+  display: none;
+}
+#ending .naming,
+#welcome .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+}
+#welcome .row {
+  justify-content: center;
+}
+#ending label {
+  color: #f2c94c;
+  letter-spacing: 0.15em;
+}
+#ending input {
+  margin-left: 10px;
+  width: 15em;
+  padding: 6px 8px;
+  background: #08080a;
+  border: 1px solid #3a4f7a;
+  border-bottom-color: #f2c94c;
+  color: #f2c94c;
+  font: 16px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  outline: none;
+}
+#ending button,
+#welcome button {
+  padding: 8px 16px;
+  background: rgba(8, 8, 10, 0.6);
+  border: 1px solid #f2c94c;
+  color: #f2c94c;
+  font: bold 12px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0.15em;
+  cursor: pointer;
+}
+#ending .wander {
+  margin-top: 14px;
+}
+#welcome .forget {
+  border-color: #3a4f7a;
+  color: #e6dfd3;
+}
+#welcome .forget.armed {
+  border-color: #a64b2a;
+  color: #ff9e3d;
 }
 
 /* ---------- Phones and tablets ---------- */
@@ -187,9 +259,14 @@ body.touch #ledger {
   max-height: calc(100vh - 60px);
   overflow: hidden;
 }
-body.touch #ending {
+body.touch #ending,
+body.touch #welcome {
   font: 10px/13px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
   padding: 12px 16px;
+}
+/* The touch layer stops eating touches while a card is up. */
+body.touch #ending:not([hidden]) ~ .touch-ui {
+  pointer-events: none;
 }
 
 /* The touch layer sits over the game (and its panels) below the HUD. */
@@ -331,4 +408,9 @@ body.touch #ending {
     text-align: center;
     padding: 24px;
   }
+}
+body.touch input {
+  -webkit-user-select: text;
+  user-select: text;
+  touch-action: manipulation;
 }

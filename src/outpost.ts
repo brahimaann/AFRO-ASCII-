@@ -67,11 +67,18 @@ export class ExtractionPylon {
     const left = Math.ceil((this.hp / ExtractionPylon.MAX_HP) * this.plates.length);
     this.plates.forEach((p, i) => (p.visible = i < left));
     if (this.hp > 0) return false;
+    this.shatter();
+    return true;
+  }
+
+  /** Breaks the dampener at once (a swing's last blow, or a loaded save). */
+  shatter() {
+    this.hp = 0;
+    this.plates.forEach((p) => (p.visible = false));
     this.core.material = this.coreTuned;
     this.light.color.set('#4B9560'); // signal green: a Kora node again
     this.light.power = 0.9;
     this.light.radius = 14;
-    return true;
   }
 
   update(dt: number, t: number) {

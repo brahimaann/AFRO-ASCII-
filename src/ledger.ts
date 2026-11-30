@@ -32,6 +32,8 @@ export class Ledger {
   readonly el: HTMLPreElement;
   /** More sections (the quest adds its own). */
   readonly sections: (() => string[])[] = [];
+  /** The hero's name, once the griot has given it back. */
+  name: string | null = null;
   private nextDraw = 0;
 
   constructor(
@@ -67,7 +69,7 @@ export class Ledger {
     const out: string[] = [];
     out.push(`THE GRIOT'S LEDGER`.padEnd(W - 10) + '[H] close');
     out.push(rule);
-    out.push(`THE WANDERER   HONOUR ${String(h.honour).padStart(3)}   BRUTALITY ${String(h.brutality).padStart(3)}   PATH: ${h.path}`);
+    out.push(`${this.name ? this.name.toUpperCase() : 'THE WANDERER'}   HONOUR ${String(h.honour).padStart(3)}   BRUTALITY ${String(h.brutality).padStart(3)}   PATH: ${h.path}`);
     const met = [...h.regard.entries()];
     if (met.length) {
       out.push('');

@@ -294,6 +294,39 @@ export class Quest {
     }
   }
 
+  /** What a save keeps: which keys are known and taken, the letters, the phase. */
+  snapshot() {
+    return {
+      phase: this.phase,
+      keys: this.keys.map((k) => ({ known: k.known, taken: k.taken })),
+      letters: [...this.letters],
+    };
+  }
+
+  /**
+   * Restores a snapshot quietly. Taken keys stand empty and ring on the
+   * Balafon again. A duel in progress starts over: the Marshal comes back
+   * for the keys when the wanderer returns to the Spire.
+   */
+  restore(s: ReturnType<Quest['snapshot']>) {
+    s.keys.forEach((q, i) => {
+      const k = this.keys[i];
+      if (!k) return;
+      k.known = q.known;
+      if (q.taken && !k.taken) {
+        k.taken = true;
+        k.guarded = true;
+        this.keyBars[k.index].visible = false;
+        this.keyLights[k.index].power = 0.15;
+        this.balafonBars[this.found - 1].material = glyphMaterial(MAT.accent, { emissive: 0.8 });
+      }
+    });
+    this.letters.length = 0;
+    this.letters.push(...s.letters);
+    this.phase = s.phase === 'duel' ? 'return' : s.phase;
+    if (this.phase === 'done') this.council.unmask();
+  }
+
   /** At the Spire with every key: the Marshal comes for them, and he is Hudas. */
   private unmask() {
     this.phase = 'duel';

@@ -159,6 +159,25 @@ export class Council {
     }
   }
 
+  /** Game seconds the council has lived (saved, then replayed on load). */
+  get time() {
+    return this.clock;
+  }
+
+  /**
+   * Replays the council's life up to game time t, quietly. The council is
+   * rolled only from the seed and the clock, so this rebuilds exactly the
+   * council a save left behind.
+   */
+  replay(t: number) {
+    const { onDeed, onHead } = this;
+    this.onDeed = () => {};
+    this.onHead = () => {};
+    this.update(Math.max(0, t - this.clock));
+    this.onDeed = onDeed;
+    this.onHead = onHead;
+  }
+
   /** Runs n deeds at once (tests, debugging). */
   advance(n: number) {
     for (let k = 0; k < n; k++) this.update(this.nextDeed - this.clock + 1e-6);
