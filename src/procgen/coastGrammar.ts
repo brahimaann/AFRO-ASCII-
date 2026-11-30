@@ -73,7 +73,7 @@ export interface Built {
 }
 
 /** A placer in one building's frame: x right, z toward the street, y up from `at`. */
-function frame(sink: PartSink, at: THREE.Vector3, rot: number) {
+export function frame(sink: PartSink, at: THREE.Vector3, rot: number) {
   const base = new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rot), new THREE.Vector3(1, 1, 1));
   /** Box-like parts are centred on (x, y, z); gables and shafts sit on it. */
   const put = (kind: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, ry = 0) => {

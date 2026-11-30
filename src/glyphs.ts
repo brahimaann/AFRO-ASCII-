@@ -39,6 +39,12 @@ export const MAT = {
   haint: 22,
   /** Grey moss hanging from the live oaks. */
   moss: 23,
+  /** Dry-stone and carved rock: Kush-Dzimbabwe enclosures, Aksum stelae and rock churches. */
+  stone: 24,
+  /** Coral-lime: the stone towns of Uswahilini-Kaskazi. */
+  coral: 25,
+  /** Painted trim: adinkra bands, gingerbread fretwork, palace reliefs. Used sparingly (red). */
+  paint: 26,
 } as const;
 
 /**
@@ -70,6 +76,9 @@ export const ROWS = {
   timber: ' .-=_#', // clapboard courses and pier planks
   haint: ' .:+=*', // painted porch ceilings and shutters
   moss: " .,;!|", // hanging grey moss
+  stone: ' .:;=#%', // coursed dry-stone and carved granite
+  coral: ' .,:+=#', // lime-washed coral rag
+  paint: ' .:*x#', // painted bands and fretwork
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 

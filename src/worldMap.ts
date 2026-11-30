@@ -29,6 +29,9 @@ const COLOURS: Record<string, string> = {
   '@': '#E6DFD3',
 };
 
+/** Each people's map glyph in its first accent colour (the two first peoples keep their own). */
+const GLYPH_COLOUR = new Map(Object.values(CULTURES).map((p) => [p.mapGlyph, p.accents[0]]));
+
 export class WorldMap {
   readonly el: HTMLPreElement;
   private nextDraw = 0;
@@ -74,8 +77,10 @@ export class WorldMap {
         if (t.riverDist(x, z) < 6 && shore < 0) ch = '=';
         else if (c.isSea(x, z)) ch = '~';
         else if (shore > -18) ch = '.';
-        else if (c.culture(x, z) === 'freemans-coast') ch = ';';
-        else ch = t.biomeAt(x, z).sand > 0.5 ? '^' : '"';
+        else {
+          const p = CULTURES[c.culture(x, z)];
+          ch = t.biomeAt(x, z).sand > 0.5 && (p.id === 'wagadu-manden' || p.id === 'kel-tagelmust') ? '^' : p.mapGlyph;
+        }
         row.push(ch);
       }
       rows.push(row);
@@ -94,12 +99,18 @@ export class WorldMap {
   }
 
   private render(hero: THREE.Vector3): string {
-    const lines = this.grid(hero).map((line) =>
-      [...line].map((ch) => `<span style="color:${COLOURS[ch] ?? '#E6DFD3'}">${ch}</span>`).join(''),
-    );
+    const grid = this.grid(hero);
+    const colour = (ch: string) => COLOURS[ch] ?? GLYPH_COLOUR.get(ch) ?? '#E6DFD3';
+    const esc = (ch: string) => (ch === "'" ? '&#39;' : ch === '&' ? '&amp;' : ch);
+    const lines = grid.map((line) => [...line].map((ch) => `<span style="color:${colour(ch)}">${esc(ch)}</span>`).join(''));
     const here = CULTURES[this.continent.culture(hero.x, hero.z)];
     const head = `ALKEBULAN &middot; SEED ${this.continent.seed} &middot; YOU STAND IN ${here.name.replace("'", '&#39;')}`;
-    const legend = `~ sea  = river  . shore  " ${CULTURES['wagadu-manden'].name}  ^ dunes  ; ${CULTURES['freemans-coast'].name.replace("'", '&#39;')}  n village  H port  X outpost  @ you  &middot;  [N] close`;
+    // The legend names only the peoples on the chart.
+    const seen = new Set(grid.join(''));
+    const peoples = Object.values(CULTURES)
+      .filter((p) => seen.has(p.mapGlyph))
+      .map((p) => `<span style="color:${colour(p.mapGlyph)}">${esc(p.mapGlyph)}</span> ${p.name.replace("'", '&#39;')}`);
+    const legend = `~ sea  = river  . shore  ^ dunes  n village  H port  X outpost  @ you  &middot;  [N] close\n${peoples.join('   ')}`;
     return `${head}\n\n${lines.join('\n')}\n\n${legend}`;
   }
 }

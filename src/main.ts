@@ -223,7 +223,7 @@ council.onDeed = (d, seat) => {
 };
 const ledger = new Ledger(honour, council);
 
-const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora' };
+const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
 let shiftDownAt = -1;
 let chordQueued = false;
@@ -328,11 +328,11 @@ function updateHud() {
   setHud('hp', `HP <b>${bar(player.hp, MAX_HP)}</b> ${String(Math.ceil(player.hp)).padStart(3)}`);
   setHud('honour', `HONOUR <b>${String(honour.honour).padStart(3)}</b>${honour.brutality ? ` &middot; SHADOW ${honour.brutality}` : ''}`);
   setHud('nyama', `NYAMA <b>${bar(player.nyama, MAX_NYAMA)}</b> ${String(Math.floor(player.nyama)).padStart(3)}`);
-  const order: Stance[] = ['djembe', 'talking_drum', 'kora'];
+  const order: Stance[] = ['djembe', 'talking_drum', 'kora', 'masenqo'];
   setHud(
     'stance',
-    order.map((st, i) => {
-      const label = `[${i + 1}] ${STANCES[st].label}`;
+    order.filter((st) => player.learned.has(st)).map((st) => {
+      const label = `[${order.indexOf(st) + 1}] ${STANCES[st].label}`;
       return st === player.stance ? `<b>${label}</b>` : label;
     }).join(' | '),
   );
@@ -360,8 +360,8 @@ let placeKey = 'home';
 function updatePlace() {
   const p = player.root.position;
   const home = Math.hypot(p.x, p.z + 10) < 95;
-  const culture = CULTURES[continent.culture(p.x, p.z)];
   const site = streamer.sites.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < (s.kind === 'town' ? 55 : 38));
+  const culture = CULTURES[site ? site.culture : continent.culture(p.x, p.z)];
   const key = home ? 'home' : site ? site.id : culture.id;
   if (key === placeKey) return;
   placeKey = key;
@@ -371,6 +371,11 @@ function updatePlace() {
   } else if (site) {
     placeEl.innerHTML = `${cap(site.name)} &middot; ${cap(culture.name)}`;
     callOut(`${site.name} &middot; ${culture.name}`, 2.6);
+    // The highland masters teach the bow stance to any wanderer who comes to them.
+    if (site.culture === 'aksum-lalibela' && !player.learned.has('masenqo')) {
+      player.learned.add('masenqo');
+      callOut(`THE MASENQO MASTER OF ${site.name} TEACHES YOU THE BOW STANCE &middot; [4]`, 4);
+    }
   } else {
     placeEl.innerHTML = `${cap(culture.name)} &middot; land of ${culture.people}`;
     callOut(`${culture.name} &middot; ${culture.people.toUpperCase()}`, 2.6);
@@ -539,7 +544,7 @@ const view = {
   terrain,
   hamlet,
   settlement,
-  world: { continent, streamer, map: worldMap, cultures: CULTURES },
+  world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent },
   honour,
   council,
   ledger,

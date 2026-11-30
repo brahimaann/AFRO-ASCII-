@@ -35,6 +35,82 @@ export function registerTreeParts() {
     },
     () => glyphMaterial(MAT.moss, { side: THREE.DoubleSide }),
   );
+  registerPart(
+    'frond',
+    () => {
+      // A drooping palm frond: a flat blade from its origin outward along +z.
+      const g = new THREE.ConeGeometry(0.5, 1, 3);
+      g.rotateX(Math.PI / 2);
+      g.translate(0, 0, 0.5);
+      return g;
+    },
+    () => glyphMaterial(MAT.leaves, { side: THREE.DoubleSide }),
+  );
+}
+
+/** A palm: a thin, leaning, slightly curved trunk and a crown of drooping fronds. */
+export function palmTree(sink: PartSink, at: THREE.Vector3, scale: number, seed: number): number {
+  const rand = rng(seed);
+  const a = rand() * Math.PI * 2;
+  let tip = at.clone().setY(at.y - 0.2);
+  const lean = 0.12 + rand() * 0.2;
+  for (let k = 0; k < 3; k++) tip = limb(sink, 'oak_trunk', tip, a, lean * (k + 1) * 0.6, 2.6 * scale, 0.28 * scale);
+  const n = 7 + Math.floor(rand() * 3);
+  for (let i = 0; i < n; i++) {
+    const fa = (i / n) * Math.PI * 2 + rand() * 0.4;
+    put(sink, 'frond', tip, new THREE.Vector3(1.1 * scale, 0.15 * scale, (2.6 + rand()) * scale), 0.35 + rand() * 0.25, fa, 0);
+  }
+  return 0.4 * scale;
+}
+
+/** A rainforest giant: a tall straight trunk, buttresses, and a broad high canopy. */
+export function canopyTree(sink: PartSink, at: THREE.Vector3, scale: number, seed: number): number {
+  const rand = rng(seed);
+  const h = (9 + rand() * 4) * scale;
+  put(sink, 'oak_trunk', at.clone().setY(at.y - 0.3), new THREE.Vector3(0.8 * scale, h, 0.8 * scale));
+  for (let i = 0; i < 4; i++) limb(sink, 'bao_branch', at.clone().setY(at.y - 0.2), (i / 4) * Math.PI * 2 + rand(), 1.0, 1.8 * scale, 0.5 * scale);
+  for (let i = 0; i < 4; i++) {
+    const ca = rand() * Math.PI * 2;
+    const cr = rand() * 2.5 * scale;
+    const c = (2.6 + rand() * 1.4) * scale;
+    put(sink, 'crown', new THREE.Vector3(at.x + Math.sin(ca) * cr, at.y + h + rand() * 1.2 * scale, at.z + Math.cos(ca) * cr), new THREE.Vector3(c * 1.3, c * 0.6, c * 1.3), 0, rand() * 3, 0);
+  }
+  // An understorey crown, so the forest reads layered.
+  put(sink, 'crown', new THREE.Vector3(at.x + 1.5, at.y + h * 0.45, at.z - 1), new THREE.Vector3(1.8 * scale, 1.2 * scale, 1.8 * scale));
+  return 0.8 * scale;
+}
+
+/** A mangrove: arching prop roots holding a low, dense crown above the mud. */
+export function mangroveTree(sink: PartSink, at: THREE.Vector3, scale: number, seed: number): number {
+  const rand = rng(seed);
+  const hub = new THREE.Vector3(at.x, at.y + 1.6 * scale, at.z);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + rand() * 0.5;
+    const foot = new THREE.Vector3(at.x + Math.sin(a) * 1.6 * scale, at.y - 0.2, at.z + Math.cos(a) * 1.6 * scale);
+    const dir = hub.clone().sub(foot);
+    const len = dir.length();
+    _q.setFromUnitVectors(UP, dir.normalize());
+    sink.add('bao_branch', _m.compose(foot, _q, _s.set(0.12 * scale, len, 0.12 * scale)));
+  }
+  const top = limb(sink, 'oak_trunk', hub, rand() * 6, 0.1, 1.8 * scale, 0.3 * scale);
+  for (let i = 0; i < 3; i++) {
+    const c = (1.6 + rand() * 0.8) * scale;
+    put(sink, 'crown', new THREE.Vector3(top.x + (rand() - 0.5) * 2 * scale, top.y + rand() * 0.6, top.z + (rand() - 0.5) * 2 * scale), new THREE.Vector3(c * 1.2, c * 0.7, c * 1.2), 0, rand() * 3, 0);
+  }
+  return 1.4 * scale;
+}
+
+/** An umbrella acacia: a thin forked trunk under a wide, flat crown. */
+export function acaciaTree(sink: PartSink, at: THREE.Vector3, scale: number, seed: number): number {
+  const rand = rng(seed);
+  const h = (2.4 + rand()) * scale;
+  const fork = limb(sink, 'oak_trunk', at.clone().setY(at.y - 0.2), rand() * 6, 0.08, h, 0.3 * scale);
+  const a = rand() * Math.PI;
+  const tips = [limb(sink, 'bao_branch', fork, a, 0.6, 2.2 * scale, 0.18 * scale), limb(sink, 'bao_branch', fork, a + Math.PI, 0.6, 2.2 * scale, 0.18 * scale)];
+  const mid = tips[0].clone().add(tips[1]).multiplyScalar(0.5);
+  const w = (3.6 + rand() * 1.2) * scale;
+  put(sink, 'crown', mid.setY(mid.y + 0.4 * scale), new THREE.Vector3(w, 0.55 * scale, w * 0.85), 0, rand() * 3, 0);
+  return 0.35 * scale;
 }
 
 const _m = new THREE.Matrix4();

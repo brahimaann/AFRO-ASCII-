@@ -183,7 +183,9 @@ export class WorldStreamer {
 
     // Trees by culture, away from home, settlements, water and slopes.
     const sink = new PartSink();
-    const tries = 6;
+    // Forest peoples grow far more trees than the savanna.
+    const lushness = CULTURES[this.continent.culture(x0 + CHUNK / 2, z0 + CHUNK / 2)].trees.density;
+    const tries = lushness >= 0.1 ? Math.round(6 + lushness * 100) : 6;
     for (let k = 0; k < tries; k++) {
       const x = x0 + rand() * CHUNK;
       const z = z0 + rand() * CHUNK;
