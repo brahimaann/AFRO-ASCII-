@@ -30,8 +30,8 @@ export interface SaveData {
   councilTime: number;
   quest: { phase: QuestPhase; keys: { known: boolean; taken: boolean }[]; letters: string[] };
   pylonBroken: boolean;
-  /** Side deeds done (settlement id, deed id, choice) and what the wanderer put first. Older saves lack it. */
-  folk?: { done: [string, number, 0 | 1][]; values: Record<string, number> };
+  /** Side deeds done (settlement id, deed id, choice), what the wanderer put first, roadside scenes heard. Older saves lack it. */
+  folk?: { done: [string, number, 0 | 1][]; values: Record<string, number>; roads?: number[] };
 }
 
 const KEY = 'sundiata-protocol/journey';

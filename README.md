@@ -219,6 +219,17 @@ Every village has people now: four residents, or six in a port, rolled from the 
 
 ![Talking with a tabot guardian in Aksum-Lalibela](docs/townsfolk.png)
 
+### Roadside fires
+
+The bible's twelve roadside vignettes are on the road now (`src/folk/vignettes.ts`). After about 320 m of walking, away from any village, a fire is lit a little way ahead, marked `*` on the chart. Two travellers from different peoples sit at it. One is a mbira player and a ring shout leader; another is a decimista and a qene poet; another is a maroon sentinel and a Zogo street captain. The wanderer gets the one whose people's land he is in, when there is one left.
+
+- Press **E** by either of them. You see the scene, then they talk in turn, and the header shows who is speaking.
+- At the end, **share the fire**: you learn what both of them know, for 4 Honour and a point to the value they share. Or **ask about the keys**: you get a rumour that marks the nearest unknown key.
+- Walking away before the end leaves the scene for later. A scene you have heard never comes again, and the ledger counts them. Heard scenes are saved.
+- The travellers name famous figures, such as Benkos, Equiano and Cugoano. The lines carry no years.
+
+![A ring shout leader at a roadside fire](docs/roadside.png)
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:

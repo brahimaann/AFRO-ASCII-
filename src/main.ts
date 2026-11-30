@@ -715,7 +715,7 @@ function snapshot(): SaveData {
     councilTime: council.time,
     quest: quest.snapshot(),
     pylonBroken: pylon.broken,
-    folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values } },
+    folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values }, roads: [...town.roadSeen] },
   };
 }
 function saveNow() {
@@ -736,6 +736,7 @@ if (saved) {
   council.replay(saved.councilTime);
   quest.restore(saved.quest);
   for (const [site, deed, choice] of saved.folk?.done ?? []) town.done.set(site, { deed, choice });
+  for (const id of saved.folk?.roads ?? []) town.roadSeen.add(id);
   for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
     pylon.shatter();
