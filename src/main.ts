@@ -17,6 +17,8 @@ import { WorldMap } from './worldMap';
 import { Honour, DEEDS } from './honour';
 import { Council } from './council';
 import { Ledger } from './ledger';
+import { Quest, compass, SPIRE } from './quest';
+import { griotSong } from './ending';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -223,6 +225,23 @@ council.onDeed = (d, seat) => {
 };
 const ledger = new Ledger(honour, council);
 
+// ---- The main quest: the Great Balafon's seven keys, and Hudas ----
+const quest = new Quest(scene, continent, terrain, enemies, council, colliders, lights);
+quest.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
+quest.onKey = (k) => honour.record(clock.elapsedTime, k.x, k.z, 'A KEY OF THE GREAT BALAFON', 8);
+const endingEl = document.createElement('pre');
+endingEl.id = 'ending';
+endingEl.hidden = true;
+document.body.appendChild(endingEl);
+quest.onVictory = () => {
+  const h = quest.hudas!.position;
+  honour.record(clock.elapsedTime, h.x, h.z, 'HUDAS FALLS', 20);
+  endingEl.textContent = griotSong(honour, council).join('\n');
+  endingEl.hidden = false;
+};
+ledger.sections.push(() => quest.ledger(player.root.position));
+worldMap.markers = () => quest.markers();
+
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
 let shiftDownAt = -1;
@@ -261,6 +280,7 @@ addEventListener('keydown', (e) => {
   if (k === 'm') audio.toggleMute();
   if (k === 'n') worldMap.toggle();
   if (k === 'h') ledger.toggle();
+  if ((k === 'enter' || k === 'escape') && !endingEl.hidden) endingEl.hidden = true;
   if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
   if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
@@ -310,6 +330,7 @@ resize();
 const hud = {
   hp: document.getElementById('hp')!,
   honour: document.getElementById('honour')!,
+  quest: document.getElementById('quest')!,
   nyama: document.getElementById('nyama')!,
   stance: document.getElementById('stance')!,
   prompt: document.getElementById('prompt')!,
@@ -327,6 +348,16 @@ function bar(v: number, max: number) {
 function updateHud() {
   setHud('hp', `HP <b>${bar(player.hp, MAX_HP)}</b> ${String(Math.ceil(player.hp)).padStart(3)}`);
   setHud('honour', `HONOUR <b>${String(honour.honour).padStart(3)}</b>${honour.brutality ? ` &middot; SHADOW ${honour.brutality}` : ''}`);
+  const pp = player.root.position;
+  const next = quest.nextKey(pp.x, pp.z);
+  setHud(
+    'quest',
+    quest.phase === 'keys'
+      ? `KEYS <b>${quest.found}/7</b>${next ? ` &middot; ${next.site.name} ${compass(pp, next.x, next.z)}` : ''}`
+      : quest.phase === 'done'
+        ? 'THE BALAFON SINGS'
+        : `KEYS <b>7/7</b> &middot; SOLAR SPIRE ${compass(pp, SPIRE.x, SPIRE.y)}`,
+  );
   setHud('nyama', `NYAMA <b>${bar(player.nyama, MAX_NYAMA)}</b> ${String(Math.floor(player.nyama)).padStart(3)}`);
   const order: Stance[] = ['djembe', 'talking_drum', 'kora', 'masenqo'];
   setHud(
@@ -459,6 +490,7 @@ function frame() {
   enemies.update(dt, t, player, combat.chordFired, camera);
   honour.judgeKills(t, enemies.list, SkirmishDirector.crew);
   council.update(dt);
+  quest.update(dt, player.root.position);
   ledger.update(t);
   // Everyone stands on the procedural terrain (and wades in the river).
   const pr = player.root.position;
@@ -548,6 +580,7 @@ const view = {
   honour,
   council,
   ledger,
+  quest,
   /** Moves the hero and builds the land around him at once (tests, screenshots). */
   teleport(x: number, z: number) {
     player.root.position.set(x, terrain.heightAt(x, z), z);

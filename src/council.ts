@@ -67,6 +67,31 @@ const BAD: DeedDef[] = [
   { value: 'any', text: 'let an extraction pylon rise on their land', honour: -7 },
 ];
 
+/**
+ * The Marshal of the Confederation's host: a general who sits on the council
+ * without a people's seat, so never heads it. His public deeds are all
+ * spotless. He is Hudas, and nobody knows it until the Solar Spire.
+ */
+export interface Marshal {
+  name: string;
+  /** The people he was born to (any people can fall). */
+  people: CultureId;
+  honour: number;
+  unmasked: boolean;
+}
+
+/** Hudas is a man: the Marshal's name is drawn from these given names. */
+const MEN = new Set('Fakoli Mamadi Siriman Nare Balla Tiramakan Moussa Ezekiel Solomon Isaiah Augustus Moses Lucius Wilfrid Josue Kwaku Quamina Jean-Baptiste Sabino Domingos Ambrosio Benedito Wilson Aurelio Faustino Adeyemi Osagie Babatunde Omoregie Ekundayo Osaro Kwame Kofi Yaw Kwabena Bakari Hamisi Juma Omari Shabani Abebe Dawit Yonas Haile Berhanu Tendai Farai Natakamani Ghali Akli Amastan Intalla'.split(' '));
+
+const MARSHAL_DEEDS = [
+  'led the host against an Iron Silence hold',
+  'escorted refugees across the Dune Sea',
+  'hanged a Collaborator broker in the square at Kumbi-Sankore',
+  'swore the host anew to the Manden Charter',
+  'sent his own guard to protect a griot school',
+  'opened the host\u2019s granaries to a drained town',
+];
+
 /** Seconds of game time between one council deed and the next (rolled within). */
 const DEED_EVERY: [number, number] = [45, 90];
 const FOUNDING_DEEDS = 3;
@@ -74,6 +99,9 @@ const FOUNDING_DEEDS = 3;
 export class Council {
   readonly seats: Seat[];
   readonly chronicle: CouncilDeed[] = [];
+  readonly marshal: Marshal;
+  /** Public deeds of the Marshal, for the ledger. */
+  readonly marshalDeeds: { t: number; text: string }[] = [];
   /** The people heading the council now. */
   head: CultureId;
   /** Called when a council member acts (HUD rumours). */
@@ -96,6 +124,11 @@ export class Council {
         integrity: 0.45 + r() * 0.45,
       };
     });
+    const mr = rng(seed * 977 + 31);
+    const born = peoples[Math.floor(mr() * peoples.length)];
+    let name = CULTURES[born].personName(mr);
+    for (let k = 0; k < 60 && !MEN.has(name.split(' ')[0]); k++) name = CULTURES[born].personName(mr);
+    this.marshal = { name, people: born, honour: 78 + Math.floor(mr() * 10), unmasked: false };
     // A short past before the wanderer arrives.
     for (let k = 0; k < FOUNDING_DEEDS; k++) for (const s of this.seats) this.act(s, 0, true);
     this.head = this.leader().people;
@@ -119,8 +152,9 @@ export class Council {
   update(dt: number) {
     this.clock += dt;
     while (this.clock >= this.nextDeed) {
-      const s = this.seats[Math.floor(this.rand() * this.seats.length)];
-      this.act(s, this.nextDeed);
+      const k = Math.floor(this.rand() * (this.seats.length + 1));
+      if (k === this.seats.length) this.marshalActs(this.nextDeed);
+      else this.act(this.seats[k], this.nextDeed);
       this.nextDeed += this.roll();
     }
   }
@@ -128,6 +162,21 @@ export class Council {
   /** Runs n deeds at once (tests, debugging). */
   advance(n: number) {
     for (let k = 0; k < n; k++) this.update(this.nextDeed - this.clock + 1e-6);
+  }
+
+  /** The Marshal's public face: only spotless deeds reach the capital. */
+  private marshalActs(t: number) {
+    if (this.marshal.unmasked) return;
+    const text = MARSHAL_DEEDS[Math.floor(this.rand() * MARSHAL_DEEDS.length)];
+    this.marshal.honour = Math.min(100, this.marshal.honour + 2);
+    this.marshalDeeds.push({ t, text });
+    if (this.marshalDeeds.length > 20) this.marshalDeeds.shift();
+  }
+
+  /** The Solar Spire: the Marshal is Hudas. His Honour was never real. */
+  unmask() {
+    this.marshal.unmasked = true;
+    this.marshal.honour = 0;
   }
 
   private roll() {

@@ -27,6 +27,8 @@ const COLOURS: Record<string, string> = {
   H: '#F2C94C',
   X: '#A64B2A',
   '@': '#E6DFD3',
+  k: '#F2C94C',
+  '*': '#FF9E3D',
 };
 
 /** Each people's map glyph in its first accent colour (the two first peoples keep their own). */
@@ -34,6 +36,8 @@ const GLYPH_COLOUR = new Map(Object.values(CULTURES).map((p) => [p.mapGlyph, p.a
 
 export class WorldMap {
   readonly el: HTMLPreElement;
+  /** Extra marks on the chart (the quest's keys and the Spire). */
+  markers: () => { x: number; z: number; ch: string }[] = () => [];
   private nextDraw = 0;
 
   constructor(
@@ -94,6 +98,7 @@ export class WorldMap {
     const sites: SiteSpec[] = c.sitesNear(hero.x, hero.z, reach, (x, z) => t.riverDist(x, z));
     for (const s of sites) plot(s.x, s.z, s.kind === 'town' ? 'H' : 'n');
     plot(0, -10, 'X');
+    for (const m of this.markers()) plot(m.x, m.z, m.ch);
     plot(hero.x, hero.z, '@');
     return rows.map((r) => r.join(''));
   }
@@ -110,7 +115,7 @@ export class WorldMap {
     const peoples = Object.values(CULTURES)
       .filter((p) => seen.has(p.mapGlyph))
       .map((p) => `<span style="color:${colour(p.mapGlyph)}">${esc(p.mapGlyph)}</span> ${p.name.replace("'", '&#39;')}`);
-    const legend = `~ sea  = river  . shore  ^ dunes  n village  H port  X outpost  @ you  &middot;  [N] close\n${peoples.join('   ')}`;
+    const legend = `~ sea  = river  . shore  ^ dunes  n village  H port  X outpost  * Solar Spire  k a key  @ you  &middot;  [N] close\n${peoples.join('   ')}`;
     return `${head}\n\n${lines.join('\n')}\n\n${legend}`;
   }
 }

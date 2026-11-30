@@ -132,6 +132,25 @@ The world is no longer a fixed map. Every new game rolls a fresh continent, **Al
 
 ![The N map: savanna, dunes, the coast marsh, the shore and the sea](docs/alkebulan-map.png)
 
+## The main quest: the Great Balafon and Hudas
+
+`src/quest.ts`. The Iron Silence broke the Great Balafon at the **Solar Spire** and scattered its seven bronze keys. The Spire is the one landmark that stands in the same place on every seed, north of Kumbi-Sankore.
+
+- **Seven keys, seven peoples:** the seed puts each key in a different people's land (never Wagadu-Manden), on a plinth just outside one of their nearer villages. So every playthrough reaches them in a new order.
+- **Finding them:** the griot knows where the first key is. Each key taken reveals the next through a letter found on an agent, and coming within 120 m of a key also reveals it. Known keys show on the map (`k`), in the HUD (`KEYS n/7 · place, distance and bearing`) and in the ledger.
+- **Hudas's agents oppose the wanderer:**
+  - Iron Silence agents gather at a key when he comes near: 2 at first, up to 4 later, with a captain leading the larger squads.
+  - The key can only be taken once they are down.
+  - About 25 s after each key, more agents come after him.
+- **The letters** close in on Hudas key by key: council ink, Soumba Kanté answering to someone on the council, the host's war chest, and finally the Marshal's own hand.
+- **Hudas, met only at the end:** the council has a **Marshal of the host**, a general with no people's seat (so he never heads the council). His public deeds are spotless and his Honour stands high.
+  - When the wanderer brings all seven keys to the Spire, the Marshal comes to "receive them for the council". He is Hudas.
+  - The ledger unmasks him and his Honour drops to 0.
+  - He fights as a far tougher captain (520 HP). The letterboxed standoff (`E`) works against him.
+- **The ending:** when Hudas falls, the griot sings the journey. The song changes with the hero's path (Oneness or Shadow), the peoples who honour or fear him, and which people now heads the council. A key returned is worth +8 Honour, and Hudas +20.
+
+![The griot's song](docs/griot-song.png)
+
 ## The eleven peoples
 
 Every people of the Confederation now has land on Alkebulan, each with its own biome and its own building grammar (`src/procgen/peoples.ts`, `src/procgen/peoplesGrammar.ts`). The seed lays them out (`src/procgen/continent.ts`):
@@ -177,7 +196,7 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 ## Playtest
 
-`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, and the Masenqo stance, with no console errors. `--only parry,standoff` runs just those.
+`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song), with no console errors. `--only parry,standoff` runs just those.
 
 ## Animation: mocap-ready hero
 

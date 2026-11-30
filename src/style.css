@@ -12,10 +12,12 @@ body {
 #hud {
   position: fixed;
   inset: 0 0 auto 0;
-  height: 24px;
+  height: 40px;
   display: flex;
+  flex-wrap: wrap;
+  align-content: center;
   align-items: center;
-  gap: 18px;
+  gap: 0 18px;
   padding: 0 16px;
   background: #08080a;
   border-bottom: 1px solid #1c2951;
@@ -67,11 +69,11 @@ body {
 
 #game {
   position: fixed;
-  top: 25px;
+  top: 41px;
   left: 0;
   display: block;
   width: 100vw;
-  height: calc(100vh - 25px);
+  height: calc(100vh - 41px);
 }
 
 @media (max-width: 720px) {
@@ -150,4 +152,22 @@ body {
 #ledger b {
   color: #f2c94c;
   font-weight: normal;
+}
+
+/* The griot's song when Hudas falls. */
+#ending {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 22px 28px;
+  background: rgba(8, 8, 10, 0.95);
+  border: 1px solid #f2c94c;
+  border-top: 2px solid #a64b2a;
+  border-bottom: 2px solid #4b9560;
+  color: #e6dfd3;
+  font: 13px/17px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  white-space: pre;
+  z-index: 7;
 }
