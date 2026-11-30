@@ -55,11 +55,61 @@ export class TalkPanel {
   /** Starts a talk with a resident. */
   start(f: Folk) {
     this.folk = f;
-    const people = CULTURES[f.site.culture];
-    this.head.innerHTML = `<b>${esc(f.name.toUpperCase())}</b> &middot; ${esc(f.role)}<span>${esc(f.roleDesc)}${f.roleDesc ? ' &middot; ' : ''}${esc(people.name)}</span>`;
+    this.el.hidden = false;
+    if (f.road) {
+      this.roadStep(f, this.town.roadSeen.has(f.road.v.id) ? Infinity : -1);
+      return;
+    }
+    this.setHead(f);
     const state = this.town.deedState(f);
     this.say(state === 'done' ? f.deed!.memory : this.town.greeting(f));
-    this.el.hidden = false;
+  }
+
+  private setHead(f: Folk) {
+    const people = f.from ?? CULTURES[f.site.culture].name;
+    this.head.innerHTML = `<b>${esc(f.name.toUpperCase())}</b> &middot; ${esc(f.role)}<span>${esc(f.roleDesc)}${f.roleDesc ? ' &middot; ' : ''}${esc(people)}</span>`;
+  }
+
+  /**
+   * A roadside scene: what the wanderer sees (step -1), then each line in
+   * turn with its speaker, then how he ends it. Infinity: already heard.
+   */
+  private roadStep(f: Folk, i: number) {
+    const v = f.road!.v;
+    const [a, b] = this.town.travellers(v);
+    const walkOn = { label: 'Walk on.', run: () => this.close() };
+    if (i === Infinity) {
+      this.setHead(f);
+      this.line.textContent = 'The fire is low. “Go well, wanderer. Remember what you heard here.”';
+      this.show([walkOn]);
+      return;
+    }
+    if (i < 0) {
+      this.head.innerHTML = `<b>A ROADSIDE FIRE</b> &middot; ${esc(v.title)}<span>${esc(a?.role ?? '')} &middot; ${esc(b?.role ?? '')}</span>`;
+      this.line.textContent = v.scene;
+      this.show([{ label: 'Sit and listen.', run: () => this.roadStep(f, 0) }, walkOn]);
+      return;
+    }
+    if (i < v.lines.length) {
+      const [who, text] = v.lines[i];
+      const speaker = who === 0 ? a : b;
+      if (speaker) this.setHead(speaker);
+      this.line.textContent = text;
+      if (i < v.lines.length - 1) {
+        this.show([{ label: 'Listen on.', run: () => this.roadStep(f, i + 1) }, walkOn]);
+        return;
+      }
+      this.show([
+        { label: `Share the fire and learn from both [${v.value.toUpperCase()}]`, run: () => this.roadEnd(f, 'sit') },
+        { label: 'Ask what they know of the Balafon keys', run: () => this.roadEnd(f, 'lead') },
+        walkOn,
+      ]);
+    }
+  }
+
+  private roadEnd(f: Folk, choice: 'sit' | 'lead') {
+    this.line.textContent = this.town.roadEnd(f, choice, this.hero());
+    this.show([{ label: 'Farewell.', run: () => this.close() }]);
   }
 
   close() {

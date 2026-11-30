@@ -179,6 +179,51 @@ await check('Ransom: a camp of three; cleared, the asker hears it, and the deed 
   return `${s.deed}: "${ended.slice(0, 70)}..."`;
 });
 
+await check('Road: far from any village a roadside fire is lit; two travellers tell their scene; sitting gives Honour', async () => {
+  // Somewhere open: no settlement within 200 m.
+  const spot = await g(() => {
+    const { world, terrain } = window.game;
+    const rd = (x, z) => terrain.riverDist(x, z);
+    for (let r = 300; r < 1500; r += 60)
+      for (let a = 0; a < 6.28; a += 0.3) {
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        if (world.continent.isSea(x, z) || rd(x, z) < 20) continue;
+        if (world.continent.sitesNear(x, z, 200, rd).length === 0) return [x, z];
+      }
+    return null;
+  });
+  assert(spot, 'no open ground');
+  await g(([x, z]) => window.game.teleport(x, z), spot);
+  await g(() => (window.game.town.walked = 1000));
+  // A few steps north: the fire is lit ahead.
+  for (let k = 0; k < 8; k++) {
+    await g(() => {
+      const p = window.game.player.root.position;
+      p.z -= 0.5;
+    });
+    await page.waitForTimeout(30);
+  }
+  await until(() => !!window.game.town.camp);
+  const v = await g(() => ({ id: window.game.town.camp.v.id, title: window.game.town.camp.v.title, n: window.game.town.camp.v.lines.length }));
+  const h0 = await g(() => window.game.honour.honour);
+  await talkTo(`road${v.id}#0`);
+  const scene = await line();
+  const said = [];
+  for (let i = 0; i < v.n; i++) {
+    await page.keyboard.press('1');
+    said.push(await line());
+  }
+  const o = await opts();
+  await page.keyboard.press('1');
+  const ended = await line();
+  const r = await g(() => ({ h: window.game.honour.honour, seen: window.game.town.roadSeen.size, saved: window.game.save.snapshot().folk.roads.length, ledger: window.game.ledger.lines().join('\n') }));
+  await page.keyboard.press('Escape');
+  assert(scene.length > 60 && new Set(said).size === v.n && o.length === 3 && o[0].includes('['), JSON.stringify({ scene, said, o }).slice(0, 300));
+  assert(r.h - h0 === 4 && r.seen === 1 && r.saved === 1 && r.ledger.includes('ROADSIDE FIRES SHARED'), JSON.stringify(r).slice(0, 300));
+  return `${v.title}: "${said[0].slice(0, 60)}..."`;
+});
+
 await check('No page errors', () => {
   if (errors.length) throw new Error(errors.slice(0, 3).join(' | '));
 });

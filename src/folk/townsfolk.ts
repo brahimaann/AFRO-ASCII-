@@ -13,6 +13,7 @@ import type { Council } from '../council';
 import { compass, type Quest } from '../quest';
 import BIBLE from './bible.json';
 import { DEEDS, type SideDeed, type DeedChoice } from './deeds';
+import { VIGNETTES, type Vignette } from './vignettes';
 
 /**
  * Townsfolk: the people of every village, from the NPC narrative bible.
@@ -26,6 +27,10 @@ import { DEEDS, type SideDeed, type DeedChoice } from './deeds';
  *   a rumour of a Balafon key, which marks a real key on the chart,
  *   and, from one resident per village, a side deed: a dilemma between two
  *   values, then a task (escort, ransom, or settling a feud on the spot).
+ *
+ * Out on the road, after a long walk away from any village, the wanderer
+ * comes on a roadside fire: two travellers from different peoples, one of
+ * the bible's twelve vignettes (vignettes.ts).
  */
 
 interface Bible {
@@ -51,6 +56,18 @@ export interface Folk {
   root: THREE.Group;
   deed: SideDeed | null;
   heardRumour: boolean;
+  /** A traveller at a roadside fire: which scene, and which of its two speakers. */
+  road?: { v: Vignette; side: 0 | 1 };
+  /** Who they are among, when not a people of the Confederation (the Zogos). */
+  from?: string;
+}
+
+/** A roadside fire and the two travellers at it. */
+interface RoadCamp {
+  v: Vignette;
+  x: number;
+  z: number;
+  fire: THREE.Group;
 }
 
 interface ActiveDeed {
@@ -117,12 +134,24 @@ const PER_TOWN = 6;
 const SPAWN_R = 140;
 const DROP_R = 200;
 export const TALK_R = 3.4;
+/** Metres walked between roadside fires, and how far from any village they burn. */
+const ROAD_EVERY = 320;
+const ROAD_CLEAR = 110;
 
 export class Townsfolk {
   readonly folk = new Map<string, Folk>();
   /** Finished deeds by settlement id: which deed, which choice. */
   readonly done = new Map<string, { deed: number; choice: 0 | 1 }>();
   active: ActiveDeed | null = null;
+  /** Roadside scenes the wanderer has sat through, by vignette id. */
+  readonly roadSeen = new Set<number>();
+  camp: RoadCamp | null = null;
+  /** Metres walked since the last roadside fire. */
+  walked = 0;
+  private readonly lastHero = new THREE.Vector3(NaN, 0, 0);
+  private readonly heading = new THREE.Vector3(0, 0, -1);
+  private readonly flameMat = glyphMaterial(MAT.glow, { rim: 0.2 });
+  private readonly logMat = glyphMaterial(MAT.wood, { rim: 0.2 });
   /** Called when the panel should say something. */
   onEvent: (text: string, seconds?: number) => void = () => {};
   private readonly robe = glyphMaterial(MAT.cloth, { rim: 0.35, side: THREE.DoubleSide, sway: 1 });
@@ -177,6 +206,7 @@ export class Townsfolk {
       f.root.position.y = f.pos.y + Math.sin(t * 1.7 + f.pos.x) * 0.02;
     }
     this.updateDeed(dt, hero);
+    this.updateRoad(hero, sites, t);
   }
 
   private populate(s: SiteSpec) {
@@ -210,6 +240,142 @@ export class Townsfolk {
       }
       this.folk.set(id, f);
     }
+  }
+
+
+  // ---------------------------------------------------------------- road
+
+  /** Counts the road walked; lights a roadside fire ahead once it is long enough. */
+  private updateRoad(hero: THREE.Vector3, sites: SiteSpec[], t: number) {
+    if (Number.isNaN(this.lastHero.x)) this.lastHero.copy(hero);
+    const dx = hero.x - this.lastHero.x;
+    const dz = hero.z - this.lastHero.z;
+    const step = Math.hypot(dx, dz);
+    // A teleport is not a walk.
+    if (step > 0.01 && step < 4) {
+      this.walked += step;
+      this.heading.set(dx / step, 0, dz / step);
+    }
+    this.lastHero.copy(hero);
+    const c = this.camp;
+    if (c) {
+      const fl = c.fire.children[c.fire.children.length - 1];
+      fl.scale.y = 1 + Math.sin(t * 9) * 0.15 + Math.sin(t * 23) * 0.08;
+      if (Math.hypot(c.x - hero.x, c.z - hero.z) > 190) this.douse();
+      return;
+    }
+    if (this.walked < ROAD_EVERY || this.roadSeen.size >= VIGNETTES.length) return;
+    if (sites.some((s) => Math.hypot(s.x - hero.x, s.z - hero.z) < ROAD_CLEAR)) return;
+    this.lightFire(hero);
+  }
+
+  /**
+   * Lights a roadside fire some way ahead of the wanderer, with the two
+   * travellers of a scene he has not yet heard: one from the land he walks
+   * in, when there is such a scene left. Returns the scene, or null if no
+   * spot was clear.
+   */
+  lightFire(hero: THREE.Vector3, id?: number): Vignette | null {
+    const left = VIGNETTES.filter((v) => !this.roadSeen.has(v.id) && (id === undefined || v.id === id));
+    if (!left.length) return null;
+    const here = this.continent.region(hero.x, hero.z).peoples[0][0];
+    const local = left.filter((v) => v.a.people === here || v.b.people === here);
+    const pool = local.length ? local : left;
+    const v = pool[Math.floor(Math.random() * pool.length)];
+    // Ahead on the way he is going, on dry, gentle ground.
+    const base = Math.atan2(this.heading.x, this.heading.z);
+    let spot: THREE.Vector3 | null = null;
+    for (const off of [0, 0.4, -0.4, 0.8, -0.8, 1.4, -1.4, Math.PI]) {
+      const p = new THREE.Vector3(hero.x + Math.sin(base + off) * 26, 0, hero.z + Math.cos(base + off) * 26);
+      if (this.continent.isSea(p.x, p.z) || this.terrain.riverDist(p.x, p.z) < 10) continue;
+      const hs = [-3, 3].flatMap((ox) => [-3, 3].map((oz) => this.terrain.heightAt(p.x + ox, p.z + oz)));
+      if (Math.max(...hs) - Math.min(...hs) > 1.6) continue;
+      const q = p.clone();
+      pushOut(q, 2.5, this.colliders);
+      if (q.distanceTo(p) > 0.01) continue;
+      spot = p;
+      break;
+    }
+    if (!spot) return null;
+    spot.y = this.terrain.heightAt(spot.x, spot.z);
+    const fire = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+      const log = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 1.1), this.logMat);
+      log.rotation.y = (k * Math.PI) / 3;
+      log.position.y = 0.1;
+      fire.add(log);
+    }
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.9, 7).translate(0, 0.45, 0), this.flameMat);
+    flame.position.y = 0.12;
+    fire.add(flame);
+    fire.position.copy(spot);
+    this.scene.add(fire);
+    const seed = Math.floor(Math.random() * 1e6);
+    const r = rng(seed);
+    const fa = Math.random() * Math.PI * 2;
+    for (const side of [0, 1] as const) {
+      const tr = side === 0 ? v.a : v.b;
+      const people: CultureId = tr.people === 'underworld' ? 'freemans-coast' : tr.people;
+      const a = fa + side * Math.PI;
+      const pos = new THREE.Vector3(spot.x + Math.sin(a) * 1.5, 0, spot.z + Math.cos(a) * 1.5);
+      pos.y = this.terrain.heightAt(pos.x, pos.z);
+      const root = this.figure(people, r);
+      root.position.copy(pos);
+      root.rotation.y = a + Math.PI;
+      this.scene.add(root);
+      const site: SiteSpec = { id: `road${v.id}`, x: spot.x, z: spot.z, culture: people, kind: 'village', name: 'A ROADSIDE FIRE', seed, rot: 0 };
+      const id = `road${v.id}#${side}`;
+      this.folk.set(id, {
+        id,
+        site,
+        name: folkName(people, r).name,
+        role: tr.role,
+        roleDesc: '',
+        pos,
+        root,
+        deed: null,
+        heardRumour: false,
+        road: { v, side },
+        from: tr.people === 'underworld' ? 'the Zogos of the city underworld' : undefined,
+      });
+    }
+    this.camp = { v, x: spot.x, z: spot.z, fire };
+    this.walked = 0;
+    this.onEvent(`A FIRE BY THE ROAD &middot; TWO TRAVELLERS ${compass(hero, spot.x, spot.z)}`, 3);
+    return v;
+  }
+
+  /** Puts out the roadside fire; its travellers go on their way. */
+  private douse() {
+    const c = this.camp;
+    if (!c) return;
+    this.scene.remove(c.fire);
+    for (const side of [0, 1]) {
+      const id = `road${c.v.id}#${side}`;
+      const f = this.folk.get(id);
+      if (f) this.scene.remove(f.root);
+      this.folk.delete(id);
+    }
+    this.camp = null;
+  }
+
+  /** The two travellers at the fire, in speaking order. */
+  travellers(v: Vignette): [Folk | undefined, Folk | undefined] {
+    return [this.folk.get(`road${v.id}#0`), this.folk.get(`road${v.id}#1`)];
+  }
+
+  /**
+   * The end of a roadside scene. Sitting with them: a little Honour and the
+   * value they share. Asking about the keys: a lead to the nearest unknown key.
+   */
+  roadEnd(f: Folk, choice: 'sit' | 'lead', hero: THREE.Vector3): string {
+    const v = f.road!.v;
+    this.roadSeen.add(v.id);
+    if (choice === 'lead') return this.rumour(f, hero);
+    this.honour.record(performance.now() / 1000, f.pos.x, f.pos.z, `ROADSIDE FIRE: ${v.title.toUpperCase()}`, 4);
+    this.honour.values[v.value] += 1;
+    this.onEvent(`${v.value.toUpperCase()} &middot; ${v.learned.toUpperCase()}`, 3);
+    return `You sit with them until the fire burns low. ${v.learned}`;
   }
 
   /** The side deed a settlement's first resident carries (one per settlement, by its seed). */
@@ -409,6 +575,11 @@ export class Townsfolk {
 
   /** Chart markers: the escort's goal, the ransom camp. */
   markers(): { x: number; z: number; ch: string }[] {
+    const fire = this.camp && !this.roadSeen.has(this.camp.v.id) ? [{ x: this.camp.x, z: this.camp.z, ch: '*' }] : [];
+    return [...fire, ...this.deedMarkers()];
+  }
+
+  private deedMarkers(): { x: number; z: number; ch: string }[] {
     const a = this.active;
     if (!a) return [];
     if (a.target) return [{ x: a.target.x, z: a.target.z, ch: '!' }];
@@ -436,6 +607,7 @@ export class Townsfolk {
         if (deed) rows.push(`  ${deed.title.padEnd(30)} ${(d.choice === 0 ? deed.a : deed.b).value}`);
       }
     }
+    if (this.roadSeen.size) rows.push(`ROADSIDE FIRES SHARED: ${this.roadSeen.size} of ${VIGNETTES.length}`);
     return rows;
   }
 }
