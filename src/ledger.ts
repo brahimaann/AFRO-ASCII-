@@ -70,6 +70,8 @@ export class Ledger {
     out.push(`THE GRIOT'S LEDGER`.padEnd(W - 10) + '[H] close');
     out.push(rule);
     out.push(`${this.name ? this.name.toUpperCase() : 'THE WANDERER'}   HONOUR ${String(h.honour).padStart(3)}   BRUTALITY ${String(h.brutality).padStart(3)}   PATH: ${h.path}`);
+    const vals = Object.entries(h.values).filter(([, n]) => n > 0);
+    if (vals.length) out.push(`WHAT YOU PUT FIRST   ${vals.map(([v, n]) => `${v.toUpperCase()} ${n}`).join('   ')}`);
     const met = [...h.regard.entries()];
     if (met.length) {
       out.push('');

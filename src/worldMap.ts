@@ -28,6 +28,7 @@ const COLOURS: Record<string, string> = {
   X: '#A64B2A',
   '@': '#E6DFD3',
   k: '#F2C94C',
+  '!': '#4B9560',
   '*': '#FF9E3D',
 };
 
@@ -115,7 +116,7 @@ export class WorldMap {
     const peoples = Object.values(CULTURES)
       .filter((p) => seen.has(p.mapGlyph))
       .map((p) => `<span style="color:${colour(p.mapGlyph)}">${esc(p.mapGlyph)}</span> ${p.name.replace("'", '&#39;')}`);
-    const legend = `~ sea  = river  . shore  ^ dunes  n village  H port  X outpost  * Solar Spire  k a key  @ you  &middot;  [N] close\n${peoples.join('   ')}`;
+    const legend = `~ sea  = river  . shore  ^ dunes  n village  H port  X outpost  * Solar Spire  k a key  ! a deed  @ you  &middot;  [N] close\n${peoples.join('   ')}`;
     return `${head}\n\n${lines.join('\n')}\n\n${legend}`;
   }
 }

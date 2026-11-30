@@ -219,6 +219,64 @@ body {
   color: #ff9e3d;
 }
 
+/* Talking with townsfolk: who, what they say, numbered replies. */
+#talk {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  width: min(680px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 12px 16px 10px;
+  background: rgba(8, 8, 10, 0.93);
+  border: 1px solid #3a4f7a;
+  border-left: 3px solid #4b9560;
+  color: #e6dfd3;
+  font: 12px/16px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  z-index: 9;
+}
+#talk[hidden] {
+  display: none;
+}
+#talk .who {
+  color: #c88a3b;
+  letter-spacing: 0.05em;
+}
+#talk .who b {
+  color: #f2c94c;
+  font-weight: bold;
+  letter-spacing: 0.12em;
+}
+#talk .who span {
+  display: block;
+  color: #3a4f7a;
+  font-size: 11px;
+}
+#talk .line {
+  margin: 8px 0 10px;
+  white-space: pre-wrap;
+}
+#talk .opts {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+#talk button {
+  text-align: left;
+  padding: 5px 8px;
+  background: transparent;
+  border: 1px solid #1c2951;
+  color: #e6dfd3;
+  font: inherit;
+  cursor: pointer;
+}
+#talk button:hover,
+#talk button:focus-visible {
+  border-color: #f2c94c;
+  color: #f2c94c;
+  outline: none;
+}
+
 /* ---------- Phones and tablets ---------- */
 
 body.touch {
@@ -258,6 +316,16 @@ body.touch #ledger {
   padding: 8px 10px;
   max-height: calc(100vh - 60px);
   overflow: hidden;
+}
+body.touch #talk {
+  top: 48px;
+  bottom: auto;
+  max-height: calc(100vh - 60px);
+  overflow: auto;
+  font: 11px/14px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+}
+body.touch #talk button {
+  padding: 8px;
 }
 body.touch #ending,
 body.touch #welcome {

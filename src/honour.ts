@@ -1,5 +1,5 @@
 import type { Enemy, Kind } from './enemies';
-import type { CultureId } from './procgen/cultures';
+import type { CultureId, Value } from './procgen/cultures';
 
 /**
  * The wanderer's Honour: what his deeds say about him, apart from how many he
@@ -60,6 +60,8 @@ export class Honour {
   brutality = 0;
   readonly deeds: Deed[] = [];
   readonly regard = new Map<CultureId, Regard>();
+  /** What the wanderer has put first in side deeds: one point per choice. */
+  readonly values: Record<Value, number> = { Honour: 0, Kin: 0, Trade: 0, Faith: 0, Freedom: 0 };
   /** Called for every deed (HUD callouts). */
   onDeed: (d: Deed) => void = () => {};
   /** Enemies whose death has been judged. */
@@ -139,6 +141,7 @@ export class Honour {
     this.brutality = 0;
     this.deeds.length = 0;
     this.regard.clear();
+    for (const k of Object.keys(this.values) as Value[]) this.values[k] = 0;
     this.stood.clear();
   }
 }

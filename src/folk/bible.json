@@ -1,0 +1,1250 @@
+{
+ "wagadu-manden": {
+  "male": [
+   "Balla",
+   "Souleymane",
+   "Mamadou",
+   "Sekou",
+   "Fode",
+   "Bakari",
+   "Amadou",
+   "Yaxuuba",
+   "Amar"
+  ],
+  "female": [
+   "Kassa",
+   "Kassaï",
+   "Tenenba",
+   "Nana",
+   "Yanta",
+   "Aminata",
+   "Fatoumata",
+   "Penda",
+   "Inna",
+   "Mariam",
+   "Djeneba",
+   "Rokiatou"
+  ],
+  "unisex": [
+   "Niele",
+   "Kele",
+   "Baden",
+   "Siga",
+   "Sambou"
+  ],
+  "family": [
+   "Keita",
+   "Kouyaté",
+   "Traoré",
+   "Camara",
+   "Konaté",
+   "Condé",
+   "Diawara",
+   "Koroma",
+   "Sylla",
+   "Touré",
+   "Cissé",
+   "Diarra"
+  ],
+  "titles": [
+   "Mansa",
+   "Tunka",
+   "Askia",
+   "Fari",
+   "Koï"
+  ],
+  "roles": [
+   [
+    "Numu",
+    "hereditary nyamakala smith and spirit-metal shaper"
+   ],
+   [
+    "Djeli / Laxaranto",
+    "griot and genealogical custodian"
+   ],
+   [
+    "Donzokuntigi",
+    "master hunter-guild oath-keeper"
+   ],
+   [
+    "Anfara-Kuma",
+    "hereditary pre-Islamic customary judge"
+   ],
+   [
+    "Wanado",
+    "soft-voiced sovereign's audible court herald"
+   ],
+   [
+    "Hi-Koï",
+    "river-fleet commander"
+   ],
+   [
+    "Yobu-Koï",
+    "market supervisor"
+   ],
+   [
+    "Assara-Mundio",
+    "urban magistrate/constable"
+   ]
+  ],
+  "greet": [
+   [
+    "Honour",
+    "I greet your nyama; let no cold silence quench your forge today. Remember the Charter: vanity is weakness, humility is greatness."
+   ],
+   [
+    "Kin",
+    "Bolokanin den kelen te bele ta—one finger cannot lift a stone. Walk with your jamu behind you."
+   ],
+   [
+    "Trade",
+    "Doni doni kononi b'a nyaga da—little by little the bird builds its nest. May your caravan weigh heavy and your tolls stay fair."
+   ],
+   [
+    "Freedom",
+    "Walk under the Hunters' Oath; a master may own labor, never the bag a person carries."
+   ]
+  ],
+  "gossip": [
+   "The Askia's meritocratic faris refuse to bow to the old matrilineal charter. They say war needs commanders, not uncle-lineage boys.",
+   "The nyamakala smiths locked their bellows last night. Regent Soumba Kanté demanded fifty iron spears, and they sent him cold slag instead.",
+   "They whisper the Collaborator magistrate forgot Article 25—an ambassador risks nothing in Manden, yet his spies stalk every djeli at dusk.",
+   "A log can sit in the river for years, yet it never becomes a crocodile—Soumba's iron-collar clerks wear our robes, but they answer to outsiders.",
+   "The hunters invoke the Mandé Kalikan to free debt-bound farmhands, while the tunkanlenmo nobles clutch their domestic deeds."
+  ],
+  "rumours": [
+   "A griot from Koumbi Saleh buried a bronze balafon key inside a banco granary tower before the dampening squad reached the river.",
+   "Follow the bògòlanfini mudcloth markings on the red cliff wall—the goat-hoof pattern leads straight to the sealed Koumbi vault.",
+   "Ask the assara-mundio why the morning court drum (deba) is hidden beneath the old Sankoré courtyard well; its hollow rim holds a brass seal."
+  ]
+ },
+ "freemans-coast": {
+  "male": [
+   "Cudjoe",
+   "Cuffee",
+   "Quashe",
+   "Abraham",
+   "Nimley",
+   "Boleo",
+   "Juah",
+   "Dennis",
+   "Elijah",
+   "Holborn",
+   "Didwho",
+   "Zolu",
+   "Tuma",
+   "Kudima"
+  ],
+  "female": [
+   "Quasheba",
+   "Juba",
+   "Abena",
+   "Hagar",
+   "Chloe",
+   "Phoebe",
+   "Temperance",
+   "Catharine",
+   "Vashti",
+   "Matilda",
+   "Mesu",
+   "Kudiya",
+   "Charlotte",
+   "Sarah"
+  ],
+  "unisex": [
+   "Blessing",
+   "Seeking",
+   "Honor",
+   "Tulu",
+   "Pita",
+   "Harmony"
+  ],
+  "family": [
+   "Freeman",
+   "Barclay",
+   "Coleman",
+   "Weah",
+   "Twe",
+   "Jebor",
+   "Koko",
+   "Klao"
+  ],
+  "titles": [
+   "Elder",
+   "Surf-Captain",
+   "Pappy",
+   "Cuz"
+  ],
+  "roles": [
+   [
+    "Praise House Elder",
+    "spiritual judge leading the counterclockwise ring shout"
+   ],
+   [
+    "Kru Surf-Captain",
+    "Klao pilot and stevedore master controlling surf-boats"
+   ],
+   [
+    "Sweetgrass Weaver",
+    "coiled sea-grass and palmetto basketry specialist"
+   ],
+   [
+    "Tabby-Mason",
+    "oyster-shell concrete coastal builder"
+   ],
+   [
+    "Awujoh Steward",
+    "Krio keeper of 3rd-, 7th-, and 40th-day ancestral feasts"
+   ],
+   [
+    "Brass-Master",
+    "second-line funeral and signal-horn leader"
+   ],
+   [
+    "Returned Champion",
+    "amphibious marsh defender"
+   ]
+  ],
+  "greet": [
+   [
+    "Faith",
+    "How da da, cuz? Peace in the Praise House; keep your feet shuffling true in the shout."
+   ],
+   [
+    "Kin",
+    "Fambul tik kin bɛn, bɔt i nɔba brok—the family tree bends, never breaks. Hunnuh mus tek cyare de root fa heal de tree."
+   ],
+   [
+    "Trade",
+    "An go, an kam—hand gives, hand receives. Adu tɛnki nɔ bay plaba, so let's trade clean before dayclean fades."
+   ],
+   [
+    "Freedom",
+    "Watasai ston nɔ fred ren—a waterside stone doesn't fear the rain. Git 'long now, and keep your soul out of the deep marsh."
+   ]
+  ],
+  "gossip": [
+   "The coastal magistrates slapped another head tax on the Kru surf-canoes. The Klao captains swore to burn the customs house like in the old revolt before they pay.",
+   "Praise House elders say the town council deeded our pine-barrens to Collaborator speculators who never felt a slaver's chain.",
+   "Americo-Liberian paper deeds mean nothing to the Grebo and Kru elders down the beach; King Zolu Duma returned their gifts once, and their sons remember.",
+   "The brass band refused to play for the Collaborator mayor's parade—they struck up a slow funeral march for liberty right on the quay.",
+   "Don't trust that sweetmout' broker at the wharf—wata we yu nɔ fred, na de yu go lɛf; the calm water you ignore is where you drown."
+  ],
+  "rumours": [
+   "Look where the haint blue paint peels off the old tabby lighthouse; a Kru surf-captain hid a brass harbor key inside the oyster-shell mortar.",
+   "The Praise House floorboards aren't nailed down in the center—the elders buried an ocean key beneath the ring-shout circle.",
+   "At a forty-day awujoh feast down the marsh road, an old Krio matriarch dropped a silver key into the ancestor pit to hide it from Profiteers."
+  ]
+ },
+ "ayiti-kromanti": {
+  "male": [
+   "Kojo",
+   "Quao",
+   "Johnny",
+   "Henri",
+   "Moïse",
+   "Ti-Noël",
+   "Placide",
+   "Adou",
+   "Kwashkwaku"
+  ],
+  "female": [
+   "Sekesu",
+   "Cécile",
+   "Suzanne",
+   "Solitude",
+   "Marie-Jeanne",
+   "Yaa",
+   "Belinda",
+   "Antwiwaa",
+   "Sarah",
+   "Matilda"
+  ],
+  "unisex": [
+   "Kibo",
+   "Zazi",
+   "Ti-Kongo",
+   "Soleil",
+   "Gràs",
+   "Lakay"
+  ],
+  "family": [
+   "Belair",
+   "Rowe",
+   "Ampong",
+   "Desir",
+   "Celestin",
+   "Lafortune",
+   "Bellegarde",
+   "Jean-Louis",
+   "Pierre"
+  ],
+  "titles": [
+   "Colonel",
+   "Granny",
+   "Houngan",
+   "Mambo"
+  ],
+  "roles": [
+   [
+    "Abeng-Blower",
+    "ridge sentinel relaying tactical alerts via side-blown cow horn"
+   ],
+   [
+    "Houngan / Mambo",
+    "Vodou ceremonial lead interpreting Lwa decrees"
+   ],
+   [
+    "Poto Mitan Keeper",
+    "custodian of the sacred temple center-post"
+   ],
+   [
+    "Lakou Chief",
+    "elder coordinating communal hillside land and konbit work-parties"
+   ],
+   [
+    "Kromanti Maroon Colonel",
+    "guerrilla stockade strategist"
+   ],
+   [
+    "Obeah Herbalist",
+    "rainforest medicinal and tactical specialist"
+   ],
+   [
+    "Gingerbread Joiner",
+    "ventilated fretwork and roof carpenter"
+   ]
+  ],
+  "greet": [
+   [
+    "Honour",
+    "Wi pa monte mòn—'Yes' doesn't climb the mountain; show me your deeds, not your teeth."
+   ],
+   [
+    "Kin",
+    "Men anpil, chay pa lou—many hands make the load light. Step into the lakou and share the pot."
+   ],
+   [
+    "Freedom",
+    "Konstitisyon se papye, bayonèt se fè—parchment burns, iron endures. Keep your powder dry on the ridge."
+   ],
+   [
+    "Faith",
+    "By Legba's crossroads and Ogou's iron, depi tèt pa koupe, li espere mete chapo—so long as our heads stand, we wear our own crown."
+   ]
+  ],
+  "gossip": [
+   "The bay-town state-builders want to tax our hillside provision grounds to pave their Collaborator promenades.",
+   "A treaty colonel from the lower parish handed three escaped laborers back to the Silence. The Windward Maroon council has marked his name.",
+   "Se rat kay k ap manje kay—the house rat is eating the house. Someone on the ridge sold our ambush-trail bearings to Soumba Kanté.",
+   "Bay kou bliye, pote mak sonje—the striker forgets, the scar-bearer remembers. Let the bay elites sign peace; the hills remember the old treaty.",
+   "The mambo says Ogou refuses to mount the poto mitan until the grey dampening pylon on the peak is smashed to dust."
+  ],
+  "rumours": [
+   "Blow the abeng cow-horn at the volcanic saddle where wild ginger blooms; the third echo points to Queen Nanny's hidden powder cache.",
+   "Sweep the cornmeal vèvè at the foot of the ruined poto mitan—the flagstones lift into a dry tunnel filled with mountain relics.",
+   "Follow the unmarked limestone sinkholes above Nanny Town; an old Kromanti captain sealed a brass key inside a hollow mapou root."
+  ]
+ },
+ "angola-janga": {
+  "male": [
+   "Amaro",
+   "Sucupira",
+   "Osenga",
+   "Sabino",
+   "Francisco",
+   "Damião",
+   "Cosme",
+   "Mateus",
+   "Bento",
+   "Elesbão"
+  ],
+  "female": [
+   "Luzia",
+   "Maria",
+   "Francisca",
+   "Ceucy",
+   "Benedita",
+   "Rita",
+   "Sabina"
+  ],
+  "unisex": [
+   "Malungo",
+   "Camará",
+   "Jingan",
+   "Ginga",
+   "Libolo",
+   "Nagô1"
+  ],
+  "family": [
+   "Mocambo",
+   "Macaco",
+   "Tabocas",
+   "Quariterê",
+   "Benguela",
+   "Luanda"
+  ],
+  "titles": [
+   "Mestre",
+   "Nganga",
+   "Alufá"
+  ],
+  "roles": [
+   [
+    "Mestre de Capoeira",
+    "martial master disguising combat drills inside the roda"
+   ],
+   [
+    "Cerca Commander",
+    "log-palisade fortification engineer"
+   ],
+   [
+    "Mandingueiro",
+    "leather amulet and combat-charm maker"
+   ],
+   [
+    "Berimbau Maker",
+    "gourd-and-wire musical bow artisan"
+   ],
+   [
+    "Mocambo Steward",
+    "communal cassava and palm-oil distributor"
+   ],
+   [
+    "Spike-Trap Setter",
+    "perimeter ambush defense specialist"
+   ],
+   [
+    "Junta de Alforria Treasurer",
+    "manager of collective manumission savings funds"
+   ],
+   [
+    "Alufá Scribe",
+    "literate Malê Arabic teacher and courier"
+   ]
+  ],
+  "greet": [
+   [
+    "Freedom",
+    "Hail, malungo! No master inside these palisades—walk free or don't walk through the gate."
+   ],
+   [
+    "Honour",
+    "Keep your eyes on the high canopy, camará; the ginga saves the fighter who never stands still."
+   ],
+   [
+    "Kin",
+    "What belongs to Macaco belongs to the mocambo; share your cassava and guard your brother's back."
+   ],
+   [
+    "Faith",
+    "May the berimbau ring clear and the mandinga leather turn every occupier bullet aside."
+   ]
+  ],
+  "gossip": [
+   "Ganga Zumba's elders want a non-aggression truce with the Collaborator governor to spare our children, but Zumbi's captains swear it's a noose dipped in honey.",
+   "The mocambo of Macaco withheld palm oil from the river fair; they're sharpening perimeter spikes for a forty-two-day siege.",
+   "Word reached us from the port that the Malê tobacco-rollers had their Arabic prayers betrayed before dawn—we must rescue their imprisoned alufá before deportation.",
+   "Tereza de Benguela's messengers from the western hills brought Indigenous bowmen into our roda; half the elders welcome them, half fear spies.",
+   "A Collaborator deserter reached the log cerca at dusk. The malungos claim him as kin, but the scouts want his boots off the ridge."
+  ],
+  "rumours": [
+   "Deep in the canopy where two royal palms cross, a hidden watchtower guards a bronze key wrapped in mandinga leather.",
+   "Step only on the double-notched roots beside the spike-pit perimeter; they spell the safe path to Zumbi's buried armory.",
+   "Behind the tailor's cellar in the occupied port, a hidden junta de alforria strongbox holds Arabic dispatches and a harbor gate key."
+  ]
+ },
+ "bioho-choco": {
+  "male": [
+   "Domingo",
+   "Evaristo",
+   "Antonio",
+   "Basilio",
+   "Senén",
+   "Manuel",
+   "Nuno",
+   "Francisco",
+   "Guillermo",
+   "Petronio",
+   "Raúl"
+  ],
+  "female": [
+   "Catalina",
+   "Lorenza",
+   "Petrona",
+   "Graciela",
+   "Dolores",
+   "Isabel",
+   "Marcelina",
+   "Inés",
+   "Totó",
+   "Maía",
+   "María"
+  ],
+  "unisex": [
+   "Kuagro",
+   "Luango",
+   "Matuna",
+   "Riíto",
+   "Moná",
+   "Bembele"
+  ],
+  "family": [
+   "Cáceres",
+   "Batata",
+   "Cassiani",
+   "Salgado",
+   "Tejedor",
+   "Hernández",
+   "Padilla",
+   "Mina",
+   "Cervantes",
+   "Gambote",
+   "Arcabuco"
+  ],
+  "titles": [
+   "Rey",
+   "Cantaora",
+   "Mayor"
+  ],
+  "roles": [
+   [
+    "Palenquera",
+    "fruit-and-sweets vendor doubling as an urban intelligence courier"
+   ],
+   [
+    "Ma-Kuagro Captain",
+    "lifelong age-set solidarity leader and mutual-defense coordinator"
+   ],
+   [
+    "Pechiche Drummer",
+    "performer of nine-night Lumbalú mortuary rites"
+   ],
+   [
+    "Marimbero",
+    "craftsman of the chontaduro-palm marimba de chonta"
+   ],
+   [
+    "Cantaora",
+    "lead female vocalist of currulao, arrullo, chigualo, and alabao chants"
+   ],
+   [
+    "Hair-Braider Mapmaker",
+    "artisan braiding escape trails and crop seeds into cornrows"
+   ],
+   [
+    "Estuarine Stilt-Builder",
+    "mangrove lacustrine house and dugout carpenter"
+   ]
+  ],
+  "greet": [
+   [
+    "Kin",
+    "Kumo bo tá, brother? One kuagro, one life—what touches posá suto touches every blade in town."
+   ],
+   [
+    "Freedom",
+    "May King Benkos Biohó's ghost walk beside you past the checkpoints. Kuiráo on the dark bends."
+   ],
+   [
+    "Trade",
+    "Smooth waters bring full dugouts; arió, traveler, and carry no Collaborator coin back to our creek."
+   ],
+   [
+    "Faith",
+    "Let the marimba de chonta and the alabao guard your spirit until the mangrove roots shelter you home."
+   ]
+  ],
+  "gossip": [
+   "The isolationist ma-kuagro elders felled ceiba trunks across the creek; they forbid palenquera vendors from carrying fruit or secrets to Collaborator ports.",
+   "Remember the betrayal of Benkos! The occupiers signed a peace pact and hanged him anyway. Trust no Collaborator ink!",
+   "Sea People harpooners raided our lower stilt granaries at high tide, but the kuagro youth drove them back into the channel.",
+   "The pechiche drum has beaten for nine nights of Lumbalú—our elder passed, and the cantaoras refuse to seal the grave until the river pylon falls.",
+   "The Collaborators offered autonomous township papers if we stop sheltering fugitives—the same poisoned offer the old empire made our grandparents."
+  ],
+  "rumours": [
+   "Study the cornrow braids of the eldest palenquera in the square; her diagonal plait traces the secret mangrove channel to the estuarine key.",
+   "Beneath the floating marimba platform at the stilt village rests an iron-bound chest sunk by Benkos's original canoe guard.",
+   "Climb the three old lookout hills—Sincerín, Mahates, and Gambote; a stone cairn marks a stash of heirloom seeds and a brass cipher-key."
+  ]
+ },
+ "ife-edo": {
+  "male": [
+   "Abiodun",
+   "Adedoyin",
+   "Olusola",
+   "Babatunde",
+   "Adewale",
+   "Boyega",
+   "Dagogo",
+   "Kalasuo"
+  ],
+  "female": [
+   "Adesuwa",
+   "Yewande",
+   "Omotola",
+   "Funmilayo",
+   "Ronke",
+   "Wura",
+   "Bunmi",
+   "Bisi",
+   "Ekinadoese",
+   "Owamekaso",
+   "Zibara"
+  ],
+  "unisex": [
+   "Ayodele",
+   "Abimbola",
+   "Temitope",
+   "Taiwo",
+   "Kehinde",
+   "Ehiosu"
+  ],
+  "family": [
+   "Adebayo",
+   "Ogunleye",
+   "Osemwegie",
+   "Aigbe",
+   "Oyelaran",
+   "Iyamu",
+   "Akinola",
+   "Obasogie"
+  ],
+  "titles": [
+   "Alabo",
+   "Pere",
+   "Iya"
+  ],
+  "roles": [
+   [
+    "Igun Brass Caster",
+    "hereditary lost-wax guildsman forging commemorative ámà plaques"
+   ],
+   [
+    "Babalawo",
+    "Ifá divination priest"
+   ],
+   [
+    "Iya Rampart Digger",
+    "monumental earthwork and moat engineer"
+   ],
+   [
+    "Iy'Oba Regiment Captain",
+    "Queen Mother's martial guard officer"
+   ],
+   [
+    "Iweguae",
+    "palace attendant and sovereign intelligence officer"
+   ],
+   [
+    "Alabo Canoe-House Broker",
+    "head of an Ijaw wari trading and war-canoe house"
+   ],
+   [
+    "Bari-Owei",
+    "Ijaw water priest mediating Owu river-spirit covenants"
+   ],
+   [
+    "Ekpe Masquerader",
+    "Cross River leopard-society Nsibidi legal enforcer"
+   ]
+  ],
+  "greet": [
+   [
+    "Honour",
+    "May Omoluabi anchor your character; amoran mo owe, i ladza oran—only the wise who know proverbs untangle hard quarrels."
+   ],
+   [
+    "Kin",
+    "Ilé la ń wò, ká tó sọmọ lórúkọ—we look at the house before naming the child. Honor your hearth and your Alabo."
+   ],
+   [
+    "Faith",
+    "Brass never rusts, and Egbesu shields only the hand unstained by innocent blood. Walk clean."
+   ],
+   [
+    "Trade",
+    "Gbogbo alangba lo d'anu dele, a ko mo eyi t'inu nrun—every lizard lies flat on its belly; weigh every Collaborator promise twice."
+   ]
+  ],
+  "gossip": [
+   "The Oyo Mesi deadlocked against the palace again. The Bashorun threatens to deliver the calabash of parrot's eggs before the Orun festival if the ruler yields to Soumba Kanté's levies.",
+   "Igun Street brass casters banked their furnaces at dawn; they swear Collaborator agents want to melt ancestral ámà plaques into grey coin.",
+   "The Ogboni elders called an Orò curfew last night—not a single man walked the mud-red lanes while they debated protection money.",
+   "Down in the creeks, an Alabo war-canoe chief refused to send tribute to the inland palace while Iron Silence gunboats choke the bar.",
+   "The bari-owei warns that occupier barges have angered the Owu water spirits; fish nets came up empty for seven tides."
+  ],
+  "rumours": [
+   "Trace the fluted clay grooves on the third impluvium pillar; a cast-brass python points straight down to an Ifá key cache.",
+   "Where the monumental Iya earthwork moat drops twenty meters into the bush, a bricked chamber seals an ancient bronze hip-mask and key.",
+   "Look for the Nsibidi twisted-line glyph chalked on the river-shrine boulder—it marks an Ekpe council vault hidden behind the waterfall."
+  ]
+ },
+ "asanteman-adinkra": {
+  "male": [
+   "Kwasi",
+   "Kwadwo",
+   "Kwabena",
+   "Kwaku",
+   "Yaw",
+   "Kofi",
+   "Kwame",
+   "Osei",
+   "Opoku",
+   "Mensah",
+   "Antwi",
+   "Tekyi",
+   "Agyeman"
+  ],
+  "female": [
+   "Akosua",
+   "Adwoa",
+   "Abena",
+   "Akua",
+   "Yaa",
+   "Afua",
+   "Ama",
+   "Pomaa",
+   "Badu",
+   "Antwiwaa"
+  ],
+  "unisex": [
+   "Ohene",
+   "Fawohodie",
+   "Adinkra",
+   "Sika",
+   "Nyame",
+   "Nana"
+  ],
+  "family": [
+   "Oyoko",
+   "Bretuo",
+   "Asenee",
+   "Agona",
+   "Aduana",
+   "Ekuona",
+   "Asona",
+   "Asakyiri",
+   "Bonwire"
+  ],
+  "titles": [
+   "Nana",
+   "Okyeame"
+  ],
+  "roles": [
+   [
+    "Okyeame",
+    "royal linguist and proverbial diplomat"
+   ],
+   [
+    "Okomfo",
+    "deity-possessed shrine priest or priestess"
+   ],
+   [
+    "Osofo",
+    "official interpreter of possessed shrine utterances"
+   ],
+   [
+    "Bonwire Kente Weaver",
+    "silk-warp weaver coding proverbs into cloth"
+   ],
+   [
+    "Abrammuo Goldsmith",
+    "caster of brass gold-dust weights"
+   ],
+   [
+    "Akwansrafo",
+    "forest hunter-scout and treetop marksman"
+   ],
+   [
+    "Blackened Stool Custodian",
+    "guardian of the ancestral sunsum relic"
+   ],
+   [
+    "Asafo Captain",
+    "civic military company commander"
+   ]
+  ],
+  "greet": [
+   [
+    "Honour",
+    "Ti koro nko agyina—one head does not hold council. Animguase mfata Okanni ba—may disgrace never touch your Abusua."
+   ],
+   [
+    "Kin",
+    "Abusua ye dom—the extended family is an army. Praye, se woyi baako a na ebu—stay bound like the broomsticks."
+   ],
+   [
+    "Trade",
+    "Woforo dua pa a na yepia wo—when you climb a good tree, we push you. Bring clean gold-dust to our scales."
+   ],
+   [
+    "Freedom",
+    "The porcupine fights from every quilled side; asɛm yɛ den sɛ dɛn ara a yɛnfa sekan ntwa, yet we draw steel if the Stool is touched."
+   ]
+  ],
+  "gossip": [
+   "The Asantehene's war levy is exhausting the forest villages; two Amanhene chiefs threatened to pull their Adonten regiments off the border.",
+   "Collaborators offered coastal trade exemptions to Fante brokers if they bypass Kumasi roads altogether.",
+   "An Iron Silence officer demanded to inspect the Golden Stool! The Queen Mother told the council that the women would take up guns before his boots touched the shrine.",
+   "Bonwire weavers hung red Kobene war-cloth from the eaves today—'our eyes are red,' the okyeame whispered.",
+   "The Funtumfunafu crocodiles share one belly yet fight over food—that is our council while Soumba Kanté's collectors empty our granaries."
+  ],
+  "rumours": [
+   "Press the central Adinkrahene concentric relief inside the abandoned Fihankra courtyard wall—it releases a hidden stone key chamber.",
+   "A brass box of abrammuo goldweights buried under the silk-cotton tree outside Bonwire hides a Spire key disguised as a proverb weight.",
+   "The okomfo dreamed of a drowned shrine path behind the red clay pit; follow the Sankofa stone markers backward to reach it."
+  ]
+ },
+ "uswahilini-kaskazi": {
+  "male": [
+   "Sharif",
+   "Said",
+   "Katama",
+   "Alhassan",
+   "Fuad",
+   "Suheil",
+   "Nassor",
+   "Hamisi",
+   "Zahid",
+   "Jumaane",
+   "Zuberi",
+   "Sefu",
+   "Selemani"
+  ],
+  "female": [
+   "Amina",
+   "Zuhura",
+   "Rehema",
+   "Asha",
+   "Fatuma",
+   "Mariamu",
+   "Saida",
+   "Najma",
+   "Chausiku",
+   "Subira",
+   "Zawadi",
+   "Marjani",
+   "Mwanajuma"
+  ],
+  "unisex": [
+   "Kaskazi",
+   "Kusi",
+   "Bahari",
+   "Baraka",
+   "Hekima",
+   "Tumaini"
+  ],
+  "family": [
+   "Al-Kilwi",
+   "Mkomani",
+   "Langoni",
+   "Mazrui",
+   "El-Busaidi",
+   "Nabhani",
+   "Shirazi",
+   "Famau",
+   "Mngumi",
+   "Shela"
+  ],
+  "titles": [
+   "Mwinyi",
+   "Bwana",
+   "Bibi",
+   "Liwali"
+  ],
+  "roles": [
+   [
+    "Mlango Door Master",
+    "carver of teak and jackfruit relief lintels encoding household lineage"
+   ],
+   [
+    "Coral-Rag Mason",
+    "builder of limewashed misaan galleries and baraza porches"
+   ],
+   [
+    "Mtepe Shipwright",
+    "builder of sewn-plank dhows"
+   ],
+   [
+    "Baraza Broker",
+    "stone-bench diplomat and trade arbitrator"
+   ],
+   [
+    "Mbiu Horn-Blower",
+    "civic decree announcer"
+   ],
+   [
+    "Kaya Forest Guardian",
+    "hinterland sacred-grove botanical elder"
+   ],
+   [
+    "Mkunga",
+    "hereditary coastal midwife and lineage witness"
+   ],
+   [
+    "Dhow Nahodha",
+    "monsoon navigator"
+   ]
+  ],
+  "greet": [
+   [
+    "Trade",
+    "Mgeni njoo, mwenyeji apone—welcome, visitor, that the host may prosper. Sit on our baraza and drink spiced coffee."
+   ],
+   [
+    "Honour",
+    "Mungwana ni kitendo—nobility is judged by deeds, not lineage. Akili ni mali; let wisdom guide your voyage."
+   ],
+   [
+    "Kin",
+    "Mtu ni watu—a person is people. May the Kaskazi trade wind carry your mtepe safely past every reef."
+   ],
+   [
+    "Freedom",
+    "Kimya kingi kina mshindo mkuu—a long silence brings a mighty roar. Remember that when the grey pylons hum."
+   ]
+  ],
+  "gossip": [
+   "The stone-house patricians of Mkomani barred Langoni thatch-ward elders from the harbor baraza again; they claim newcomers have no voice in monsoon charters.",
+   "Several dhow nahodhas are slipping protection silver to Iron Silence blockade cutters to keep ivory lanes open through the dead-wind season.",
+   "Kikulacho ki nguoni mwako—what eats you lives inside your own robe. The Collaborator port warden is someone's cousin from the old mosque quarter.",
+   "Inland caravaners still remember coastal brokers who lured their ancestors into porterage traps; earning their trust takes more than sweet coffee.",
+   "The Kaya forest elders warned that cutting more mangrove poles for Collaborator jetties will drive the coastal rains away."
+  ],
+  "rumours": [
+   "Read the Kiswahili verse carved into the teak mlango lintel at the ruined customs house—kila mlango na ufunguwo wake, and the third couplet names the sea-cave key.",
+   "At spring low tide beyond the whitewashed pillar tomb of Mwana Hadie, a submerged coral stair descends into a sealed dhow-relic vault.",
+   "Search the narrow misaan ceiling beams of the abandoned Mkomani merchant house; a brass astrolabe key sits inside a carved plaster niche."
+  ]
+ },
+ "aksum-lalibela": {
+  "male": [
+   "Yared",
+   "Gebre",
+   "Tekle",
+   "Amde",
+   "Abebe",
+   "Kidus",
+   "Makonnen",
+   "Haile"
+  ],
+  "female": [
+   "Axumawit",
+   "Roman",
+   "Nigist",
+   "Frehiwot",
+   "Meskerem",
+   "Mulu",
+   "Selamawit",
+   "Mekdes",
+   "Almaz"
+  ],
+  "unisex": [
+   "Tsehay",
+   "Berhan",
+   "Wolde",
+   "Kassai"
+  ],
+  "family": [
+   "Woldemariam",
+   "Selassie",
+   "Mengesha"
+  ],
+  "titles": [
+   "Ras",
+   "Dejazmach",
+   "Fitawrari",
+   "Grazmach",
+   "Balambaras",
+   "Lij",
+   "Ato",
+   "Wäyzero"
+  ],
+  "roles": [
+   [
+    "Monolithic Rock-Chiseler",
+    "living-stone sanctuary sculptor"
+   ],
+   [
+    "Qene Poet",
+    "master of liturgical sem ena worq \"wax and gold\" double-meaning verse"
+   ],
+   [
+    "Tabot Guardian",
+    "sanctuary priest protecting sacred altar tablets"
+   ],
+   [
+    "Shimagile",
+    "respected elder arbitrating shimglina rural land-dispute mediations"
+   ],
+   [
+    "Shotel Fighter",
+    "curved sickle-blade mountain duelist"
+   ],
+   [
+    "Shamma Weaver",
+    "loom artisan weaving tibeb-bordered cotton"
+   ],
+   [
+    "Betä Ǝsraʾel Smith",
+    "highland ironworker in the Semien crags"
+   ],
+   [
+    "Gult Arbitrator",
+    "imperial tribute officer contested by rist farmers"
+   ]
+  ],
+  "greet": [
+   [
+    "Faith",
+    "Glory to the High Sovereign; may Saint Yared's chant guard your ears from the dampening Silence, and may your foot hold firm on the amba."
+   ],
+   [
+    "Kin",
+    "Dir biyabir anbesa yasir—when spider webs unite, they tie up a lion. Keep your rist hearth warm."
+   ],
+   [
+    "Honour",
+    "Ke'af yeweta af yatefal—what leaves the mouth can destroy the mouth. Speak with gold beneath your wax."
+   ],
+   [
+    "Trade",
+    "Kes bekes inkulal begiru yihedal—slowly, an egg walks on its legs. Do not rush a mountain bargain."
+   ]
+  ],
+  "gossip": [
+   "Collaborating gult lords are seizing ancestral rist strips and turning free farmers into zéga serf-laborers to feed Iron Silence garrisons; the peasants are whetting their shotels.",
+   "A qene poet praised our Collaborator governor at the feast—'may you never lack aytu at your mesob'—and half the hall choked laughing at the hidden word for 'that rat'.",
+   "The Betä Ǝsraʾel smiths in the Semien crags refused to hammer iron plate for the occupiers and withdrew to their high ledges.",
+   "Rival royal claimants are fortifying the eastern amba mesa; if the shimagile elders don't broker a pact, highland blood will flow.",
+   "An Iron Silence officer tramped into the rock-hewn courtyard with his boots on—the priests drove him down the ravine with prayer staffs."
+  ],
+  "rumours": [
+   "Follow the projecting wooden 'monkey-head' beams up the cliff monastery wall; a carved cross relief conceals a tabot sanctuary key.",
+   "Deep in the drainage trench of the monolithic cross-church lies a sealed crawlspace housing a Ge'ez parchment scroll and an iron key.",
+   "Ask the qene master about 'the ferenj barrel versus our own enesera clay pot'—his riddle points straight to a cache buried beneath the salt-bar (amole) storehouse."
+  ]
+ },
+ "kush-dzimbabwe": {
+  "male": [
+   "Dombo",
+   "Mutota",
+   "Charumbira",
+   "Nemanwa",
+   "Silamba",
+   "Kasamu",
+   "Arqamani"
+  ],
+  "female": [
+   "Nahirqo",
+   "Nawidemak",
+   "Ruvimbo",
+   "Nyasha",
+   "Chenai",
+   "Shuvai",
+   "Bartare",
+   "Amanipilade",
+   "Mediken"
+  ],
+  "unisex": [
+   "Dzimbabwe",
+   "Hunhu",
+   "Meroe"
+  ],
+  "family": [
+   "Moyo-Chirandu",
+   "Shava-Museyemwa",
+   "Soko-Vhudzijena",
+   "Shumba-Murambwi",
+   "Nzou-Samanyanga",
+   "Dziva-Muyambo",
+   "Gumbo-Madyirapazhe",
+   "Tembo-Dhuve"
+  ],
+  "titles": [
+   "Qore",
+   "Kandake",
+   "Svikiro"
+  ],
+  "roles": [
+   [
+    "Dry-Stone Mason",
+    "mortarless exfoliated-granite course builder"
+   ],
+   [
+    "Svikiro",
+    "territorial spirit medium speaking for mhondoro royal ancestors and Mwari"
+   ],
+   [
+    "Sahwira",
+    "hereditary ritual joking-friend and funerary confidant"
+   ],
+   [
+    "Mbira Maker",
+    "forger of 22-key iron mbira dzavadzimu lamellophones"
+   ],
+   [
+    "Meroitic Furnace Smith",
+    "master of high-temperature iron blast furnaces"
+   ],
+   [
+    "Kandake Guard",
+    "armored spear-bearer of the warrior-queens"
+   ],
+   [
+    "Soapstone Carver",
+    "sculptor of Hungwe bateleur-bird pillars"
+   ],
+   [
+    "Detembo Praise Poet",
+    "reciter of nhetembo clan epics"
+   ]
+  ],
+  "greet": [
+   [
+    "Kin",
+    "Kutsva kwendebvu varume vanodzimurana—when beards catch fire, kin douse each other. Walk in hunhu."
+   ],
+   [
+    "Honour",
+    "Natsa kwaunobva, kwaunoenda usiku—leave in peace, for the road ahead is night. The bateleur eagle watches from the wall."
+   ],
+   [
+    "Faith",
+    "May Mwari speak from the cave and the mhondoro steady your spear; chisi hachieri musi wacharimwa, yet justice arrives."
+   ],
+   [
+    "Trade",
+    "Guyu kutsvuka, kutsvuka zvaro asi mukati rizere masvosve—a fig looks sweet outside while teeming with ants. Inspect every Profiteer crate."
+   ]
+  ],
+  "gossip": [
+   "Our secular chief accepted a Collaborator iron chair, so the svikiro of Nehanda entered trance and stripped his stool before every totem clan.",
+   "Collaborator antiquarians tried to pry a soapstone Hungwe bird off the Great Enclosure—Rozvi rearguards cut them down at the chevron gate.",
+   "The ancient blast furnaces of Meroë are glowing red again, and the smiths are pouring iron for the mhondoro mediums, not the Regent.",
+   "Rine manyanga hariputirwi mumushunje—horns cannot be hidden in a bundle of grass. Everyone knows which sub-chief traded cattle to coastal Profiteers.",
+   "Autochthonous shrine elders hold the rain, while newcomer warlords hold the spears; if they split, the plateau falls to the Silence."
+  ],
+  "rumours": [
+   "Count the double-chevron granite courses along the Great Wall; where the herringbone band meets the conical tower, a loose slate hides a key.",
+   "Beneath the threshold steps of the ruined Meroitic temple—right where Kandake Amanirenas buried the bronze head of an imperial enemy—rests a gold-and-iron key.",
+   "Find the ancient earthen dafufa chapel ringed with black stones and white pebbles; a funerary headrest conceals a Meroitic cipher."
+  ]
+ },
+ "kel-tagelmust": {
+  "male": [
+   "Moussa",
+   "Amayas",
+   "Akhamouk",
+   "Iyad",
+   "Bajan",
+   "Intalla",
+   "Rhissa",
+   "Attaher",
+   "Ibrahim",
+   "Mano",
+   "Akli",
+   "Assiou",
+   "Khamid",
+   "El-Mokhtar"
+  ],
+  "female": [
+   "Tahart",
+   "Tiziri",
+   "Tanert",
+   "Takama",
+   "Tadalat",
+   "Tasennat",
+   "Fadimata",
+   "Kelthoum",
+   "Khoumeidou",
+   "Ghalia",
+   "Lalla",
+   "Aichetou"
+  ],
+  "unisex": [
+   "Amanar",
+   "Tifinagh",
+   "Kel",
+   "Azalay",
+   "Imuhar",
+   "Agamor"
+  ],
+  "family": [
+   "Kel Ahaggar",
+   "Kel Adagh",
+   "Kel Ifoghas",
+   "Kel Aïr",
+   "Kel Essuk",
+   "Kel Ewey",
+   "Iwellemmeden",
+   "Kel Tedele"
+  ],
+  "titles": [
+   "Amenokal",
+   "Imajaghen",
+   "Ineslemen",
+   "Inadan"
+  ],
+  "roles": [
+   [
+    "Inadan Smith",
+    "silverwork, takoba sword, and saddle artisan"
+   ],
+   [
+    "Imzad Fiddler",
+    "matriarchal player of the one-string fiddle"
+   ],
+   [
+    "Azalay Guide",
+    "star-navigator steering camel salt trains by Amanar and Shet Ahad"
+   ],
+   [
+    "Tifinagh Scribe",
+    "female custodian of ancient rock-glyph literacy"
+   ],
+   [
+    "Ehel Tent-Picket Carver",
+    "wood-and-leather portable encampment joiner"
+   ],
+   [
+    "Takoba Swordmaster",
+    "cross-hilted duelist"
+   ],
+   [
+    "Ineslemen Cleric",
+    "Saharan Islamic scholar and mediator"
+   ]
+  ],
+  "greet": [
+   [
+    "Freedom",
+    "Madyafou, wanderer. Remember our proverb: houses are the graves of the living—never trade your camel-rein for a stone roof."
+   ],
+   [
+    "Honour",
+    "Maydjan? Alkher. Ta n-ameri salah, ta n-amiksan sadsa—a friend's truth makes you weep, an enemy's flattery makes you laugh."
+   ],
+   [
+    "Trade",
+    "Salt does not boast that it is salty. Bring good millet, take clean desert slabs, and ride straight under Amanar."
+   ],
+   [
+    "Kin",
+    "Tanimert, traveler. Ar Saghat—may you find sweet water (iman) before the sand-wind (adou) rises."
+   ]
+  ],
+  "gossip": [
+   "The harm done by an elephant is like a sandstorm—or a government. Soumba Kanté's tax-posts want to fence our Azalay wells!",
+   "Young Imajaghen riders are abandoning Tifinagh script for Collaborator trade passes; the imzad matriarchs refused to play for them at dusk.",
+   "Kel Ahaggar and Kel Aïr scouts quarreled over the Taoudenni salt cisterns; if the Amenokal doesn't mediate, Profiteers will seize the oasis.",
+   "An Iron Silence patrol tried to confiscate an Inadan smith's silver anvil—they didn't realize no Imuhar warrior tolerates an insult to his artisan."
+  ],
+  "rumours": [
+   "Read the oldest Tifinagh rock-glyphs above the dry targa drainage channel; only a woman scribe can decode the compass bearing to Tin Hinan's buried salt-vault.",
+   "When Shet Ahad (the Pleiades) touches the dune crest, follow the line of blackened ehel tent-pickets to a sunken oasis key.",
+   "An Inadan smith forged a hollow takoba cross-guard holding a brass map-key to the buried Garamante water tunnels."
+  ]
+ }
+}
