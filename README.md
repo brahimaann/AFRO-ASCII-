@@ -151,7 +151,7 @@ The world is no longer a fixed map. Every new game rolls a fresh continent, **Al
 
 ![The griot's song](docs/griot-song.png)
 
-## The eleven peoples
+## The fifteen peoples
 
 Every people of the Confederation now has land on Alkebulan, each with its own biome and its own building grammar (`src/procgen/peoples.ts`, `src/procgen/peoplesGrammar.ts`). The seed lays them out (`src/procgen/continent.ts`):
 
@@ -170,8 +170,12 @@ Every people of the Confederation now has land on Alkebulan, each with its own b
 | Aksum-Lalibela | Flat-topped ambas with sheer escarpments, acacias | Tukuls around either a field of stelae or a cross-shaped rock-hewn church in its trench |
 | Kush-Dzimbabwe | Granite plateau with kopjes | A dry-stone enclosure with a chevron band and a conical tower, daga huts, steep pyramids |
 | Kel Tagelmust | Great dunes and white salt pans | Leather tents around a well |
+| Malambo-Chincha | Coastal desert flats and drifts, green irrigated valleys | A callejón of flat-roofed adobe houses, the cofradía chapel with its bell gable at the head |
+| Yanga-Chica | Sierra foothills, forest | Round redondos with tall thatch cones around the artesa dance-trough, a cabildo council house |
+| The Crossing Guilds | Grassy cliff tops above the sea, live oaks | A terraced brick street with slate roofs and chimneys along the shore, a guild hall and printshop, a pier |
+| Janjira-Habsha | Black basalt headlands, palms | Basalt houses shoulder to shoulder around a domed dargah with a green flag, a sea-fort bastion |
 
-- **Profiles:** each people has its dossier values, motifs and accents, a map glyph, its own place names and person names, and a council seat title (Colonel, Ganga, Kuntigi, Ohene, Ras, Mambo, Amenokal...). All eleven sit on the council.
+- **Profiles:** each people has its dossier values, motifs and accents, a map glyph, its own place names and person names, and a council seat title (Colonel, Ganga, Kuntigi, Ohene, Ras, Mambo, Amenokal...). Malambo-Chincha, Yanga-Chica, the Crossing Guilds and Janjira-Habsha are the bible's four diaspora expansions, with seats for a Mayordomo, a Comisario, a Guild Speaker and a Nawab. All fifteen sit on the council.
 - **Materials:** three new ones: dry-stone, coral-lime and a sparing painted red.
 - **New trees:** palms, rainforest giants, mangroves and umbrella acacias.
 - **Masenqo, the bow stance:** a master in any Aksum-Lalibela village teaches it the first time the wanderer arrives. It goes on key **4**.
@@ -180,7 +184,9 @@ Every people of the Confederation now has land on Alkebulan, each with its own b
   - Its parry window is shorter.
 - **The map (N):** draws each people with its own glyph and colour, and the legend lists the peoples on the chart.
 
-![The eleven peoples, seed 42](docs/peoples.png)
+![The peoples, seed 42](docs/peoples.png)
+
+![The four diaspora peoples' villages](docs/diaspora.png)
 
 ## Honour and the council
 
@@ -198,13 +204,13 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 Every village has people now: four residents, or six in a port, rolled from the settlement's seed. They come from Brahima's *Living World and NPC Narrative Bible*, which is the source for all of this (`src/folk/bible.json`, `src/folk/deeds.ts`).
 
-- **Names** follow each people's own grammar. Examples: a Manden given name and jamu; an Akan day-name "of the Oyoko clan"; an Ethiopian given name with the father's name and Ato or Wäyzero before it; a Kel Tagelmust name with "ag" or "welet" and the confederation. Generated villagers never carry a famous historical full name, and the lines carry no real years.
+- **Names** follow each people's own grammar. Examples: a Manden given name and jamu; an Akan day-name "of the Oyoko clan"; an Ethiopian given name with the father's name and Ato or Wäyzero before it; a Kel Tagelmust name with "ag" or "welet" and the confederation; Afro-Peruvian and Afro-Mexican names with both the father's and the mother's surnames; a Siddi name with the fort or shrine town the family comes from. Generated villagers never carry a famous historical full name, and the lines carry no real years.
 - **Roles** come from the bible's village roles, such as a numu smith, a qene poet, a palenquera or an azalay guide.
 - **Talking.** Walk up to someone and press **E**, or TALK on a phone. You get a greeting chosen to favour the values that people holds most. Then you can ask:
   - **[1] What news of the council?** The answer is either the bible's council gossip or what a real council member did lately.
   - **[2] Have you heard of the Balafon keys?** A rumour from the key's people names a real key you don't yet know, with its distance and direction, and marks it on the chart.
   - **[3] You look troubled.** One resident per village carries a side deed.
-- **Side deeds** are 26 of the bible's 36 dilemmas, at least one for each of the 11 peoples. Each one pits two good values against each other (Honour, Kin, Trade, Faith, Freedom). You choose which comes first, then do the task:
+- **Side deeds** are all 36 of the bible's dilemmas, at least one for each of the 15 peoples. Each one pits two good values against each other (Honour, Kin, Trade, Faith, Freedom). You choose which comes first, then do the task:
   - **escort:** the asker walks with you to another village, marked `!` on the chart;
   - **ransom:** clear a Collaborator camp of three, then go back to the asker;
   - **settle a feud:** it is decided on the spot.
@@ -251,7 +257,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 ## Playtest
 
-`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song, naming the hero), with no console errors. `--only parry,standoff` runs just those.
+`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all fifteen peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song, naming the hero), with no console errors. `--only parry,standoff` runs just those.
 
 `npm run test:touch` plays the same build on an emulated Pixel 7 held sideways, driving it only with touch. It checks:
 - touch mode switches on,

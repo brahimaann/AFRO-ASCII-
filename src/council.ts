@@ -81,7 +81,7 @@ export interface Marshal {
 }
 
 /** Hudas is a man: the Marshal's name is drawn from these given names. */
-const MEN = new Set('Fakoli Mamadi Siriman Nare Balla Tiramakan Moussa Ezekiel Solomon Isaiah Augustus Moses Lucius Wilfrid Josue Kwaku Quamina Jean-Baptiste Sabino Domingos Ambrosio Benedito Wilson Aurelio Faustino Adeyemi Osagie Babatunde Omoregie Ekundayo Osaro Kwame Kofi Yaw Kwabena Bakari Hamisi Juma Omari Shabani Abebe Dawit Yonas Haile Berhanu Tendai Farai Natakamani Ghali Akli Amastan Intalla'.split(' '));
+const MEN = new Set('Fakoli Mamadi Siriman Nare Balla Tiramakan Moussa Ezekiel Solomon Isaiah Augustus Moses Lucius Wilfrid Josue Kwaku Quamina Jean-Baptiste Sabino Domingos Ambrosio Benedito Wilson Aurelio Faustino Adeyemi Osagie Babatunde Omoregie Ekundayo Osaro Kwame Kofi Yaw Kwabena Bakari Hamisi Juma Omari Shabani Abebe Dawit Yonas Haile Berhanu Tendai Farai Natakamani Ghali Akli Amastan Intalla Amador Teodoro Porfirio Ceferino Abelardo Baltazar Gaspar Isidro Melquiades Efrain Josiah Cato Bartholomew Scipio Siddi Bilal Kasim Jamal Rahim'.split(' '));
 
 const MARSHAL_DEEDS = [
   'led the host against an Iron Silence hold',

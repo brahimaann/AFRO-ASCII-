@@ -17,6 +17,10 @@ import { frame, registerCoastParts, type Built } from './coastGrammar';
  *   Aksum-Lalibela     -> Tukul, Stela, RockChurch
  *   Kush-Dzimbabwe     -> Enclosure + ConicalTower, Pyramid, Daga hut
  *   Kel Tagelmust      -> Tent, Well
+ *   Malambo-Chincha    -> AdobeRow (callejon house), CofradiaChapel (bell gable)
+ *   Yanga-Chica        -> Redondo, Cabildo, Artesa (dance trough)
+ *   Crossing Guilds    -> TerraceHouse (brick, slate, chimneys), GuildHall
+ *   Janjira-Habsha     -> BasaltHouse, Dargah (dome and green flag), Bastion
  *
  * All of them instance through the shared PartSink, like the banco and coast
  * grammars.
@@ -85,6 +89,14 @@ export function registerPeoplesParts() {
   registerPart('pp_lean', leanTo, straw);
   registerPart('pp_cloth', box, () => glyphMaterial(MAT.cloth));
   registerPart('pp_tent', gable, () => glyphMaterial(MAT.rags));
+  registerPart('pp_slate', gable, stone);
+  registerPart('pp_brick', box, () => glyphMaterial(MAT.banco, { detail: true }));
+  registerPart('pp_flag', box, () => glyphMaterial(MAT.leaves, { sway: 1 }));
+  registerPart(
+    'pp_dome',
+    () => new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+    () => glyphMaterial(MAT.coral),
+  );
 }
 
 type Put = ReturnType<typeof frame>['put'];
@@ -458,3 +470,149 @@ export function well(sink: PartSink, at: THREE.Vector3): Built {
 
 /** Wagadu-Manden's compound, re-exported so every grammar is reachable from here. */
 export { buildCompound };
+
+// ------------------------------------------------------------- Malambo-Chincha
+
+/** A callejon house: flat-roofed adobe, a cane-and-mud upper room, a painted door frame. */
+export function adobeRow(sink: PartSink, at: THREE.Vector3, rot: number, seed: number): Built {
+  const rand = rng(seed);
+  const { put, world } = frame(sink, at, rot);
+  const w = 4.6 + rand() * 1.2;
+  const d = 5.5 + rand() * 1.5;
+  const h = 3 + rand() * 0.5;
+  put('pp_banco', 0, h / 2, 0, w, h, d);
+  put('fc_slab', 0, h + 0.1, 0, w + 0.3, 0.2, d + 0.3);
+  if (rand() < 0.5) put('fc_clap', -w * 0.15, h + 1.1, -d * 0.15, w * 0.55, 1.9, d * 0.5);
+  put('fc_door', 0, 1.0, d / 2 + 0.03, 1.0, 2.0, 0.1);
+  put('pp_paint', 0, 2.15, d / 2 + 0.05, 1.4, 0.18, 0.08);
+  for (const sx of [-1, 1]) put('fc_door', sx * w * 0.3, 1.7, d / 2 + 0.03, 0.7, 0.8, 0.08);
+  return { boxes: [boxOf(world(0, 0, 0), w / 2 + 0.2, d / 2 + 0.2, rot)], circles: [], lamps: [lamp(world(0, 2.4, d / 2 + 0.4))] };
+}
+
+/** The brotherhood chapel: a whitewashed nave and a bell gable over the door. */
+export function cofradiaChapel(sink: PartSink, at: THREE.Vector3, rot: number): Built {
+  const { put, world } = frame(sink, at, rot);
+  const w = 6;
+  const d = 11;
+  const h = 5;
+  put('pp_coral', 0, h / 2, 0, w, h, d);
+  put('fc_roof', 0, h, 0, w + 0.6, 2.2, d + 0.4);
+  // The bell gable (espadana): a wall standing above the facade with two arches.
+  put('pp_coral', 0, h + 1.6, d / 2, w * 0.7, 3.2, 0.5);
+  for (const sx of [-1, 1]) put('fc_door', sx * 0.8, h + 2, d / 2 + 0.05, 0.7, 1.1, 0.1);
+  put('fc_door', 0, 1.4, d / 2 + 0.03, 1.6, 2.8, 0.1);
+  put('pp_paint', 0, 3.1, d / 2 + 0.05, 2.2, 0.25, 0.08);
+  return { boxes: [boxOf(world(0, 0, 0), w / 2 + 0.3, d / 2 + 0.3, rot)], circles: [], lamps: [lamp(world(0, 3, d / 2 + 1), '#F2C94C', 0.9, 14)] };
+}
+
+// ----------------------------------------------------------------- Yanga-Chica
+
+/** A redondo: a round mud wall and a tall, steep thatch cone that sheds cyclone rain. */
+export function redondo(sink: PartSink, at: THREE.Vector3, rot: number, seed: number): Built {
+  const rand = rng(seed);
+  const { put, world } = frame(sink, at, rot);
+  const r = 2.1 + rand() * 0.6;
+  put('pp_banco_cyl', 0, 0, 0, r * 2, 2.2, r * 2);
+  put('pp_cone', 0, 2.0, 0, r * 2.5, 3.6 + rand() * 0.8, r * 2.5);
+  put('fc_door', 0, 0.9, r - 0.05, 0.9, 1.8, 0.2);
+  return { boxes: [], circles: [{ x: at.x, z: at.z, r: r + 0.2 }], lamps: [lamp(world(0, 1.5, r + 0.6), '#FF9E3D', 0.45, 8)] };
+}
+
+/** The cabildo: the free town's council house, a long hall with a porch on posts. */
+export function cabildo(sink: PartSink, at: THREE.Vector3, rot: number): Built {
+  const { put, world } = frame(sink, at, rot);
+  const w = 9;
+  const d = 5;
+  const h = 3.2;
+  put('pp_banco', 0, h / 2, 0, w, h, d);
+  put('pp_thatch_gable', 0, h, 0, d + 2.6, 2.6, w + 1.2, Math.PI / 2);
+  for (let k = -2; k <= 2; k++) put('fc_post', k * 2.1, h / 2, d / 2 + 1.1, 0.22, h, 0.22);
+  put('fc_door', 0, 1, d / 2 + 0.03, 1.1, 2, 0.1);
+  return { boxes: [boxOf(world(0, 0, 0.5), w / 2 + 0.3, d / 2 + 1.4, rot)], circles: [], lamps: [lamp(world(0, 2.6, d / 2 + 1.2), '#F2C94C', 0.8, 12)] };
+}
+
+/** The artesa: an upturned cedar dance-trough with a carved animal head, on the plaza. */
+export function artesa(sink: PartSink, at: THREE.Vector3, rot: number): Built {
+  const { put, world } = frame(sink, at, rot);
+  put('fc_slab', 0, 0.35, 0, 1.3, 0.7, 3.6);
+  put('fc_slab', 0, 0.75, 1.95, 0.6, 0.6, 0.6);
+  put('fc_slab', 0, 1.15, 2.1, 0.35, 0.35, 0.5);
+  put('pp_paint', 0, 0.72, 0, 1.32, 0.08, 3.4);
+  return { boxes: [boxOf(world(0, 0, 0.2), 0.8, 2.2, rot)], circles: [], lamps: [lamp(world(0, 1.4, 0), '#F2C94C', 0.9, 14)] };
+}
+
+// -------------------------------------------------------------- Crossing Guilds
+
+/** A terrace house: tall and narrow, brick, a slate gable and a chimney stack. */
+export function terraceHouse(sink: PartSink, at: THREE.Vector3, rot: number, seed: number): Built {
+  const rand = rng(seed);
+  const { put, world } = frame(sink, at, rot);
+  const w = 4.2 + rand() * 0.6;
+  const d = 6.5;
+  const h = 6.2 + rand() * 1.6;
+  put('pp_brick', 0, h / 2, 0, w, h, d);
+  put('pp_slate', 0, h, 0, w + 0.3, 2.4, d + 0.3);
+  put('pp_brick', w * 0.3, h + 1.6, -d * 0.25, 0.8, 2.6, 0.8);
+  put('fc_door', -w * 0.22, 1.1, d / 2 + 0.03, 1.0, 2.2, 0.1);
+  put('pp_paint', -w * 0.22, 2.35, d / 2 + 0.05, 1.2, 0.2, 0.08);
+  for (const y of [h * 0.55, h * 0.82]) for (const sx of [-1, 1]) put('fc_haint', sx * w * 0.25, y, d / 2 + 0.03, 0.8, 1.2, 0.06);
+  return { boxes: [boxOf(world(0, 0, 0), w / 2 + 0.1, d / 2 + 0.2, rot)], circles: [], lamps: [lamp(world(-w * 0.22, 2.6, d / 2 + 0.5), '#F2C94C', 0.5, 8)] };
+}
+
+/** The guild hall and printshop: a broad brick front with a painted sign board. */
+export function guildHall(sink: PartSink, at: THREE.Vector3, rot: number): Built {
+  const { put, world } = frame(sink, at, rot);
+  const w = 11;
+  const d = 8;
+  const h = 7;
+  put('pp_brick', 0, h / 2, 0, w, h, d);
+  put('pp_slate', 0, h, 0, w + 0.4, 3, d + 0.4, Math.PI / 2);
+  put('pp_paint', 0, 4.2, d / 2 + 0.06, w * 0.8, 0.9, 0.1);
+  put('fc_door', 0, 1.4, d / 2 + 0.03, 2, 2.8, 0.1);
+  for (let k = -2; k <= 2; k++) if (k) put('fc_haint', k * 2.2, 1.8, d / 2 + 0.03, 1.1, 1.8, 0.06);
+  return { boxes: [boxOf(world(0, 0, 0), w / 2 + 0.2, d / 2 + 0.2, rot)], circles: [], lamps: [lamp(world(0, 3.2, d / 2 + 1), '#F2C94C', 0.9, 14)] };
+}
+
+// --------------------------------------------------------------- Janjira-Habsha
+
+/** A basalt house: low, flat-roofed, built shoulder to shoulder, a parapet against the monsoon. */
+export function basaltHouse(sink: PartSink, at: THREE.Vector3, rot: number, seed: number): Built {
+  const rand = rng(seed);
+  const { put, world } = frame(sink, at, rot);
+  const w = 4.5 + rand() * 1.5;
+  const d = 4.5 + rand() * 1.5;
+  const h = 2.8 + rand() * 0.6;
+  put('pp_stone', 0, h / 2, 0, w, h, d);
+  put('pp_stone', 0, h + 0.25, d / 2 - 0.1, w, 0.5, 0.2);
+  put('pp_stone', 0, h + 0.25, -d / 2 + 0.1, w, 0.5, 0.2);
+  put('fc_door', 0, 1, d / 2 + 0.03, 0.9, 2, 0.1);
+  put('fc_haint', 0, 2.2, d / 2 + 0.05, 1.3, 0.2, 0.08);
+  return { boxes: [boxOf(world(0, 0, 0), w / 2 + 0.1, d / 2 + 0.1, rot)], circles: [], lamps: [lamp(world(0, 2, d / 2 + 0.5))] };
+}
+
+/** A dargah: a white shrine with a dome and a green flag on a pole. */
+export function dargah(sink: PartSink, at: THREE.Vector3, rot: number): Built {
+  const { put, world } = frame(sink, at, rot);
+  const s = 5;
+  put('pp_stone', 0, 0.2, 0, s + 2, 0.4, s + 2);
+  put('pp_coral', 0, 2, 0, s, 3.2, s);
+  put('pp_dome', 0, 3.6, 0, s * 0.9, s * 0.9, s * 0.9);
+  put('pp_coral', 0, 6.1, 0, 0.3, 0.9, 0.3);
+  put('fc_door', 0, 1.3, s / 2 + 0.03, 1.2, 2.4, 0.1);
+  put('fc_post', s / 2 + 0.6, 3, s / 2 + 0.6, 0.15, 6, 0.15);
+  put('pp_flag', s / 2 + 1.3, 5.4, s / 2 + 0.6, 1.4, 0.9, 0.05);
+  return { boxes: [boxOf(world(0, 0, 0), s / 2 + 0.6, s / 2 + 0.6, rot)], circles: [], lamps: [lamp(world(0, 2.5, s / 2 + 1.2), '#F2C94C', 0.9, 14)] };
+}
+
+/** A sea-fort bastion: a round basalt tower with a crenellated top. */
+export function bastion(sink: PartSink, at: THREE.Vector3, r: number): Built {
+  const { put, world } = frame(sink, at, 0);
+  const h = 7.5;
+  put('pp_stone_cyl', 0, 0, 0, r * 2, h, r * 2);
+  const n = Math.round(r * 3.2);
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI * 2;
+    put('pp_stone', Math.cos(a) * (r - 0.3), h + 0.45, Math.sin(a) * (r - 0.3), 0.9, 0.9, 0.6, -a);
+  }
+  return { boxes: [], circles: [{ x: at.x, z: at.z, r: r + 0.3 }], lamps: [lamp(world(0, h + 1.2, 0), '#FF9E3D', 0.9, 16)] };
+}

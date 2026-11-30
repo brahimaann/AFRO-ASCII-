@@ -90,6 +90,21 @@ export function folkName(people: CultureId, r: () => number): { name: string; fe
       return { name: `${given} ${female ? 'welet' : 'ag'} ${pick(r, female ? b.female : b.male)} of the ${fam}`, female };
     case 'uswahilini-kaskazi':
       return { name: `${female ? 'Bibi' : 'Bwana'} ${given} ${fam}`, female };
+    case 'malambo-chincha':
+    case 'yanga-chica': {
+      // Given name, then the father's and the mother's surnames.
+      const first = pick(r, female ? b.female : b.male);
+      return { name: `${first} ${fam} ${pick(r, b.family.filter((f) => f !== fam))}`, female };
+    }
+    case 'crossing-guilds': {
+      // A plain given name and surname; one in ten also goes by a guild alias.
+      const first = pick(r, female ? b.female : b.male);
+      const alias = b.unisex.filter((u) => u !== fam);
+      return { name: roll > 0.9 && alias.length ? `${first} "${pick(r, alias)}" ${fam}` : `${first} ${fam}`, female };
+    }
+    case 'janjira-habsha':
+      // Siddi before the given name, then the fort or shrine town the family comes from.
+      return { name: `Siddi ${pick(r, female ? b.female : b.male)} of ${fam}`, female };
     default:
       return { name: `${given} ${fam}`, female };
   }

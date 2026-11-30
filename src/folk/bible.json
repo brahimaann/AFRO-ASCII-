@@ -1246,5 +1246,456 @@
    "When Shet Ahad (the Pleiades) touches the dune crest, follow the line of blackened ehel tent-pickets to a sunken oasis key.",
    "An Inadan smith forged a hollow takoba cross-guard holding a brass map-key to the buried Garamante water tunnels."
   ]
+ },
+ "malambo-chincha": {
+  "male": [
+   "Amador",
+   "Porfirio",
+   "Francisco",
+   "Martín",
+   "Enrique",
+   "Antonio",
+   "Sebastián",
+   "Rodrigo",
+   "Carlos",
+   "Juan",
+   "Ricardo",
+   "Fernando",
+   "Geraldo"
+  ],
+  "female": [
+   "Victoria",
+   "Bartola",
+   "Lucía",
+   "Clara",
+   "Rosa",
+   "Valentina",
+   "Luciana",
+   "Pepa",
+   "María",
+   "Paulina",
+   "Fernanda"
+  ],
+  "unisex": [
+   "Malambo",
+   "Chincha",
+   "Mandinga",
+   "Ñeque",
+   "Socabón"
+  ],
+  "family": [
+   "Gamarra",
+   "Congo",
+   "Moreno",
+   "De la Cruz",
+   "Campos",
+   "Ríos",
+   "Herrera",
+   "Valverde",
+   "Mendoza",
+   "Medina"
+  ],
+  "titles": [
+   "Decimista",
+   "Mayordomo",
+   "Alcalde"
+  ],
+  "roles": [
+   [
+    "Decimista",
+    "poet-chronicler composing 10-line décimas and sung socabón verses"
+   ],
+   [
+    "Cajón & Cajita Box-Tuner",
+    "percussion builder crafting resonance boxes descended from dockland crates"
+   ],
+   [
+    "Quijada & Checo Player",
+    "musician playing donkey-jawbone and gourd checo"
+   ],
+   [
+    "Cofradía Mayordomo/Mayordoma",
+    "officer—frequently female—governing Black Catholic brotherhood mutual-aid treasuries"
+   ],
+   [
+    "Zapateo & Hatajo Master",
+    "percussive footwork and Hatajo de Negritos dance leader"
+   ],
+   [
+    "Callejón Assembly Lead",
+    "urban courtyard community organizer"
+   ],
+   [
+    "Huachipa Palenque Alcalde",
+    "elected maroon sub-chief directing espionage, rations, or militia defense"
+   ]
+  ],
+  "greet": [
+   [
+    "Honour",
+    "Welcome to the callejón, compadre—we learned our wisdom a cocachos (through hard knocks), so speak straight and sit by the cajón."
+   ],
+   [
+    "Kin",
+    "Here we carry both Inga y Mandinga in our blood; share a plate of tacu tacu and a décima before the curfew bell."
+   ],
+   [
+    "Faith",
+    "May the Lord of Miracles steady your footsteps and keep your house walls standing when the earth shakes."
+   ],
+   [
+    "Freedom",
+    "They banned our drums, so we turned their fruit crates into thunder. Step lively, and let your zapateo drown the Silence."
+   ]
+  ],
+  "gossip": [
+   "The Collaborator magistrate banned street festejo drumming after sundown, claiming our cajón boxes relay rebel signals from Callao docks.",
+   "The women officers of our cofradía refused to open the chapel strongbox to Soumba Kanté's auditors—brotherhood savings buy freedom, not occupation.",
+   "Down in the Chincha vineyards, young folks are hiding our old chinchano speech to please city clerks; the elders fear it will vanish in two generations.",
+   "Word from the marsh hills: a new palenque like old Huachipa elected three alcaldes—one for spies, one for rations, one for steel."
+  ],
+  "rumours": [
+   "Listen closely to the third stanza of the blind decimista's socabón—the hidden acrostic names the wine-cellar hatch in the old Jesuit hacienda.",
+   "A hollow cajón stashed behind the Pachacamilla cofradía mural has a false sounding-board hiding a brass dockyard key.",
+   "Follow the reed marshes outside Huachipa where Chavelilla fought twelve hours against the militia; a buried iron pot holds his signal-whistle and key."
+  ]
+ },
+ "yanga-chica": {
+  "male": [
+   "Gaspar",
+   "Vicente",
+   "Francisco",
+   "Domingo",
+   "Mateo",
+   "Esteban",
+   "Amado",
+   "Víctor",
+   "Abad",
+   "Isaac",
+   "José",
+   "Félix",
+   "Patricio",
+   "Eugenio"
+  ],
+  "female": [
+   "Juana",
+   "Catarina",
+   "Cointa",
+   "Diana",
+   "Florentina",
+   "Saile",
+   "Barbara",
+   "María",
+   "Elena",
+   "Guadalupe"
+  ],
+  "unisex": [
+   "Ñanga",
+   "Redondo",
+   "Costeño",
+   "Chilate",
+   "Cimarrón"
+  ],
+  "family": [
+   "Guerrero",
+   "Chávez",
+   "Velazco",
+   "Guzmán",
+   "Pinacho",
+   "Zúñiga",
+   "Salgado",
+   "Campos",
+   "Soberanis",
+   "Moreno",
+   "Maldonado"
+  ],
+  "titles": [
+   "Libertador",
+   "Don/Doña",
+   "Comisario"
+  ],
+  "roles": [
+   [
+    "Redondo Adobe Builder",
+    "architect of round mud-and-thatch Costa Chica sanctuaries"
+   ],
+   [
+    "Son de Artesa Striker",
+    "dancer and carver of the zoomorphic wooden dance-trough"
+   ],
+   [
+    "Danza de los Diablos Mask-Maker",
+    "sculptor of horned underworld ceremonial masks"
+   ],
+   [
+    "Carrizo Reed Sculptor",
+    "builder of wearable Toro de Petate bull and turtle frames"
+   ],
+   [
+    "Costa Chica Lookout",
+    "coastal cliff and lagoon sentry"
+   ],
+   [
+    "Ejido Commons Trustee",
+    "guardian of collective Afro-Indigenous land deeds"
+   ],
+   [
+    "San Lorenzo Cabildo Councillor",
+    "self-governing free-town magistrate"
+   ]
+  ],
+  "greet": [
+   [
+    "Freedom",
+    "Step onto the artesa and make the cedar roar! Before any republic wrote a constitution, Gaspar Yanga won a free town with steel."
+   ],
+   [
+    "Kin",
+    "Welcome to the redondo, neighbor—our mud-and-thatch walls bend with the cyclone, and our doors stay open to the tercera raíz."
+   ],
+   [
+    "Trade",
+    "Share a gourd of cold cacao chilate, traveler; el que no arriesga, no gana, so name your price clean."
+   ],
+   [
+    "Honour",
+    "Face it—afróntalo! No occupier erases a people who dance with devils on the Day of the Dead."
+   ]
+  ],
+  "gossip": [
+   "Collaborator census-takers rode through Cuajinicuilapa and didn't even include a column for Black citizens—if they erase us on paper, they'll steal our ejido next.",
+   "The truce treaty says our free town must return escaped laborers to the coast, just like the old treaty—yet somehow our scouts always 'lose the trail' in the cane.",
+   "Drought cracked the foundations of the oldest redondo in Tecoyame, and the Collaborator governor refused timber permits to repair it.",
+   "Our Danza de los Diablos master says only three youths know the whip-steps anymore; if the Iron Silence silences the fandango, our ancestors go unheard."
+  ],
+  "rumours": [
+   "Inside the hollow cedar belly of the oldest carved artesa dance-trough rests a wax-sealed parchment and a mountain pass key.",
+   "Look beneath the reed frame of the retired Toro de Petate stored in the cabildo loft—a smugglers' key is lashed to its horns.",
+   "Where the Costa Chica lagoon meets the Sierra Madre ravine, a sunken Spanish powder-chest from the old ambush still lies under dry mangrove roots."
+  ]
+ },
+ "crossing-guilds": {
+  "male": [
+   "William",
+   "Robert",
+   "Henry",
+   "Maurice",
+   "Juan",
+   "Abram",
+   "Bill",
+   "David",
+   "Benjamin",
+   "Tiemoko",
+   "Anthony"
+  ],
+  "female": [
+   "Mary",
+   "Catherine",
+   "Harriott",
+   "Ann",
+   "Suzanne",
+   "Belinda",
+   "Rebecca",
+   "Sarah",
+   "Elizabeth",
+   "Jane",
+   "Lydia"
+  ],
+  "unisex": [
+   "Crossing",
+   "Chartist",
+   "Freeman"
+  ],
+  "family": [
+   "Yorke",
+   "Richmond",
+   "Freeman",
+   "Hartley",
+   "Cole",
+   "Wilkins",
+   "Ashby",
+   "Greaves",
+   "Lovell",
+   "Thorne",
+   "Coker",
+   "Mansfield"
+  ],
+  "titles": [
+   "Sons of Africa",
+   "Bristol Guild",
+   "Greenwich Watch"
+  ],
+  "roles": [
+   [
+    "Sons of Africa Pamphleteer",
+    "typesetter and parliamentary petitioner challenging imperial trade"
+   ],
+   [
+    "Maritime Legal Advocate",
+    "common-law court and port-rights defender"
+   ],
+   [
+    "Chartist Journeyman Tailor",
+    "union hall delegate and working-class strike organizer"
+   ],
+   [
+    "Marine Distiller & Provisions Broker",
+    "dockland ship chandler running clandestine cargo"
+   ],
+   [
+    "Safe-House Steward",
+    "keeper of Soho, Clerkenwell, or Bath sanctuary lodgings"
+   ],
+   [
+    "Abolitionist Bookseller",
+    "circulator of autobiographical narratives and counter-press broadsheets"
+   ],
+   [
+    "Port Ballast & Pilot Officer",
+    "maritime navigator linking Atlantic hulls"
+   ]
+  ],
+  "greet": [
+   [
+    "Freedom",
+    "Well met, citizen of the Crossing! Remember Ottobah Cugoano's ink: half-measures never broke a chain—demand total abolition."
+   ],
+   [
+    "Honour",
+    "Keep your head up before their magistrates; as William Cuffay told the dock, I crave no pity, I ask no mercy."
+   ],
+   [
+    "Trade",
+    "A fair manifest and an honest clerk—we weigh liberty by the ton, not the governor's stamp."
+   ],
+   [
+    "Kin",
+    "They call us 'citizens of nowhere,' yet our letters bind London, Bath, Bristol, and Freetown in a single chain of kin."
+   ]
+  ],
+  "gossip": [
+   "The Sons of Africa broke ranks with the polite parlour abolitionists again—those patrons want gradual charity, while our sailors want emancipation tonight.",
+   "Collaborator constables raided the Clerkenwell tailors' union hall under the new 'open speaking' treason act, hunting Chartist pamphlets.",
+   "The Bath sanctuary house that sheltered the exiled Ethiopian sovereign is under watch—Profiteer bailiffs claim its community deed is void.",
+   "Half the dockside stewards want to charter a ship back to West Africa; the rest swear we built these wharves with our bones and won't be pushed off them."
+  ],
+  "rumours": [
+   "Check the loose lead type-tray in the back of the Soho printshop—an iron safe-house key is cast disguised as a printer's spacer.",
+   "Under the fifth cellar arch along the Greenwich waterfront lies a waterproof tin containing Equiano's shipping cipher and a customs-shed key.",
+   "Ask the shoemakers' strike treasurer for the 'Seventh Shilling' ledger; its stitched spine hides the key to a forgotten Thames smuggling culvert."
+  ]
+ },
+ "janjira-habsha": {
+  "male": [
+   "Chapu",
+   "Bilal",
+   "Gaur",
+   "Farooq",
+   "Yasin",
+   "Makbul",
+   "Firoz",
+   "Qasim",
+   "Mohan",
+   "Habash",
+   "Mubarak",
+   "Pir"
+  ],
+  "female": [
+   "Amina",
+   "Asha",
+   "Fatuma",
+   "Khadija",
+   "Mariamu",
+   "Najma",
+   "Rehema",
+   "Saida",
+   "Zuhura"
+  ],
+  "unisex": [
+   "Siddi",
+   "Habsha",
+   "Dhamal",
+   "Goma",
+   "Kuda",
+   "Janjira"
+  ],
+  "family": [
+   "Murud-Janjira",
+   "Ratanpur",
+   "Ahmadnagar",
+   "Habshi",
+   "Kambata",
+   "Jambur",
+   "Kurla",
+   "Bhavnagar"
+  ],
+  "titles": [
+   "Malik",
+   "Nawab",
+   "Peshwa",
+   "Bava",
+   "Mai",
+   "Pir",
+   "Khadim"
+  ],
+  "roles": [
+   [
+    "Basalt Fortress Engineer",
+    "builder of island Jal Durg sea-fort walls and freshwater sea-cisterns"
+   ],
+   [
+    "Bargigiri Guerrilla Tactician",
+    "officer trained in Malik Ambar's mobile hill-cavalry raids"
+   ],
+   [
+    "Dhamal / Goma Medium",
+    "trance dancer entering hal/maja to musindo drums and the malunga bow"
+   ],
+   [
+    "Dargah Khadim",
+    "shrine caretaker guarding Bava Gor and Mai Mishra sanctuaries"
+   ],
+   [
+    "Babagor Agate Polisher",
+    "miner and lapidary of Rajpipla Hills agate"
+   ],
+   [
+    "Jamat Council Elder",
+    "traditional Siddi caste-council dispute arbitrator"
+   ],
+   [
+    "Dhow Battery Admiral",
+    "naval gunner commanding coastal sea-lanes"
+   ]
+  ],
+  "greet": [
+   [
+    "Faith",
+    "Ya bolo sabaya hua wey—hu sabaya! With Bava Gor's and Mai Mishra's blessing, all is well and no evil touches your mast."
+   ],
+   [
+    "Honour",
+    "Thirteen sieges broke against Janjira's basalt; stand like the sea-fort, and let the occupiers break like foam."
+   ],
+   [
+    "Kin",
+    "We build our homes shoulder-to-shoulder, never standing alone—enter the jamat courtyard and share warm tea."
+   ],
+   [
+    "Trade",
+    "From Kuda's shore to the Rajpipla agate hills, a clean stone needs no loud seller. Sail true on the monsoon."
+   ]
+  ],
+  "gossip": [
+   "The Collaborator Panchayat clerks are overriding our traditional jamat elders—trying to split our settlement with outside debt writs.",
+   "Remember Hazarat Saheed Siddi, who gave his life at the fort gate to keep wealth in the city—yet we who shielded the coast still sleep in one-room lanes.",
+   "The elders scold the youth for playing dhamaal too fast and letting the malunga bow gather dust—without the slow pulse, hal trance won't descend.",
+   "Our bargigiri riders cut a Collaborator supply train in the hills last night—just as Malik Ambar taught the Deccan four centuries ago."
+  ],
+  "rumours": [
+   "Dive beneath the submerged sea-gate of Murud-Janjira at slack tide; a basalt niche near the freshwater cistern holds an admiral's bronze key.",
+   "Climb the rain-slick steps of Bava Gor's hill dargah in Ratanpur—an innocent hand touching the iron chain reveals a hidden agate-mine tunnel.",
+   "At the coastal chilla shrine of Mai Mishra near Kuda beach, a buried coconut-shell cache holds an old Swahili-to-Gujarat trade key."
+  ]
  }
 }
