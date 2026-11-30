@@ -246,6 +246,74 @@ await check('ledger', 'H opens the ledger', async () => {
   return `${text.split('\n').length} lines`;
 });
 
+await check('peoples', 'Every people has land and villages, on three seeds', () =>
+  g(() => {
+    const { Continent, cultures } = window.game.world;
+    const rd = (x, z) => window.game.terrain.riverDist(x, z);
+    const report = [];
+    for (const seed of [42, 7, 90210]) {
+      const c = new Continent(seed);
+      const seen = new Set();
+      for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
+        const s = c.siteInCell(i, j, rd);
+        if (s) seen.add(s.culture);
+      }
+      const missing = Object.keys(cultures).filter((k) => !seen.has(k));
+      if (missing.length) throw new Error(`seed ${seed} has no village for ${missing.join(', ')}`);
+      report.push(`seed ${seed}: ${seen.size}`);
+    }
+    return report.join(', ');
+  }),
+);
+
+await check('masenqo', 'Masenqo: locked, taught in Aksum-Lalibela, strikes at range', async () => {
+  const locked = await g(() => {
+    window.game.player.setStance('masenqo');
+    return window.game.player.stance !== 'masenqo';
+  });
+  assert(locked, 'masenqo usable before it was taught');
+  const site = await g(() => {
+    const { continent } = window.game.world;
+    const rd = (x, z) => window.game.terrain.riverDist(x, z);
+    let best = null;
+    for (let i = -16; i <= 16; i++) for (let j = -16; j <= 16; j++) {
+      const s = continent.siteInCell(i, j, rd);
+      if (s && s.culture === 'aksum-lalibela' && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = s;
+    }
+    window.game.teleport(best.x + 3, best.z + 3);
+    return best.name;
+  });
+  await until(() => window.game.player.learned.has('masenqo'), null, 30000);
+  await page.keyboard.press('4');
+  const r = await g(
+    () =>
+      new Promise((done) => {
+        const { player, enemies } = window.game;
+        const p = player.root.position;
+        const e = enemies.list.find((e) => e.kind === 'enforcer');
+        e.hp = e.a.hp;
+        e.root.visible = true;
+        e.enter('patrol');
+        e.aggro = false;
+        e.position.set(p.x, p.y, p.z - 10);
+        e.patrol.length = 0;
+        e.patrol.push(e.position.clone());
+        player.root.rotation.y = Math.PI;
+        const hp0 = e.hp;
+        player.attack();
+        const t0 = performance.now();
+        const tick = () => {
+          if (e.hp < hp0) return done({ ok: true, hp0, hp: e.hp, dist: Math.round(e.position.distanceTo(p)) });
+          if (performance.now() - t0 > 30000) return done({ ok: false, stance: player.stance });
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+  assert(r.ok, JSON.stringify(r));
+  return `taught at ${site}; hit at ${r.dist} m (${r.hp0} -> ${r.hp})`;
+});
+
 await check('errors', 'No console or page errors', async () => {
   assert(errors.length === 0, errors.slice(0, 3).join(' | '));
 });

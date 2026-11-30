@@ -132,6 +132,37 @@ The world is no longer a fixed map. Every new game rolls a fresh continent, **Al
 
 ![The N map: savanna, dunes, the coast marsh, the shore and the sea](docs/alkebulan-map.png)
 
+## The eleven peoples
+
+Every people of the Confederation now has land on Alkebulan, each with its own biome and its own building grammar (`src/procgen/peoples.ts`, `src/procgen/peoplesGrammar.ts`). The seed lays them out (`src/procgen/continent.ts`):
+
+- **The heart:** Wagadu-Manden stays at the centre around Kumbi-Sankore.
+- **The shore:** it is shared in long stretches. Freeman's Coast sits straight out from the outpost. The seed orders the others along the shore.
+- **Inland:** the other peoples lie in a shuffled ring beyond Wagadu-Manden, a warped power diagram with 60 m blends at the borders. Kel Tagelmust always takes the northern slot, past the Dune Sea.
+
+| People | Biome | Architecture |
+|---|---|---|
+| Ayiti-Kromanti | Volcanic hills behind the beach, palms | Gingerbread houses around a peristil with its painted centre pole, inside a hilltop stockade |
+| Uswahilini-Kaskazi | Low coral shelf with sand drifts, palms | Coral-stone houses with carved doors along two crossing lanes, a pillar tomb |
+| Bioho-Choco | Mangrove flats barely above the tide | Stilt houses on a boardwalk, ladders down to the water |
+| Ife-Edo | Rainforest | Impluvium compounds (four wings sloping into a court, red relief panels), a bronze shrine |
+| Asanteman-Adinkra | Hill forest | Four-room courtyard houses with steep thatch and a painted adinkra band, a stool house |
+| Angola Janga | Forest ridges | Quilombo houses around a capoeira roda, inside a palisade |
+| Aksum-Lalibela | Flat-topped ambas with sheer escarpments, acacias | Tukuls around either a field of stelae or a cross-shaped rock-hewn church in its trench |
+| Kush-Dzimbabwe | Granite plateau with kopjes | A dry-stone enclosure with a chevron band and a conical tower, daga huts, steep pyramids |
+| Kel Tagelmust | Great dunes and white salt pans | Leather tents around a well |
+
+- **Profiles:** each people has its dossier values, motifs and accents, a map glyph, its own place names and person names, and a council seat title (Colonel, Ganga, Kuntigi, Ohene, Ras, Mambo, Amenokal...). All eleven sit on the council.
+- **Materials:** three new ones: dry-stone, coral-lime and a sparing painted red.
+- **New trees:** palms, rainforest giants, mangroves and umbrella acacias.
+- **Masenqo, the bow stance:** a master in any Aksum-Lalibela village teaches it the first time the wanderer arrives. It goes on key **4**.
+  - It looses a narrow note that strikes at up to 15 m with light damage.
+  - Each shot takes a half-step back.
+  - Its parry window is shorter.
+- **The map (N):** draws each people with its own glyph and colour, and the legend lists the peoples on the chart.
+
+![The eleven peoples, seed 42](docs/peoples.png)
+
 ## Honour and the council
 
 Kills feed the director's heat. **Honour** is different: it records what the wanderer's deeds mean (`src/honour.ts`). Press **H** for the griot's ledger.
@@ -146,7 +177,7 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 ## Playtest
 
-`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council and the ledger, with no console errors. `--only parry,standoff` runs just those.
+`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, and the Masenqo stance, with no console errors. `--only parry,standoff` runs just those.
 
 ## Animation: mocap-ready hero
 

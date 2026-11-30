@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PartSink, buildCompound, rng } from './buildingGrammar';
 import { shotgunHouse, praiseHouse, tabbyFort, lighthouse, pier, registerCoastParts, type Built } from './coastGrammar';
 import { baobabTree, liveOak, registerTreeParts } from './trees';
+import { PEOPLES, type PeopleId } from './peoples';
 
 /**
  * Culture profiles: each people of the Confederation as data. The world
@@ -12,7 +13,7 @@ import { baobabTree, liveOak, registerTreeParts } from './trees';
  * Values, motifs and accents come from the lore dossier.
  */
 
-export type CultureId = 'wagadu-manden' | 'freemans-coast';
+export type CultureId = 'wagadu-manden' | 'freemans-coast' | PeopleId;
 export type Value = 'Honour' | 'Kin' | 'Trade' | 'Faith' | 'Freedom';
 
 /** What a settlement builder hands back to the chunk that owns it. */
@@ -47,7 +48,7 @@ export interface CultureProfile {
   /** Symbol on the world map. */
   mapGlyph: string;
   /** Trees per 1000 m² of open ground, and the kind. */
-  trees: { kind: 'baobab' | 'liveoak'; density: number };
+  trees: { kind: 'baobab' | 'liveoak' | 'palm' | 'canopy' | 'mangrove' | 'acacia'; density: number };
   /** Grass and reeds: 0..1 multiplier on how much grows. */
   grass: number;
   placeName(rand: () => number): string;
@@ -224,4 +225,5 @@ export const CULTURES: Record<CultureId, CultureProfile> = {
       return liveOak(sink, at, scale, seed);
     },
   },
+  ...(Object.fromEntries(Object.entries(PEOPLES).map(([id, p]) => [id, { id, ...p }])) as unknown as Record<PeopleId, CultureProfile>),
 };

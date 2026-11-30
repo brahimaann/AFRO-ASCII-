@@ -5,7 +5,7 @@ import { buildHeroRig, type HeroRig } from './anim/heroRig';
 import { Animator, type AnimState } from './anim/animator';
 
 /** Clip name prefix for each stance's swings: kora_1, kora_2, djembe_1, drum_1... */
-const STANCE_CLIP: Record<Stance, string> = { kora: 'kora', djembe: 'djembe', talking_drum: 'drum' };
+const STANCE_CLIP: Record<Stance, string> = { kora: 'kora', djembe: 'djembe', talking_drum: 'drum', masenqo: 'drum' };
 
 /**
  * The hero: a griot-sentinel whose name was taken from him (the player names
@@ -13,7 +13,7 @@ const STANCE_CLIP: Record<Stance, string> = { kora: 'kora', djembe: 'djembe', ta
  * a wide conical Fulani hat, a flowing boubou with a swaying hem, and the
  * glowing Ngoni-Blade held out on a diagonal, away from the body.
  */
-export type Stance = 'djembe' | 'talking_drum' | 'kora';
+export type Stance = 'djembe' | 'talking_drum' | 'kora' | 'masenqo';
 export type PlayerState = 'idle' | 'move' | 'dash' | 'attack' | 'parry' | 'stagger' | 'dead';
 
 export const MAX_HP = 100;
@@ -63,6 +63,17 @@ export const STANCES: Record<Stance, { label: string; parry: number; chain: Swin
     label: 'TALKING DRUM',
     parry: 0.3,
     chain: [{ windup: 0.06, active: 0.09, recover: 0.22, arc: deg(45), range: 3.8, damage: 13, posture: 16, step: 1.8, tilt: 1.2 }],
+  },
+  // The bow stance of Aksum-Lalibela: the Ngoni-Blade drawn like the bow of a
+  // masenqo, loosing a narrow note that strikes far off. Light damage, a
+  // half-step back, a short parry window: a stance for keeping distance.
+  masenqo: {
+    label: 'MASENQO',
+    parry: 0.16,
+    chain: [
+      { windup: 0.2, active: 0.08, recover: 0.3, arc: deg(16), range: 15, damage: 9, posture: 7, step: -0.5, tilt: 1.57 },
+      { windup: 0.16, active: 0.08, recover: 0.42, arc: deg(20), range: 15, damage: 12, posture: 10, step: -0.5, tilt: 1.57 },
+    ],
   },
 };
 
@@ -163,8 +174,11 @@ export class Player {
     return this.state === 'dash' || this.state === 'parry' || this.state === 'stagger' || this.state === 'dead';
   }
 
+  /** Stances the wanderer knows. Regional stances are taught by masters in their lands. */
+  readonly learned = new Set<Stance>(['kora', 'djembe', 'talking_drum']);
+
   setStance(st: Stance) {
-    if (this.state === 'dead') return;
+    if (this.state === 'dead' || !this.learned.has(st)) return;
     this.stance = st;
   }
 
@@ -249,6 +263,11 @@ export class Player {
     }
     this.root.rotation.y = Math.atan2(best.pos.x - p.x, best.pos.z - p.z);
     const dist = Math.hypot(best.pos.x - p.x, best.pos.z - p.z) - best.r;
+    // The bow stance holds its ground: it turns to the target but never lunges.
+    if (sw.range > 8) {
+      this.stepLen = sw.step;
+      return;
+    }
     // Close in to about 60% of reach; never step into something already touching.
     this.stepLen = THREE.MathUtils.clamp(dist - sw.range * 0.6, 0, sw.step + 1.6);
   }
@@ -358,7 +377,8 @@ export class Player {
         const chain = STANCES[this.stance].chain;
         const sw = chain[Math.min(this.combo, chain.length - 1)];
         const t = this.stateTime;
-        steer = t < sw.windup * 0.5;
+        // A backstep (the bow stance) keeps facing the target.
+        steer = t < sw.windup * 0.5 && this.stepLen >= 0;
         // Micro-step forward during the windup, otherwise mostly planted.
         target.multiplyScalar(0.2);
         if (t < sw.windup + sw.active) target.addScaledVector(fwd, this.stepLen / (sw.windup + sw.active) / speed);
