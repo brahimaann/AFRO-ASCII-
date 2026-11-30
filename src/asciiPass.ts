@@ -533,6 +533,14 @@ export class AsciiRenderer {
     this.composer.addPass(new OutputPass());
   }
 
+  /** Post-ASCII bloom on or off (phones on a low quality tier turn it off). */
+  set bloomOn(on: boolean) {
+    this.bloom.enabled = on;
+  }
+  get bloomOn() {
+    return this.bloom.enabled;
+  }
+
   /** Recomputes the character grid for the drawing buffer size. */
   resize(width: number, height: number, pixelRatio: number) {
     this.composer.setPixelRatio(pixelRatio);

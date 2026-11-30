@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "check:anim": "node tools/check-anim.mjs",
-    "test:feel": "node tools/combat-feel.mjs"
+    "test:feel": "node tools/combat-feel.mjs",
+    "test:touch": "node tools/touch-check.mjs"
   },
   "dependencies": {
     "fastnoise-lite": "^1.1.1",

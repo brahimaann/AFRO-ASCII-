@@ -194,9 +194,39 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 ![The griot's ledger](docs/honour-ledger.png)
 
+## Playing on a phone
+
+Open https://brahimaann.github.io/AFRO-ASCII-/ on a phone and hold it sideways. Phones and tablets get touch controls on their own (`?touch=1` forces them on a desktop, `?touch=0` turns them off):
+
+![Touch controls on a phone held sideways](docs/mobile.png)
+
+- **Left thumb:** a stick appears wherever the thumb lands. Push it to the rim to sprint.
+- **Right thumb:** STRIKE, GUARD (hold it), DASH and CHORD.
+- **Middle button:** shows only when it has something to do. It reads DUEL when a standoff is offered, STRIKE during one, RISE when fallen, and CLOSE on the griot's song.
+- **Top bar:** tap a stance to switch. MAP and LEDGER sit in the corner.
+- **Anywhere else:** drag one finger to turn the camera, pinch to zoom.
+
+On the first touch the game goes fullscreen and locks landscape where the browser allows it (Android Chrome). Held upright, it asks you to turn the phone.
+
+**Add to home screen.** The game is an installable web app with a manifest, an icon and a service worker. Installed, it opens fullscreen with no browser bar and plays offline once it has been loaded.
+
+**Quality tiers.** Desktops start on *high*: pixel ratio up to 2, bloom, and land streamed 150 m out. Phones start on *mid*: pixel ratio 1.5, bloom, 120 m. Below that is *low*: pixel ratio 1, no bloom, 95 m. When frames average under about 36 fps for three seconds, the game steps down a tier. It never steps back up, so the picture doesn't pulse. `?quality=high|mid|low` pins a tier.
+
 ## Playtest
 
 `npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council, the ledger, that all eleven peoples get villages on three seeds, the Masenqo stance, the seven keys, taking a key, and the whole finale (all keys, the Marshal unmasked, the duel, the song), with no console errors. `--only parry,standoff` runs just those.
+
+`npm run test:touch` plays the same build on an emulated Pixel 7 held sideways, driving it only with touch. It checks:
+- touch mode switches on,
+- the stick walks and sprints,
+- STRIKE, GUARD, CHORD and the right-side drag and pinch all work,
+- tapping a stance switches to it,
+- the middle button offers DUEL and RISE,
+- MAP and LEDGER open their panels,
+- the manifest loads and the service worker registers,
+- the portrait hint appears.
+
+`--shots` also refreshes docs/mobile.png.
 
 ## Animation: mocap-ready hero
 
