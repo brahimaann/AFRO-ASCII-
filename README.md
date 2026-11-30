@@ -114,6 +114,24 @@ Footpaths have their own material, with pale pebbled glyphs (` .:oO`), so the ne
 
 ![A path leaving the outpost](docs/settlement-paths.png)
 
+## Alkebulan: a seeded, streamed continent
+
+The world is no longer a fixed map. Every new game rolls a fresh continent, **Alkebulan**, from one seed. Add `?seed=N` to the URL to replay a seed; the console logs the seed each game. The hand-built outpost stays at the centre and blends into the rolled land between 88 and 128 m out.
+
+- **Continent (`src/procgen/continent.ts`):** the seed decides which way the sea lies, how far the shore is, how the shoreline bends into bays and headlands, and where the border between peoples runs. Height, biome and culture are plain functions of (x, z), so any piece of land can be rebuilt on demand and always comes out the same.
+- **Two peoples for now:**
+  - **Wagadu-Manden:** Sahel savanna and dune fields around the outpost. Villages are banco compounds facing a shared square with a baobab at its heart.
+  - **Freeman's Coast:** the tidal marsh and barrier shore of the Remembered. Villages are streets of shotgun houses with haint-blue porches and a praise house at the head of the street. The coast's port town adds a tabby fort, a lighthouse and a pier.
+- **Culture profiles (`src/procgen/cultures.ts`):** each people is data: name, values, motifs, accent colours, map glyph, trees, grass and a settlement builder. The generator never hard-codes a people, so adding one means adding a profile (and a grammar when its architecture is new).
+- **Streaming (`src/procgen/stream.ts`):** the land is built in 40 m chunks around the hero and dropped behind them. Each chunk holds its terrain, river, sea, grass, trees and any settlement centred in it, with colliders and lights added and removed as it loads. Building is spread over frames under a time budget (about 6 ms a chunk on a software GPU).
+- **Map:** press **N** for an ASCII chart of the land around you, drawn from the same functions the world is built from. The HUD names the place and the people as you cross into them.
+
+![Hope Landing, a Freeman's Coast port: shotgun houses, the lighthouse and the sea](docs/alkebulan-port.png)
+
+![Samaba, a Wagadu-Manden village: a compound and the baobab on the square](docs/alkebulan-manden.png)
+
+![The N map: savanna, dunes, the coast marsh, the shore and the sea](docs/alkebulan-map.png)
+
 ## Animation: mocap-ready hero
 
 The hero now moves on a 19-joint skeleton with Mixamo joint names (`src/anim/rig.json`). His body parts are rigid shapes on the joints, which stay crisp as glyphs.
@@ -152,6 +170,7 @@ npm run build    # type-check and build to dist/
 | L, or a quick Shift tap while moving | Dash (brief invulnerability) |
 | J / left click | Attack (chain depends on stance) |
 | K / right click | Parry when an enemy's eye goes solid (freezes time for a beat, builds nyama). Hold to guard: blocks 75% of a hit, but not the captain's slam |
+| N | Open the map of Alkebulan |
 | M | Mute sound |
 | 1 / 2 / 3 | Djembe (heavy, breaks guards) / Talking Drum (parry and counter) / Kora (fast chain) |
 | Space | Silencing Chord: stuns bandits nearby, costs 30 nyama |

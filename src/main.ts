@@ -10,6 +10,10 @@ import { LightManager, RingLights, Restoration } from './lights';
 import { ExtractionPylon } from './outpost';
 import { CombatAudio } from './audio';
 import { SkirmishDirector } from './director';
+import { Continent, worldSeed } from './procgen/continent';
+import { WorldStreamer } from './procgen/stream';
+import { CULTURES } from './procgen/cultures';
+import { WorldMap } from './worldMap';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -27,9 +31,16 @@ const scene = new THREE.Scene();
 const PITCH = THREE.MathUtils.degToRad(42);
 const camera = new THREE.PerspectiveCamera(25, 1, 1, 400);
 
-const { dust, lamps, noReflect, colliders, braziers, terrain, hamlet, settlement } = buildWorld(scene);
+// Alkebulan is rolled fresh every game (?seed=N replays one).
+const continent = new Continent(worldSeed());
+const { dust, lamps, noReflect, colliders, braziers, terrain, hamlet, settlement, isBare } = buildWorld(scene, continent);
 const lights = new LightManager();
 lamps.forEach((l) => lights.add(l));
+// The land beyond the outpost streams in around the hero.
+const streamer = new WorldStreamer(scene, terrain, continent, colliders, lights, noReflect, isBare);
+streamer.preload(new THREE.Vector3(4, 0, 6));
+const worldMap = new WorldMap(continent, terrain);
+console.info(`Alkebulan seed ${continent.seed}`);
 const ringLights = new RingLights();
 const restoration = new Restoration();
 // The Collaborator extraction pylon stands behind the captain's post.
@@ -215,6 +226,7 @@ addEventListener('keydown', (e) => {
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
   // Look-dev toggles: P = palette hue lock, B = woodblock bands.
   if (k === 'm') audio.toggleMute();
+  if (k === 'n') worldMap.toggle();
   if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
   if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
@@ -306,6 +318,29 @@ function updateHud() {
 const move = new THREE.Vector2();
 const clock = new THREE.Clock();
 
+// ---- Where the wanderer is: the people whose land this is, and the settlement he has reached ----
+const placeEl = document.getElementById('place')!;
+let placeKey = 'home';
+function updatePlace() {
+  const p = player.root.position;
+  const home = Math.hypot(p.x, p.z + 10) < 95;
+  const culture = CULTURES[continent.culture(p.x, p.z)];
+  const site = streamer.sites.find((s) => Math.hypot(s.x - p.x, s.z - p.z) < (s.kind === 'town' ? 55 : 38));
+  const key = home ? 'home' : site ? site.id : culture.id;
+  if (key === placeKey) return;
+  placeKey = key;
+  const cap = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase());
+  if (home) {
+    placeEl.innerHTML = 'Kumbi-Sankore &middot; edge of the Harmattan Dune Sea';
+  } else if (site) {
+    placeEl.innerHTML = `${cap(site.name)} &middot; ${cap(culture.name)}`;
+    callOut(`${site.name} &middot; ${culture.name}`, 2.6);
+  } else {
+    placeEl.innerHTML = `${cap(culture.name)} &middot; land of ${culture.people}`;
+    callOut(`${culture.name} &middot; ${culture.people.toUpperCase()}`, 2.6);
+  }
+}
+
 function frame() {
   const rawDt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
@@ -346,7 +381,13 @@ function frame() {
   if (enemies.standoffLocked) move.set(0, 0);
   moveDir.copy(move);
   const sprinting = keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP;
+  const before = player.root.position.clone();
   player.update(dt, move, sprinting);
+  // The sea stops the wanderer at wading depth.
+  if (continent.isSea(player.root.position.x, player.root.position.z)) {
+    player.root.position.x = before.x;
+    player.root.position.z = before.z;
+  }
   if (player.state === 'dash' && lastPlayerState !== 'dash') audio.dash();
   lastPlayerState = player.state;
   if (player.swing) {
@@ -369,6 +410,9 @@ function frame() {
       audio.clang();
     }
   }
+  streamer.update(player.root.position);
+  updatePlace();
+  worldMap.update(t, player.root.position);
   director.update(dt, player.root.position, restoration.restored);
   enemies.update(dt, t, player, combat.chordFired, camera);
   // Everyone stands on the procedural terrain (and wades in the river).
@@ -455,4 +499,11 @@ const view = {
   terrain,
   hamlet,
   settlement,
+  world: { continent, streamer, map: worldMap, cultures: CULTURES },
+  /** Moves the hero and builds the land around him at once (tests, screenshots). */
+  teleport(x: number, z: number) {
+    player.root.position.set(x, terrain.heightAt(x, z), z);
+    streamer.preload(player.root.position);
+    camera.position.set(x, 39, z + 43);
+  },
 };

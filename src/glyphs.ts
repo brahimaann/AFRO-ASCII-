@@ -31,6 +31,14 @@ export const MAT = {
   bank: 18,
   /** Trodden footpaths and village lanes. */
   path: 19,
+  /** Freeman's Coast: tabby, the oyster-shell concrete of forts and seawalls. */
+  tabby: 20,
+  /** Freeman's Coast: weathered clapboard and pier timber. */
+  timber: 21,
+  /** Haint blue: porch ceilings and shutters on Freeman's Coast. */
+  haint: 22,
+  /** Grey moss hanging from the live oaks. */
+  moss: 23,
 } as const;
 
 /**
@@ -58,6 +66,10 @@ export const ROWS = {
   mud: ' .:;%&', // wet, clotted earth
   bank: ' ._-=:', // flat terrace strata
   path: ' .:oO', // packed earth and pebbles underfoot
+  tabby: ' .:;o%#', // shell aggregate set in lime
+  timber: ' .-=_#', // clapboard courses and pier planks
+  haint: ' .:+=*', // painted porch ceilings and shutters
+  moss: " .,;!|", // hanging grey moss
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 

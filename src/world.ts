@@ -3,6 +3,7 @@ import { MAT } from './glyphs';
 import { glyphMaterial, dustMaterial, shared } from './sceneMaterial';
 import { waterMaterial } from './waterMaterial';
 import { Terrain, WATER_Y } from './procgen/terrain';
+import type { Continent } from './procgen/continent';
 import { buildHamlet } from './procgen/hamlet';
 import { layoutSettlement, pickVillageSites, villagePads, type PathField } from './procgen/settlement';
 
@@ -220,7 +221,7 @@ export interface Colliders {
   boxes: BoxCollider[];
 }
 
-export function buildWorld(scene: THREE.Scene): {
+export function buildWorld(scene: THREE.Scene, continent: Continent): {
   dust: THREE.Object3D;
   /** Static lamps, handed to the LightManager. */
   lamps: { pos: THREE.Vector3; power: number; flicker: number; color: string; radius: number }[];
@@ -228,6 +229,8 @@ export function buildWorld(scene: THREE.Scene): {
   colliders: Colliders;
   braziers: THREE.Vector3[];
   terrain: Terrain;
+  /** True on the home land's bare ground (plaza, roads, paths, lots): no streamed grass there. */
+  isBare: (x: number, z: number) => boolean;
   hamlet: { compounds: number; parts: number; drawCalls: number };
   settlement: { sites: { x: number; z: number; kind: string }[]; links: number; paths: number; villageCompounds: number; squares: THREE.Vector3[]; lines: number[][][]; lots: { x: number; z: number; r: number }[] };
 } {
@@ -247,7 +250,8 @@ export function buildWorld(scene: THREE.Scene): {
   });
   const pads = villagePads(sites);
   const terrain = new Terrain(11, (x, z) => Math.max(flatMask(x, z), pads(x, z)));
-  const { chunks, river } = terrain.build(scene);
+  // Beyond the home land, Alkebulan: the terrain chunks are streamed in main.
+  terrain.continent = continent;
 
   // Paths between the outpost gate, the east hamlet and the villages
   // (Delaunay graph -> spanning tree -> A* routes), and WFC village lanes.
@@ -387,9 +391,10 @@ export function buildWorld(scene: THREE.Scene): {
     },
     dust: dustPoints,
     lamps: lamps.map((l) => ({ ...l, radius: 14 })),
-    noReflect: [...chunks, river, plaza, grass, water, dustPoints],
+    noReflect: [plaza, grass, water, dustPoints],
     colliders,
     braziers: braziers.map(([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z) + 0.7, z)),
     terrain,
+    isBare,
   };
 }

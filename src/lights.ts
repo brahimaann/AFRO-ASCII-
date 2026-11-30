@@ -28,6 +28,14 @@ export class LightManager {
     return l;
   }
 
+  /** Drops lights that belonged to a place that was unloaded. */
+  remove(defs: LightDef[]) {
+    for (const d of defs) {
+      const i = this.lights.indexOf(d);
+      if (i >= 0) this.lights.splice(i, 1);
+    }
+  }
+
   update(t: number, focus: THREE.Vector3) {
     this.order.length = 0;
     this.lights.forEach((l, i) => {
