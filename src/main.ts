@@ -21,6 +21,8 @@ import { Quest, compass, SPIRE } from './quest';
 import { griotSong } from './ending';
 import { TouchControls, wantsTouch } from './touch';
 import { Quality } from './quality';
+import { Townsfolk, TALK_R } from './folk/townsfolk';
+import { TalkPanel } from './folk/talk';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -282,8 +284,13 @@ quest.onVictory = () => {
   showSong();
   saveNow();
 };
+// ---- The people of every village: talk, gossip, rumours of keys, side deeds ----
+const town = new Townsfolk(scene, continent, terrain, colliders, enemies, honour, council, quest);
+town.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
+const talk = new TalkPanel(town, () => player.root.position);
 ledger.sections.push(() => quest.ledger(player.root.position));
-worldMap.markers = () => quest.markers();
+ledger.sections.push(() => town.ledger());
+worldMap.markers = () => [...quest.markers(), ...town.markers()];
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
@@ -296,6 +303,14 @@ const act = {
   attack() {
     if (enemies.standoffLocked) enemies.standoffStrike(player);
     else player.attack();
+  },
+  /** Talks to the resident in reach, if any. */
+  talk() {
+    if (player.state === 'dead' || talk.open || enemies.standoffLocked) return false;
+    const f = town.nearest(player.root.position);
+    if (!f) return false;
+    talk.start(f);
+    return true;
   },
   standoff() {
     if (!enemies.standoffAvailable(player)) return false;
@@ -329,7 +344,7 @@ addEventListener('keydown', (e) => {
   }
   if (k === 'j') act.attack();
   // E calls a standoff while the prompt shows; otherwise it turns the camera.
-  if (k === 'e' && act.standoff()) keys.delete('e');
+  if (k === 'e' && (act.talk() || act.standoff())) keys.delete('e');
   if (k === 'k') player.parry();
   if (k === 'l') player.dash(moveDir);
   if (k === 'shift') shiftDownAt = clock.elapsedTime;
@@ -382,7 +397,7 @@ const touch = touchMode
       context: () => {
         if (player.state === 'dead') act.rise();
         else if (enemies.standoffLocked) act.attack();
-        else act.standoff();
+        else if (!act.talk()) act.standoff();
       },
       map: () => worldMap.toggle(),
       ledger: () => ledger.toggle(),
@@ -484,6 +499,7 @@ function updateHud() {
   );
   const so = enemies.standoff;
   let prompt = '';
+  let near: ReturnType<Townsfolk['nearest']> = null;
   if (player.state === 'dead') prompt = touch ? 'FALLEN' : 'FALLEN &middot; [R] RISE AGAIN';
   else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
   else if (so.phase === 'flash') prompt = touch ? 'STRIKE!' : 'STRIKE [J]';
@@ -491,6 +507,8 @@ function updateHud() {
   else if (clock.elapsedTime < calloutUntil) prompt = callout;
   else if (enemies.standoffAvailable(player)) prompt = touch ? 'STANDOFF OFFERED' : '[E] STANDOFF';
   else if (restoredAt >= 0 && clock.elapsedTime - restoredAt < 4) prompt = 'THE LAND REMEMBERS';
+  else if (!talk.open && (near = town.nearest(player.root.position))) prompt = `${touch ? '' : '[E] '}TALK &middot; ${near.name.toUpperCase()}, ${near.role.toUpperCase()}`;
+  else if (town.active) prompt = `DEED &middot; ${town.objective(player.root.position)}`;
   else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
     prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
   }
@@ -503,7 +521,9 @@ function updateHud() {
           ? 'STRIKE'
           : enemies.standoffAvailable(player)
             ? 'DUEL'
-            : null,
+            : !talk.open && town.nearest(player.root.position)
+              ? 'TALK'
+              : null,
   );
 }
 
@@ -616,6 +636,10 @@ function frame() {
     }
   }
   streamer.update(player.root.position);
+  town.update(dt, t, player.root.position, streamer.sites);
+  // Walking off ends a talk.
+  const speaking = talk.speaking;
+  if (speaking && (player.state === 'dead' || speaking.pos.distanceTo(player.root.position) > TALK_R + 2.5)) talk.close();
   updatePlace();
   worldMap.update(t, player.root.position);
   director.update(dt, player.root.position, restoration.restored);
@@ -691,6 +715,7 @@ function snapshot(): SaveData {
     councilTime: council.time,
     quest: quest.snapshot(),
     pylonBroken: pylon.broken,
+    folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values } },
   };
 }
 function saveNow() {
@@ -710,6 +735,8 @@ if (saved) {
   for (const [k, r] of saved.honour.regard) honour.regard.set(k, { ...r });
   council.replay(saved.councilTime);
   quest.restore(saved.quest);
+  for (const [site, deed, choice] of saved.folk?.done ?? []) town.done.set(site, { deed, choice });
+  for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
     pylon.shatter();
     restoration.begin(pylon.position);
@@ -808,13 +835,15 @@ const view = {
   terrain,
   hamlet,
   settlement,
-  world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent },
+  world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent, Townsfolk },
   honour,
   council,
   ledger,
   quest,
   quality,
   touch,
+  town,
+  talk,
   save: { snapshot, saveNow, clear: clearSave, enabled: savingEnabled() },
   get heroName() {
     return heroName;

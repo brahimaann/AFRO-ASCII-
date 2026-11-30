@@ -194,6 +194,25 @@ Kills feed the director's heat. **Honour** is different: it records what the wan
 
 ![The griot's ledger](docs/honour-ledger.png)
 
+## Townsfolk, rumours and side deeds
+
+Every village has people now: four residents, or six in a port, rolled from the settlement's seed. They come from Brahima's *Living World and NPC Narrative Bible*, which is the source for all of this (`src/folk/bible.json`, `src/folk/deeds.ts`).
+
+- **Names** follow each people's own grammar. Examples: a Manden given name and jamu; an Akan day-name "of the Oyoko clan"; an Ethiopian given name with the father's name and Ato or Wäyzero before it; a Kel Tagelmust name with "ag" or "welet" and the confederation. Generated villagers never carry a famous historical full name, and the lines carry no real years.
+- **Roles** come from the bible's village roles, such as a numu smith, a qene poet, a palenquera or an azalay guide.
+- **Talking.** Walk up to someone and press **E**, or TALK on a phone. You get a greeting chosen to favour the values that people holds most. Then you can ask:
+  - **[1] What news of the council?** The answer is either the bible's council gossip or what a real council member did lately.
+  - **[2] Have you heard of the Balafon keys?** A rumour from the key's people names a real key you don't yet know, with its distance and direction, and marks it on the chart.
+  - **[3] You look troubled.** One resident per village carries a side deed.
+- **Side deeds** are 26 of the bible's 36 dilemmas, at least one for each of the 11 peoples. Each one pits two good values against each other (Honour, Kin, Trade, Faith, Freedom). You choose which comes first, then do the task:
+  - **escort:** the asker walks with you to another village, marked `!` on the chart;
+  - **ransom:** clear a Collaborator camp of three, then go back to the asker;
+  - **settle a feud:** it is decided on the spot.
+
+  A finished deed gives Honour 10, or 14 if the value you chose is one that people holds most. It adds a point to what you put first, which the ledger shows. Afterwards the asker greets you with what the village remembers. Finished deeds are saved.
+
+![Talking with a tabot guardian in Aksum-Lalibela](docs/townsfolk.png)
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:
@@ -245,6 +264,8 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 - the portrait hint appears.
 
 `--shots` also refreshes docs/mobile.png.
+
+`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed.
 
 `npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 
