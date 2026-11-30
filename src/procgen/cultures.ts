@@ -51,6 +51,10 @@ export interface CultureProfile {
   /** Grass and reeds: 0..1 multiplier on how much grows. */
   grass: number;
   placeName(rand: () => number): string;
+  /** A person's name from this people (council members, townsfolk). */
+  personName(rand: () => number): string;
+  /** What this people calls its member on the Confederation council. */
+  seat: string;
   buildSettlement(sink: PartSink, ground: Ground, site: { x: number; z: number; rot: number; seed: number; kind: 'village' | 'town' }, seaward: THREE.Vector2): SettlementBuild;
   tree(sink: PartSink, at: THREE.Vector3, scale: number, seed: number): number;
 }
@@ -95,6 +99,8 @@ function mandenVillage(sink: PartSink, ground: Ground, site: { x: number; z: num
 const MANDEN_FIRST = ['Ka', 'Nia', 'Kri', 'Do', 'Si', 'Djen', 'Ke', 'Ba', 'Kou', 'Sa', 'Wa', 'Ti', 'Ma', 'Fa'];
 const MANDEN_MID = ['ra', 'ma', 'na', 'ba', 'la', 'ya', 'ko', 'ni', 'go', 'ri'];
 const MANDEN_END = ['ba', 'ni', 'na', 'koro', 'dougou', 'so', 'kan', 'la', 'ri', 'bougou'];
+const MANDEN_GIVEN = ['Fakoli', 'Sogolon', 'Kankou', 'Mamadi', 'Siriman', 'Nare', 'Balla', 'Kadiatou', 'Djeneba', 'Tiramakan', 'Nyuma', 'Assitan', 'Fanta', 'Moussa'];
+const MANDEN_CLAN = ['Keita', 'Traore', 'Diabate', 'Kouyate', 'Camara', 'Konate', 'Sissoko', 'Coulibaly', 'Diarra', 'Doumbia'];
 
 // ---------------------------------------------------------------- Freeman's Coast
 
@@ -170,6 +176,8 @@ function coastSettlement(
 
 const COAST_FIRST = ['Jubilee', 'Liberty', 'Canaan', 'Hope', "Freedmen's", 'Juneteenth', 'Tidewater', 'Second Line', 'Promise', 'Ring Shout', 'Deliverance', 'Gullah'];
 const COAST_END = ['Landing', 'Point', 'Bluff', 'Hammock', 'Creek', 'Quarter', 'Reach', 'Harbor', 'Crossing'];
+const COAST_GIVEN = ['Josephine', 'Ezekiel', 'Delia', 'Solomon', 'Hattie', 'Isaiah', 'Clementine', 'Augustus', 'Ruby', 'Moses', 'Odessa', 'Lucius'];
+const COAST_FAMILY = ['Freeman', 'Gadsden', 'Middleton', 'Grimes', 'Weston', 'Bennett', 'Cuffee', 'Hightower', 'Pinckney', 'Jubilee'];
 
 export const CULTURES: Record<CultureId, CultureProfile> = {
   'wagadu-manden': {
@@ -186,6 +194,8 @@ export const CULTURES: Record<CultureId, CultureProfile> = {
     placeName(rand) {
       return (pick(rand, MANDEN_FIRST) + (rand() < 0.5 ? pick(rand, MANDEN_MID) : '') + pick(rand, MANDEN_END)).toUpperCase();
     },
+    personName: (rand) => `${pick(rand, MANDEN_GIVEN)} ${pick(rand, MANDEN_CLAN)}`,
+    seat: 'Kuntigi',
     buildSettlement: (sink, ground, site) => mandenVillage(sink, ground, site),
     tree(sink, at, scale, seed) {
       registerTreeParts();
@@ -206,6 +216,8 @@ export const CULTURES: Record<CultureId, CultureProfile> = {
     placeName(rand) {
       return `${pick(rand, COAST_FIRST)} ${pick(rand, COAST_END)}`.toUpperCase();
     },
+    personName: (rand) => `${pick(rand, COAST_GIVEN)} ${pick(rand, COAST_FAMILY)}`,
+    seat: 'Elder',
     buildSettlement: (sink, ground, site, seaward) => coastSettlement(sink, ground, site, seaward),
     tree(sink, at, scale, seed) {
       registerTreeParts();

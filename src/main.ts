@@ -14,6 +14,9 @@ import { Continent, worldSeed } from './procgen/continent';
 import { WorldStreamer } from './procgen/stream';
 import { CULTURES } from './procgen/cultures';
 import { WorldMap } from './worldMap';
+import { Honour, DEEDS } from './honour';
+import { Council } from './council';
+import { Ledger } from './ledger';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
@@ -160,6 +163,9 @@ const combat = {
     screenFlash('#C9A15A', 0.85);
     callOut('BLINDED', 1.2);
   },
+  onDuelWon(c: { position: THREE.Vector3 }) {
+    honour.record(clock.elapsedTime, c.position.x, c.position.z, 'AN HONEST DUEL', DEEDS.standoff);
+  },
   /** A parried spark rig bursts: white-blue ring, embers, a hard freeze. */
   onOverload(at: THREE.Vector3) {
     combat.freeze(0.1);
@@ -189,6 +195,33 @@ director.onClash = (s, at) => {
   const other = s.rival ? SkirmishDirector.label(s.rival.kind) : s.faction === 'silence' ? 'THE UNDERWORLD' : 'THE IRON SILENCE';
   callOut(`SKIRMISH &middot; ${SkirmishDirector.label(s.kind)} vs ${other}`, 2.2);
 };
+
+// ---- Honour: the wanderer's deeds, and the council's own ----
+const honour = new Honour(
+  (x, z) => continent.culture(x, z),
+  (x, z) => [
+    ...streamer.sites.map((s) => ({ x: s.x, z: s.z, r: s.kind === 'town' ? 55 : 38, name: s.name, culture: s.culture })),
+    ...settlement.sites
+      .filter((s) => s.kind !== 'gate')
+      .map((s) => ({ x: s.x, z: s.z, r: 24, name: s.kind === 'hamlet' ? 'THE EAST HAMLET' : 'A HOME VILLAGE', culture: continent.culture(s.x, s.z) })),
+  ].filter((p) => Math.hypot(p.x - x, p.z - z) < 80),
+);
+honour.onDeed = (d) => {
+  const sign = d.brutality ? `BRUTALITY +${d.brutality}` : `HONOUR +${d.honour}`;
+  callOut(`${d.text} &middot; ${sign}`, 1.8);
+};
+// Brutality draws more squads: word of a killer travels.
+director.extraHeat = () => honour.brutality * 0.5;
+const council = new Council(continent.seed);
+council.onHead = (now) => {
+  callOut(`THE COUNCIL &middot; ${CULTURES[now.people].name.replace("'", '&#39;')} NOW HEADS IT`, 3);
+};
+council.onDeed = (d, seat) => {
+  // Word from the capital, when nothing louder is on screen.
+  if (clock.elapsedTime < calloutUntil) return;
+  callOut(`WORD FROM THE CAPITAL &middot; ${seat.title.toUpperCase()} ${seat.name.toUpperCase()} ${d.honour > 0 ? '+' : ''}${d.honour}`, 2.4);
+};
+const ledger = new Ledger(honour, council);
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora' };
 const SHIFT_TAP = 0.18;
@@ -227,6 +260,7 @@ addEventListener('keydown', (e) => {
   // Look-dev toggles: P = palette hue lock, B = woodblock bands.
   if (k === 'm') audio.toggleMute();
   if (k === 'n') worldMap.toggle();
+  if (k === 'h') ledger.toggle();
   if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
   if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
@@ -275,6 +309,7 @@ resize();
 // ---- HUD: HP, nyama, stance and a prompt slot in the top bar ----
 const hud = {
   hp: document.getElementById('hp')!,
+  honour: document.getElementById('honour')!,
   nyama: document.getElementById('nyama')!,
   stance: document.getElementById('stance')!,
   prompt: document.getElementById('prompt')!,
@@ -291,6 +326,7 @@ function bar(v: number, max: number) {
 }
 function updateHud() {
   setHud('hp', `HP <b>${bar(player.hp, MAX_HP)}</b> ${String(Math.ceil(player.hp)).padStart(3)}`);
+  setHud('honour', `HONOUR <b>${String(honour.honour).padStart(3)}</b>${honour.brutality ? ` &middot; SHADOW ${honour.brutality}` : ''}`);
   setHud('nyama', `NYAMA <b>${bar(player.nyama, MAX_NYAMA)}</b> ${String(Math.floor(player.nyama)).padStart(3)}`);
   const order: Stance[] = ['djembe', 'talking_drum', 'kora'];
   setHud(
@@ -403,6 +439,7 @@ function frame() {
       ringLights.trigger(pylon.position, '#F2C94C', 80, 5.0, 2.0, 0.9);
       ascii.glitchFrames = 2;
       restoredAt = clock.elapsedTime;
+      honour.record(clock.elapsedTime, pylon.position.x, pylon.position.z, 'THE LAND REMEMBERS', DEEDS.pylon);
     }
     if (pylon.hp < pylonHp) {
       // Blade on iron: same connect feedback as an enemy hit.
@@ -415,6 +452,9 @@ function frame() {
   worldMap.update(t, player.root.position);
   director.update(dt, player.root.position, restoration.restored);
   enemies.update(dt, t, player, combat.chordFired, camera);
+  honour.judgeKills(t, enemies.list, SkirmishDirector.crew);
+  council.update(dt);
+  ledger.update(t);
   // Everyone stands on the procedural terrain (and wades in the river).
   const pr = player.root.position;
   pr.y = terrain.heightAt(pr.x, pr.z);
@@ -500,6 +540,9 @@ const view = {
   hamlet,
   settlement,
   world: { continent, streamer, map: worldMap, cultures: CULTURES },
+  honour,
+  council,
+  ledger,
   /** Moves the hero and builds the land around him at once (tests, screenshots). */
   teleport(x: number, z: number) {
     player.root.position.set(x, terrain.heightAt(x, z), z);

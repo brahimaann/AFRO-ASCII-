@@ -185,8 +185,11 @@ export class SkirmishDirector {
     return Math.abs(p.x) < 95 && Math.abs(p.z) < 95 && Math.hypot(p.x - this.o.outpost.x, p.z - this.o.outpost.y) > this.o.outpostR;
   }
 
+  /** Extra heat from outside the director: the hero's Brutality. */
+  extraHeat = () => 0;
+
   get heat() {
-    return this.kills + (this.restored ? 6 : 0) + this.time / 90;
+    return this.kills + (this.restored ? 6 : 0) + this.time / 90 + this.extraHeat();
   }
 
   get tier() {
@@ -380,6 +383,11 @@ export class SkirmishDirector {
     this.budget = 4;
     this.tick = 0;
     this.pending = null;
+  }
+
+  /** Who an Underworld fighter of this kind runs with, for HUD callouts. */
+  static crew(kind: Kind) {
+    return kind === 'tough' ? 'ZOGOS' : kind === 'raider' ? 'SEA PEOPLE' : kind === 'scavenger' ? 'REBELS' : 'UNDERWORLD';
   }
 
   /** Squad label for HUD callouts. */

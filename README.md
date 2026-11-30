@@ -132,6 +132,22 @@ The world is no longer a fixed map. Every new game rolls a fresh continent, **Al
 
 ![The N map: savanna, dunes, the coast marsh, the shore and the sea](docs/alkebulan-map.png)
 
+## Honour and the council
+
+Kills feed the director's heat. **Honour** is different: it records what the wanderer's deeds mean (`src/honour.ts`). Press **H** for the griot's ledger.
+
+- **His deeds:** breaking a pylon (+12), winning a standoff (+6), felling the Iron Silence (+2), felling it while it fights an Underworld crew (+3 more, "stood with the Zogos"), and felling attackers inside a village (+1, "defended").
+- **Brutality:** cutting down an Underworld fighter who never raised a hand to him (+4). Fighting back against a crew that attacks him is neither. Brutality also adds heat, so word of a killer brings more squads.
+- **Regard:** each deed also lands with the people whose land it happened on, so each people's view of him is earned where they can see it.
+- **The council (`src/council.ts`):** every people sits one member at Kumbi-Sankore. Each member's Honour comes from **their own deeds**, never the wanderer's: every 45 to 90 s of game time one of them acts (upholds the Manden Charter, shelters refugees, takes Iron Silence money, silences a griot), weighted by their integrity and their people's values. **The people whose member holds the most Honour heads the council**, and the headship changes hands when that changes. The council and its chronicle replay with the seed.
+- **HUD:** Honour sits beside Nyama, with Shadow when Brutality is non-zero. Word from the capital and changes of headship show as callouts.
+
+![The griot's ledger](docs/honour-ledger.png)
+
+## Playtest
+
+`npm run build`, then `npx vite preview --port 4173` and `npm run test:feel`. It runs headless Chromium with `?director=off&seed=42` and checks walking, stances, the chord, a timed parry, an unparried strike, the pylon, the standoff, Honour and Brutality deeds, the council and the ledger, with no console errors. `--only parry,standoff` runs just those.
+
 ## Animation: mocap-ready hero
 
 The hero now moves on a 19-joint skeleton with Mixamo joint names (`src/anim/rig.json`). His body parts are rigid shapes on the joints, which stay crisp as glyphs.
