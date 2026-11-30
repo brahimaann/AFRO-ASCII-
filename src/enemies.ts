@@ -208,6 +208,12 @@ export class Enemy {
   aggro = true;
   /** Outpost guards: the garrison and its paid bandit lookouts don't fight each other. */
   truce = false;
+  /**
+   * An Underworld crew's stance toward the hero, set by the land's Heat
+   * (heat.ts): allies never go for him, the wary only when he comes close,
+   * the hostile on sight. Once he strikes one, it is hostile.
+   */
+  standing: 'hostile' | 'wary' | 'ally' = 'hostile';
   /** Who landed the killing blow. */
   killedBy: 'player' | 'npc' | null = null;
   /** The hero has struck it at least once. */
@@ -900,7 +906,7 @@ export class EnemyManager {
           break;
         }
         case 'combat': {
-          const chase = playerAlive && e.aggro && dist <= 30;
+          const chase = playerAlive && e.aggro && dist <= 30 && (e.grudge === 'player' || e.standing === 'hostile' || (e.standing === 'wary' && dist <= e.a.near * 1.5));
           const foe = this.chooseFoe(e, dist, chase);
           e.foe = foe;
           if (!foe && !chase) {
@@ -1001,7 +1007,9 @@ export class EnemyManager {
 
   /** View cone plus all-round awareness; noisy players (sprint, attacks) are heard further. */
   private sees(e: Enemy, toP: THREE.Vector3, dist: number, player: Player) {
+    if (e.grudge !== 'player' && e.standing === 'ally') return false;
     if (dist <= e.a.near) return true;
+    if (e.grudge !== 'player' && e.standing === 'wary') return false;
     const loud = player.state === 'attack' || Math.hypot(player.velocity.x, player.velocity.z) > 8;
     if (dist > e.a.sight) {
       if (loud && dist < e.a.sight * 1.4 && e.kind !== 'captain') {

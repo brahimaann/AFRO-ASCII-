@@ -23,6 +23,7 @@ import { TouchControls, wantsTouch } from './touch';
 import { Quality } from './quality';
 import { Townsfolk, TALK_R } from './folk/townsfolk';
 import { TalkPanel } from './folk/talk';
+import { RegionalHeat } from './heat';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -221,6 +222,18 @@ const honour = new Honour(
 honour.onDeed = (d) => {
   const sign = d.brutality ? `BRUTALITY +${d.brutality}` : `HONOUR +${d.honour}`;
   callOut(`${d.text} &middot; ${sign}`, 1.8);
+  heat.fromDeed(d);
+};
+// ---- Heat: how hard the Iron Silence presses on each land, and how the crews there take the wanderer ----
+const heat = new RegionalHeat(continent.seed, continent, terrain);
+heat.onBand = (people, now) => {
+  const name = CULTURES[people].name.replace("'", '&#39;');
+  const say = now === 'crackdown' ? 'CRACKDOWN &middot; THE CREWS PUT A PRICE ON YOUR HEAD' : now === 'calm' ? 'THE SILENCE EASES &middot; THE CREWS CALL YOU FRIEND' : 'WATCHED &middot; THE CREWS KEEP THEIR DISTANCE';
+  callOut(`${name} &middot; ${say}`, 3);
+};
+heat.onWild = (kind, b) => {
+  const who = SkirmishDirector.label(kind);
+  callOut(kind === 'patrol' ? `${who} ON THE ROAD` : `${who} ON THE ROAD &middot; ${b === 'calm' ? 'ALLIES HERE' : b === 'watched' ? 'WARY OF YOU' : 'HUNTING YOU'}`, 2.2);
 };
 // Brutality draws more squads: word of a killer travels.
 director.extraHeat = () => honour.brutality * 0.5;
@@ -290,6 +303,8 @@ town.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
 const talk = new TalkPanel(town, () => player.root.position);
 ledger.sections.push(() => quest.ledger(player.root.position));
 ledger.sections.push(() => town.ledger());
+ledger.sections.push(() => heat.ledger());
+town.heatAt = (x, z) => heat.at(x, z);
 worldMap.markers = () => [...quest.markers(), ...town.markers()];
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
@@ -477,7 +492,8 @@ function bar(v: number, max: number) {
 }
 function updateHud() {
   setHud('hp', `HP <b>${bar(player.hp, MAX_HP)}</b> ${String(Math.ceil(player.hp)).padStart(3)}`);
-  setHud('honour', `HONOUR <b>${String(honour.honour).padStart(3)}</b>${honour.brutality ? ` &middot; SHADOW ${honour.brutality}` : ''}`);
+  const h = Math.round(heat.at(player.root.position.x, player.root.position.z));
+  setHud('honour', `HONOUR <b>${String(honour.honour).padStart(3)}</b>${honour.brutality ? ` &middot; SHADOW ${honour.brutality}` : ''} &middot; HEAT <b class="${h >= 65 ? 'hot' : ''}">${h}</b>`);
   const pp = player.root.position;
   const next = quest.nextKey(pp.x, pp.z);
   setHud(
@@ -643,6 +659,7 @@ function frame() {
   updatePlace();
   worldMap.update(t, player.root.position);
   director.update(dt, player.root.position, restoration.restored);
+  heat.update(dt, player.root.position, enemies, director, director.enabled);
   enemies.update(dt, t, player, combat.chordFired, camera);
   honour.judgeKills(t, enemies.list, SkirmishDirector.crew);
   council.update(dt);
@@ -716,6 +733,7 @@ function snapshot(): SaveData {
     quest: quest.snapshot(),
     pylonBroken: pylon.broken,
     folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values }, roads: [...town.roadSeen] },
+    heat: heat.snapshot(),
   };
 }
 function saveNow() {
@@ -737,6 +755,7 @@ if (saved) {
   quest.restore(saved.quest);
   for (const [site, deed, choice] of saved.folk?.done ?? []) town.done.set(site, { deed, choice });
   for (const id of saved.folk?.roads ?? []) town.roadSeen.add(id);
+  if (saved.heat) heat.restore(saved.heat);
   for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
     pylon.shatter();
@@ -837,6 +856,7 @@ const view = {
   hamlet,
   settlement,
   world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent, Townsfolk },
+  heat,
   honour,
   council,
   ledger,

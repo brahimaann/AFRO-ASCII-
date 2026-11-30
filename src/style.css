@@ -47,6 +47,11 @@ body {
   font-weight: normal;
 }
 
+/* Heat at crackdown: the land is hot. */
+#hud .stat b.hot {
+  color: #e0573f;
+}
+
 #hud .stance {
   color: #3a4f7a;
   white-space: pre;

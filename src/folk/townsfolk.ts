@@ -14,6 +14,7 @@ import { compass, type Quest } from '../quest';
 import BIBLE from './bible.json';
 import { DEEDS, type SideDeed, type DeedChoice } from './deeds';
 import { VIGNETTES, type Vignette } from './vignettes';
+import { faultLineFor } from './faultLines';
 
 /**
  * Townsfolk: the people of every village, from the NPC narrative bible.
@@ -60,6 +61,8 @@ export interface Folk {
   road?: { v: Vignette; side: 0 | 1 };
   /** Who they are among, when not a people of the Confederation (the Zogos). */
   from?: string;
+  /** Their side of the village's fault line. */
+  side: 0 | 1;
 }
 
 /** A roadside fire and the two travellers at it. */
@@ -143,6 +146,8 @@ export class Townsfolk {
   /** Finished deeds by settlement id: which deed, which choice. */
   readonly done = new Map<string, { deed: number; choice: 0 | 1 }>();
   active: ActiveDeed | null = null;
+  /** The Iron Silence's Heat where a village stands (heat.ts); 0 if unknown. */
+  heatAt: (x: number, z: number) => number = () => 0;
   /** Roadside scenes the wanderer has sat through, by vignette id. */
   readonly roadSeen = new Set<number>();
   camp: RoadCamp | null = null;
@@ -232,7 +237,7 @@ export class Townsfolk {
       root.position.copy(pos);
       root.rotation.y = r() * Math.PI * 2;
       this.scene.add(root);
-      const f: Folk = { id, site: s, name, role, roleDesc, pos, root, deed: isAsker ? deed : null, heardRumour: false };
+      const f: Folk = { id, site: s, name, role, roleDesc, pos, root, deed: isAsker ? deed : null, heardRumour: false, side: (i % 2) as 0 | 1 };
       if (this.active?.giver.id === id) {
         // Out on an escort with the wanderer.
         root.visible = !this.active.companion;
@@ -242,6 +247,32 @@ export class Townsfolk {
     }
   }
 
+
+
+  // ---------------------------------------------------------------- fault lines
+
+  /** Which side of the village's fault line a resident stands on, as a name. */
+  sideOf(f: Folk): string | null {
+    if (f.road) return null;
+    const fl = faultLineFor(f.site.culture, f.site.seed);
+    return fl ? (f.side === 0 ? fl.a : fl.b).name : null;
+  }
+
+  /** What a resident says of the quarrel that splits the village. */
+  fault(f: Folk): string {
+    const fl = faultLineFor(f.site.culture, f.site.seed);
+    if (!fl) return 'We argue like any village. Nothing worth your time.';
+    const mine = f.side === 0 ? fl.a : fl.b;
+    const other = f.side === 0 ? fl.b : fl.a;
+    if (this.done.has(f.site.id)) {
+      return `${fl.title}. We were split, ${mine.name} and ${other.name}. Since you stood with this village, both sides sit at one fire. We still argue, but over the same pot.`;
+    }
+    const flare =
+      this.heatAt(f.site.x, f.site.z) >= 65
+        ? ' And with the Silence pressing this hard, it gets worse every day. People say things they cannot take back.'
+        : '';
+    return `${fl.title}. I stand with ${mine.name}. "${mine.says}" Ask ${other.name} and you will hear the other half.${flare}`;
+  }
 
   // ---------------------------------------------------------------- road
 
@@ -336,6 +367,7 @@ export class Townsfolk {
         deed: null,
         heardRumour: false,
         road: { v, side },
+        side,
         from: tr.people === 'underworld' ? 'the Zogos of the city underworld' : undefined,
       });
     }
