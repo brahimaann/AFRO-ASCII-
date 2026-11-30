@@ -12,7 +12,8 @@
     "test:feel": "node tools/combat-feel.mjs",
     "test:touch": "node tools/touch-check.mjs",
     "test:save": "node tools/save-check.mjs",
-    "test:folk": "node tools/folk-check.mjs"
+    "test:folk": "node tools/folk-check.mjs",
+    "test:heat": "node tools/heat-check.mjs"
   },
   "dependencies": {
     "fastnoise-lite": "^1.1.1",

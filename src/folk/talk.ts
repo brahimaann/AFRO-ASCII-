@@ -67,7 +67,9 @@ export class TalkPanel {
 
   private setHead(f: Folk) {
     const people = f.from ?? CULTURES[f.site.culture].name;
-    this.head.innerHTML = `<b>${esc(f.name.toUpperCase())}</b> &middot; ${esc(f.role)}<span>${esc(f.roleDesc)}${f.roleDesc ? ' &middot; ' : ''}${esc(people)}</span>`;
+    const side = this.town.sideOf(f);
+    const sub = [f.roleDesc, people, side ? `with ${side}` : ''].filter(Boolean).map(esc).join(' &middot; ');
+    this.head.innerHTML = `<b>${esc(f.name.toUpperCase())}</b> &middot; ${esc(f.role)}<span>${sub}</span>`;
   }
 
   /**
@@ -125,6 +127,7 @@ export class TalkPanel {
     const c: { label: string; run: () => void }[] = [];
     c.push({ label: 'What news of the council?', run: () => this.say(this.town.gossip(f)) });
     c.push({ label: 'Have you heard of the Balafon keys?', run: () => this.say(this.town.rumour(f, this.hero())) });
+    c.push({ label: 'What divides this village?', run: () => this.say(this.town.fault(f)) });
     const state = this.town.deedState(f);
     if (state === 'offer') c.push({ label: `You look troubled. (${f.deed!.title})`, run: () => this.offer() });
     if (state === 'mine') {

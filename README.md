@@ -230,6 +230,37 @@ The bible's twelve roadside vignettes are on the road now (`src/folk/vignettes.t
 
 ![A ring shout leader at a roadside fire](docs/roadside.png)
 
+## Heat and fault lines
+
+**Heat** (`src/heat.ts`) is how hard the Iron Silence presses on each people's land, from 0 to 100. Each land starts at its own level, rolled from the seed, and the HUD shows the Heat where you stand next to Honour. Press **H** for every land's Heat.
+
+- **What raises it**, in the land where it happens:
+  - Brutality: +10, because word of a killer travels;
+  - breaking a pylon: +20;
+  - taking a key: +12;
+  - winning a duel: +4;
+  - striking the Silence: +2.
+- **What lowers it:**
+  - a side deed: -15;
+  - sharing a roadside fire: -5;
+  - defending a village: -2;
+  - Hudas's fall: -30 in every land.
+- **Drift:** Heat moves back toward the land's own level by one point every 40 s.
+- **The crews follow the Heat.** The Zogos, Sea People and Rebels take the wanderer according to the Heat of the land they stand in:
+  - **calm** (under 30): they are **allies**. They never go for him, and they still fall on any Silence patrol they meet.
+  - **watched** (30 to 64): they are **wary** and only fight if he comes too close.
+  - **crackdown** (65 and over): there is a price on his head, so they **attack on sight**.
+  - Strike one of a crew and the whole crew turns on him, whatever the Heat. A callout tells you when a land changes band.
+- **Squads on the open road:** away from the outpost, the open road sends squads past him every so often. The hotter the land, the more often they come, and the more of them are Iron Silence patrols.
+
+**Fault lines** (`src/folk/faultLines.ts`): the bible says no people is one mind. Every village is split along one of two old quarrels of its people, rolled from its seed. Examples:
+- rist farmers against gult lords in Aksum-Lalibela;
+- stone town against mud town on the Swahili coast;
+- truce brokers against the unyielding in Angola Janga;
+- the jamat against the writ courts in Janjira-Habsha.
+
+Each resident stands on one side, which shows in the talk panel. Ask **What divides this village?** to hear their half. Under crackdown the quarrel flares. Once you have done the village's side deed, both sides "sit at one fire".
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:
@@ -282,7 +313,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 `--shots` also refreshes docs/mobile.png.
 
-`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed.
+`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, and that Heat is saved.
 
 `npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 

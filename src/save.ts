@@ -31,6 +31,8 @@ export interface SaveData {
   quest: { phase: QuestPhase; keys: { known: boolean; taken: boolean }[]; letters: string[] };
   pylonBroken: boolean;
   /** Side deeds done (settlement id, deed id, choice), what the wanderer put first, roadside scenes heard. Older saves lack it. */
+  /** Iron Silence Heat by land (heat.ts). Older saves lack it. */
+  heat?: [CultureId, number][];
   folk?: { done: [string, number, 0 | 1][]; values: Record<string, number>; roads?: number[] };
 }
 
