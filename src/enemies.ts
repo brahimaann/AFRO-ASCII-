@@ -47,7 +47,7 @@ const deg = THREE.MathUtils.degToRad;
  * the enforcer and captain are Collaborator troops in Iron Silence armour,
  * whose sound-dampening plates shrug off the Silencing Chord.
  */
-const ARCH: Record<Kind, Archetype> = {
+export const ARCH: Record<Kind, Archetype> = {
   scout: {
     label: 'BANDIT SCOUT',
     hp: 40, posture: 30, walk: 2.2, run: 5.8, radius: 0.6,
@@ -166,7 +166,8 @@ class SlamTelegraph {
 export class Enemy {
   readonly root = new THREE.Group();
   readonly velocity = new THREE.Vector3();
-  readonly a: Archetype;
+  /** Its archetype (copied and strengthened for unique foes such as Hudas). */
+  a: Archetype;
   state: AIState = 'patrol';
   stateTime = 0;
   hp: number;
@@ -722,7 +723,11 @@ export class EnemyManager {
     return r.position.distanceTo(e.position) < distP * 0.8 ? r : null;
   }
 
+  /** A unique foe who takes the captain's place in the standoff (Hudas, at the Spire). */
+  duelist: Enemy | null = null;
+
   get captain() {
+    if (this.duelist && this.duelist.alive) return this.duelist;
     return this.list.find((e) => e.kind === 'captain')!;
   }
 

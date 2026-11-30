@@ -11,6 +11,23 @@ const W = 74;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/'/g, '&#39;');
 const cap = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase());
 
+/** Breaks a long row at spaces, indenting what follows. */
+function wrap(row: string): string[] {
+  if (row.length <= W) return [row];
+  const lead = row.match(/^\s*/)![0];
+  const out: string[] = [];
+  let line = lead;
+  for (const w of row.trim().split(' ')) {
+    if (line.trim() && line.length + 1 + w.length > W) {
+      out.push(line);
+      line = lead + '  ';
+    }
+    line += (line.trim() ? ' ' : '') + w;
+  }
+  out.push(line);
+  return out;
+}
+
 export class Ledger {
   readonly el: HTMLPreElement;
   /** More sections (the quest adds its own). */
@@ -61,7 +78,7 @@ export class Ledger {
       }
     }
     for (const s of this.sections) {
-      const rows = s();
+      const rows = s().flatMap((r) => wrap(r));
       if (rows.length) out.push(rule, ...rows);
     }
     out.push(rule);
@@ -70,6 +87,9 @@ export class Ledger {
       const head = s.people === this.council.head ? '★' : ' ';
       out.push(`${head} ${CULTURES[s.people].name.padEnd(20)} ${`${s.title} ${s.name}`.padEnd(26)} ${bar(s.honour, 100, 14)} ${String(s.honour).padStart(3)}`);
     }
+    const m = this.council.marshal;
+    if (m.unmasked) out.push(`  THE HOST    HUDAS, who called himself Marshal ${m.name}: unmasked at the Solar Spire`);
+    else out.push(`  THE HOST    ${`Marshal ${m.name}`.padEnd(26)} ${bar(m.honour, 100, 14)} ${String(m.honour).padStart(3)}  (no people's seat)`);
     const lead = this.council.seat(this.council.head);
     out.push(`  ★ ${cap(CULTURES[lead.people].name)} heads the council.`);
     out.push('');

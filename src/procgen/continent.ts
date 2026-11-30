@@ -31,6 +31,8 @@ const SEA_FLOOR = -2.2;
 const MARSH_Y = 0.3;
 /** Settlements are scattered on a jittered grid of this pitch. */
 const SITE_CELL = 150;
+/** The Solar Spire, the one fixed landmark of Alkebulan: here on every seed. */
+export const SPIRE = new THREE.Vector2(70, -330);
 /** No streamed settlement this close to the hand-built outpost. */
 const HOME_R = 140;
 /** Freeman's Coast runs this far each way along the shore from the outpost. */
@@ -378,6 +380,7 @@ export class Continent {
       const clear =
         Math.hypot(x, z + 10) > HOME_R &&
         Math.hypot(x - this.port.x, z - this.port.z) > 110 &&
+        Math.hypot(x - SPIRE.x, z - SPIRE.y) > 90 &&
         riverDist(x, z) > 30 &&
         r.shore < -45 &&
         this.flatEnough(x, z);

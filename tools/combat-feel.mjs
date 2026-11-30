@@ -222,11 +222,11 @@ await check('council', 'Council: seats act on their own; most Honour heads it', 
   const r = await g(() => {
     const { council, honour } = window.game;
     const hero = honour.honour;
-    const n0 = council.chronicle.length;
+    const n0 = council.chronicle.length + council.marshalDeeds.length;
     council.advance(40);
     const top = Math.max(...council.seats.map((s) => s.honour));
     return {
-      deeds: council.chronicle.length - n0,
+      deeds: council.chronicle.length + council.marshalDeeds.length - n0,
       headOk: council.seat(council.head).honour === top,
       heroSame: honour.honour === hero,
       seats: council.seats.map((s) => `${s.people}:${s.honour}`).join(' '),
@@ -312,6 +312,69 @@ await check('masenqo', 'Masenqo: locked, taught in Aksum-Lalibela, strikes at ra
   );
   assert(r.ok, JSON.stringify(r));
   return `taught at ${site}; hit at ${r.dist} m (${r.hp0} -> ${r.hp})`;
+});
+
+await check('keys', 'Seven keys in seven peoples\u2019 lands, the first one known', () =>
+  g(() => {
+    const q = window.game.quest;
+    const peoples = new Set(q.keys.map((k) => k.people));
+    if (q.keys.length !== 7 || peoples.size !== 7 || peoples.has('wagadu-manden')) throw new Error([...peoples].join());
+    if (q.keys.filter((k) => k.known).length !== 1) throw new Error('known ' + q.keys.filter((k) => k.known).length);
+    if (window.game.council.marshal.unmasked) throw new Error('Hudas unmasked at the start');
+    return q.keys.map((k) => `${k.site.name} (${k.people})`).join(', ');
+  }),
+);
+
+/** Walks the hero to a key, cuts down its guards and waits until it is taken. */
+const takeKey = async (i) => {
+  await g((i) => {
+    const k = window.game.quest.keys[i];
+    window.game.teleport(k.x + 10, k.z + 10);
+  }, i);
+  await until((i) => window.game.quest.keys[i].guarded, i, 30000);
+  await g((i) => {
+    const { quest, player, terrain } = window.game;
+    const k = quest.keys[i];
+    for (const e of quest.keys[i].guards) e.hit(99999, 0);
+    player.root.position.set(k.x + 1.5, terrain.heightAt(k.x + 1.5, k.z), k.z + 1.5);
+  }, i);
+  await until((i) => window.game.quest.keys[i].taken, i, 30000);
+};
+
+await check('key', 'Taking a key: guards, Honour +8, a letter, the next key revealed, an ambush', async () => {
+  const h0 = await g(() => window.game.honour.honour);
+  await takeKey(0);
+  const r = await g(() => {
+    const q = window.game.quest;
+    return { found: q.found, letters: q.letters.length, known: q.keys.filter((k) => k.known).length, h: window.game.honour.honour, ambush: q.ambushAt };
+  });
+  // Silence guards felled (+2 each) and the key itself (+8).
+  assert(r.found === 1 && r.letters === 1 && r.known >= 2 && r.ambush > 0, JSON.stringify(r));
+  assert(r.h - h0 >= 8, `honour ${h0} -> ${r.h}`);
+  return `found ${r.found}, ${r.known} known, honour ${h0} -> ${r.h}`;
+});
+
+await check('hudas', 'All seven keys, the Marshal unmasked at the Spire, the duel, the griot\u2019s song', async () => {
+  for (let i = 1; i < 7; i++) await takeKey(i);
+  assert((await g(() => window.game.quest.phase)) === 'return', 'not all keys');
+  const marshal = await g(() => window.game.council.marshal.name);
+  await g(() => window.game.teleport(70, -305));
+  await until(() => window.game.quest.phase === 'duel', null, 30000);
+  const r = await g(() => {
+    const { quest, council, enemies, player } = window.game;
+    const h = quest.hudas;
+    return { unmasked: council.marshal.unmasked, label: h.a.label, hp: h.hp, duelist: enemies.captain === h, standoff: enemies.standoffAvailable(player) || h.position.distanceTo(player.root.position) };
+  });
+  assert(r.unmasked && r.label === 'HUDAS' && r.duelist, JSON.stringify(r));
+  await g(() => {
+    const { quest } = window.game;
+    quest.hudas.hit(99999, 0);
+  });
+  await until(() => !document.querySelector('#ending').hidden, null, 30000);
+  const song = await g(() => document.querySelector('#ending').textContent);
+  assert(song.includes(marshal) && song.includes('Hudas'), song.slice(0, 200));
+  await page.screenshot({ path: process.env.FEEL_SHOTS ? `${process.env.FEEL_SHOTS}/ending.png` : '/dev/null' }).catch(() => {});
+  return `Marshal ${marshal} unmasked (Hudas ${r.hp} HP); song of ${song.split('\n').length} lines`;
 });
 
 await check('errors', 'No console or page errors', async () => {
