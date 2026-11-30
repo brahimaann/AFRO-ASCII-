@@ -262,7 +262,7 @@ void main() {
   // Cloth, canopies and rags wrap the light (half-Lambert); banco and beams
   // keep hard faceted Lambert so their planes read as separate bands.
   float nd = dot(n, uMoon);
-  bool soft = uMat == ${MAT.cloth.toFixed(1)} || uMat == ${MAT.leaves.toFixed(1)} || uMat == ${MAT.rags.toFixed(1)};
+  bool soft = uMat == ${MAT.cloth.toFixed(1)} || uMat == ${MAT.leaves.toFixed(1)} || uMat == ${MAT.rags.toFixed(1)} || uMat == ${MAT.moss.toFixed(1)};
   float diffuse = (soft && uBands > 0.5) ? pow(nd * 0.5 + 0.5, 2.0) : max(nd, 0.0);
   float moon = diffuse * shade;
   // Flat ground takes less moon so it sits under its value cap instead of

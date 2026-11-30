@@ -330,7 +330,7 @@ export class PathField {
 }
 
 /** A strip draped on the terrain along a line; motif glyphs come from the plaza material. */
-function pathStrip(line: THREE.Vector2[], width: number, terrain: Terrain): THREE.BufferGeometry {
+export function pathStrip(line: THREE.Vector2[], width: number, terrain: Terrain): THREE.BufferGeometry {
   const pos: number[] = [];
   const nrm: number[] = [];
   const idx: number[] = [];

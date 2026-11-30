@@ -113,3 +113,19 @@ body {
   opacity: 0;
   z-index: 5;
 }
+
+/* The wanderer's map (N): a parchment chart of Alkebulan drawn in text. */
+#worldmap {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  padding: 14px 18px;
+  background: rgba(8, 8, 10, 0.92);
+  border: 1px solid #3a4f7a;
+  color: #e6dfd3;
+  font: 12px/13px 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  white-space: pre;
+  z-index: 5;
+}

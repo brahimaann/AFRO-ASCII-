@@ -10,7 +10,7 @@ import { MAT, ROWS, ROW_NAMES, ATLAS_COLS, rowIndex, buildGlyphAtlas, type RowNa
 export const CELL_W = 7;
 export const CELL_H = 9;
 
-const MAX_MATS = 20;
+const MAX_MATS = 24;
 const MAX_FIRES = 8;
 
 interface Look {
@@ -58,6 +58,11 @@ const LOOKS: Record<number, Look> = {
   [MAT.bank]: { row: 'bank', dark: '#0B0E18', light: '#B9A98C' },
   // Footpaths: the palest ground, so the network reads from a distance.
   [MAT.path]: { row: 'path', dark: '#0B0E18', light: '#E0CFA6' },
+  // Freeman's Coast: oyster-shell tabby, weathered timber, haint blue, grey moss.
+  [MAT.tabby]: { row: 'tabby', dark: P.deepIndigo, light: '#E8E0CF' },
+  [MAT.timber]: { row: 'timber', dark: P.deepIndigo, light: '#A8977A' },
+  [MAT.haint]: { row: 'haint', dark: P.deepIndigo, light: '#86BCD0' },
+  [MAT.moss]: { row: 'moss', dark: '#141B30', light: '#9AA88A' },
 };
 
 /**
@@ -149,7 +154,7 @@ bool isTerrain(int m) {
 float priorityOf(int m) {
   if (m == ${MAT.glow} || m == ${MAT.vfx}) return 4.0;
   if (m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent} || m == ${MAT.iron} || m == ${MAT.rags}) return 3.0;
-  if (m == ${MAT.banco} || m == ${MAT.wood} || m == ${MAT.leaves} || m == ${MAT.water}) return 2.0;
+  if (m == ${MAT.banco} || m == ${MAT.wood} || m == ${MAT.leaves} || m == ${MAT.water} || m == ${MAT.tabby} || m == ${MAT.timber} || m == ${MAT.haint} || m == ${MAT.moss}) return 2.0;
   if (m == ${MAT.grass}) return 1.5;
   return 1.0;
 }
@@ -285,7 +290,7 @@ void main() {
     }
     // Flat walls and beams lean on the sparser end of their ramp; the dense
     // glyphs are kept for strongly lit faces.
-    if (mat == ${MAT.banco} || mat == ${MAT.wood}) idx = max(lum > 0.06 ? 1.0 : 0.0, floor(lum * (count - 1.0) * 0.8 + 0.5));
+    if (mat == ${MAT.banco} || mat == ${MAT.wood} || mat == ${MAT.tabby} || mat == ${MAT.timber}) idx = max(lum > 0.06 ? 1.0 : 0.0, floor(lum * (count - 1.0) * 0.8 + 0.5));
 
     if (mat == ${MAT.ground} && s.b > 0.5) {
       row = uMotifRow;

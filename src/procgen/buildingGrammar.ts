@@ -17,7 +17,19 @@ import { glyphMaterial } from '../sceneMaterial';
  */
 
 /** Part kinds. Each has one geometry and one material, shared by every instance. */
-export type PartKind = 'body' | 'pilaster' | 'merlon' | 'parapet' | 'tor' | 'door' | 'drum' | 'thatch';
+export type PartKind = 'body' | 'pilaster' | 'merlon' | 'parapet' | 'tor' | 'door' | 'drum' | 'thatch' | (string & {});
+
+/**
+ * Other grammars (Freeman's Coast, trees) register their own part kinds:
+ * one geometry and one material each, shared by every instance everywhere.
+ */
+const EXTRA = new Map<string, { geo: () => THREE.BufferGeometry; mat: () => THREE.ShaderMaterial }>();
+export function registerPart(kind: string, geo: () => THREE.BufferGeometry, mat: () => THREE.ShaderMaterial) {
+  EXTRA.set(kind, { geo, mat });
+}
+/** Built once per kind and shared by every sink, so unloading a chunk never frees them. */
+const GEOMETRIES = new Map<PartKind, THREE.BufferGeometry>();
+const MATERIALS = new Map<PartKind, THREE.ShaderMaterial>();
 
 /** Faceted normals: banco planes read as separate woodblock bands. */
 function faceted(g: THREE.BufferGeometry): THREE.BufferGeometry {
@@ -36,6 +48,8 @@ function frustum(top: number): THREE.BufferGeometry {
 }
 
 function partGeometry(kind: PartKind): THREE.BufferGeometry {
+  const extra = EXTRA.get(kind);
+  if (extra) return extra.geo();
   switch (kind) {
     case 'body':
       return frustum(0.92);
@@ -65,6 +79,8 @@ function partGeometry(kind: PartKind): THREE.BufferGeometry {
 }
 
 function partMaterial(kind: PartKind): THREE.ShaderMaterial {
+  const extra = EXTRA.get(kind);
+  if (extra) return extra.mat();
   switch (kind) {
     case 'tor':
       // Toron beams are small detail: they stay out of the Sobel edge mask.
@@ -80,8 +96,6 @@ function partMaterial(kind: PartKind): THREE.ShaderMaterial {
 /** Collects part matrices and builds InstancedMeshes, one per (chunk, kind). */
 export class PartSink {
   private readonly parts = new Map<string, { kind: PartKind; mats: THREE.Matrix4[] }>();
-  private readonly geometries = new Map<PartKind, THREE.BufferGeometry>();
-  private readonly materials = new Map<PartKind, THREE.ShaderMaterial>();
 
   constructor(private readonly chunk = 40) {}
 
@@ -103,11 +117,11 @@ export class PartSink {
   build(scene: THREE.Scene): THREE.InstancedMesh[] {
     const meshes: THREE.InstancedMesh[] = [];
     this.parts.forEach(({ kind, mats }) => {
-      if (!this.geometries.has(kind)) {
-        this.geometries.set(kind, partGeometry(kind));
-        this.materials.set(kind, partMaterial(kind));
+      if (!GEOMETRIES.has(kind)) {
+        GEOMETRIES.set(kind, partGeometry(kind));
+        MATERIALS.set(kind, partMaterial(kind));
       }
-      const mesh = new THREE.InstancedMesh(this.geometries.get(kind)!, this.materials.get(kind)!, mats.length);
+      const mesh = new THREE.InstancedMesh(GEOMETRIES.get(kind)!, MATERIALS.get(kind)!, mats.length);
       mats.forEach((m, i) => mesh.setMatrixAt(i, m));
       mesh.computeBoundingSphere();
       scene.add(mesh);
