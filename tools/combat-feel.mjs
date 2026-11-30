@@ -1,0 +1,260 @@
+// Combat-feel and systems playtest, headless.
+//
+//   npm run build && npx vite preview --port 4173 &
+//   node tools/combat-feel.mjs [http://localhost:4173] [--only honour,council]
+//
+// Runs with ?director=off&seed=42 so roaming squads never wander into a check.
+// Needs Playwright with Chromium (preinstalled in the cloud workspace).
+// Every check waits on game state, not wall-clock time: software GL runs at
+// a few frames a second.
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const base = process.argv.find((a) => a.startsWith('http')) ?? 'http://localhost:4173';
+const onlyArg = process.argv.indexOf('--only');
+const only = onlyArg > 0 ? process.argv[onlyArg + 1].split(',') : null;
+const extra = process.env.FEEL_QUERY ?? '';
+
+const browser = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+await page.goto(`${base}/?director=off&seed=42${extra}`);
+await page.waitForFunction(() => window.game && window.game.enemies.list.length > 0, null, { timeout: 60000 });
+
+const results = [];
+const g = (fn, arg) => page.evaluate(fn, arg);
+/** Waits until fn() is truthy in the page (polled each animation frame). */
+const until = (fn, arg, timeout = 60000) => page.waitForFunction(fn, arg, { timeout, polling: 'raf' });
+async function check(id, name, fn) {
+  if (only && !only.includes(id)) return;
+  try {
+    const measured = await fn();
+    results.push({ name, ok: true, measured: measured ?? '' });
+  } catch (e) {
+    results.push({ name, ok: false, measured: String(e.message ?? e).split('\n')[0] });
+  }
+}
+const assert = (c, msg) => {
+  if (!c) throw new Error(msg);
+};
+/** Puts the hero at (x, z) at full health, everyone else reset. */
+const place = (x, z) =>
+  g(([x, z]) => {
+    const { player, enemies } = window.game;
+    window.game.teleport(x, z);
+    player.respawn(player.root.position.clone());
+    enemies.reset();
+  }, [x, z]);
+
+await check('boot', 'Boot: HUD, canvas, the garrison of 4', () =>
+  g(() => {
+    const n = window.game.enemies.list.length;
+    if (n !== 4 || !document.querySelector('#hud #hp').textContent.includes('HP')) throw new Error(`enemies ${n}`);
+    return `${n} enemies`;
+  }),
+);
+
+await check('walk', 'W walks forward', async () => {
+  await place(20, 30);
+  const z0 = await g(() => window.game.player.root.position.z);
+  await g(() => window.game.keys.add('w'));
+  await until((z0) => window.game.player.root.position.z < z0 - 4, z0);
+  await g(() => window.game.keys.delete('w'));
+  return 'moved 4 m';
+});
+
+await check('stances', 'Stances 1/2/3', async () => {
+  const got = [];
+  for (const code of ['Digit1', 'Digit2', 'Digit3']) {
+    await page.keyboard.press(code.replace('Digit', ''));
+    got.push(await g(() => window.game.player.stance));
+  }
+  assert(got.join() === 'djembe,talking_drum,kora', got.join());
+  return got.join(', ');
+});
+
+await check('chord', 'Space fires the Silencing Chord', async () => {
+  await g(() => (window.game.player.nyama = 60));
+  await page.keyboard.press('Space');
+  await until(() => window.game.player.nyama <= 31);
+  return 'nyama 60 -> 30';
+});
+
+await check('parry', 'Timed parry on an enforcer', async () => {
+  await place(-10, -13);
+  const res = await g(
+    () =>
+      new Promise((done) => {
+        const { player, enemies } = window.game;
+        const enf = enemies.list.find((e) => e.kind === 'enforcer');
+        // Just the enforcer: scouts' jabs would stagger the hero mid-check.
+        for (const e of enemies.list) if (e.kind === 'scout') { e.hp = 0; e.killedBy = 'npc'; e.enter('dead'); }
+        enf.aggro = true;
+        enf.enter('combat');
+        player.nyama = 40;
+        let armed = false;
+        let hp = player.hp;
+        const t0 = performance.now();
+        const tick = () => {
+          if (enf.state !== 'telegraph') armed = false;
+          else if (!armed && enf.windowCued && player.state !== 'stagger') {
+            armed = true;
+            hp = player.hp;
+            player.parry();
+          }
+          if (player.nyama > 40) return done({ ok: true, nyama: player.nyama, hp: player.hp, hp0: hp });
+          if (performance.now() - t0 > 90000) return done({ ok: false, state: enf.state });
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+  );
+  assert(res.ok && res.hp === res.hp0, JSON.stringify(res));
+  return `nyama 40 -> ${res.nyama}, no damage`;
+});
+
+await check('hurt', 'Unparried enforcer strike lands', async () => {
+  await place(-10, -13);
+  await until(() => window.game.player.hp < 100, null, 90000);
+  return `HP 100 -> ${Math.round(await g(() => window.game.player.hp))}`;
+});
+
+await check('pylon', 'Pylon breaks, the land remembers, Honour +12', async () => {
+  await place(0, -20);
+  const h0 = await g(() => window.game.honour.honour);
+  await g(() => {
+    const { enemies } = window.game;
+    // Keep the garrison out of it.
+    for (const e of enemies.list) e.root.position.set(200, 0, 200);
+  });
+  for (let k = 0; k < 40; k++) {
+    if (await g(() => window.game.pylon.broken)) break;
+    await g(() => {
+      const { player, pylon } = window.game;
+      const p = player.root.position;
+      player.root.rotation.y = Math.atan2(pylon.position.x - p.x, pylon.position.z - p.z);
+      player.attack();
+    });
+    await page.waitForTimeout(400);
+  }
+  await until(() => window.game.pylon.broken);
+  const h1 = await g(() => window.game.honour.honour);
+  assert(h1 - h0 === 12, `honour ${h0} -> ${h1}`);
+  return `honour ${h0} -> ${h1}`;
+});
+
+await check('honour', 'Felling the Silence: Honour; an unprovoked Underworld kill: Brutality', async () => {
+  await place(40, 40);
+  const r = await g(() => {
+    const { enemies, honour, director } = window.game;
+    const h0 = honour.honour;
+    const b0 = honour.brutality;
+    const enf = enemies.list.find((e) => e.kind === 'enforcer');
+    enf.hit(9999, 0);
+    // A crew walking its road, minding its business.
+    const [crew] = director.stage(new window.game.player.root.position.constructor(70, 0, 70), 'bandits', 'patrol', 30);
+    const victim = crew.members[0];
+    victim.hit(9999, 0);
+    return { h0, b0, enfDead: !enf.alive, victimDead: !victim.alive };
+  });
+  await page.waitForTimeout(500);
+  const after = await g(() => ({ h: window.game.honour.honour, b: window.game.honour.brutality, hud: document.querySelector('#honour').textContent }));
+  assert(r.enfDead && r.victimDead, JSON.stringify(r));
+  assert(after.h - r.h0 === 2, `honour ${r.h0} -> ${after.h}`);
+  assert(after.b - r.b0 === 4, `brutality ${r.b0} -> ${after.b}`);
+  assert(after.hud.includes('SHADOW'), after.hud);
+  return `honour +2, brutality +4, HUD "${after.hud}"`;
+});
+
+await check('stood', 'Felling the Silence mid-skirmish: stood with the crew', async () => {
+  const r = await g(() => {
+    const { director, honour } = window.game;
+    const V = window.game.player.root.position.constructor;
+    const [crew, patrol] = director.stage(new V(-60, 0, 80), 'raiders', 'patrol', 2);
+    const enf = patrol.members[0];
+    enf.foe = crew.members[0];
+    enf.state = 'combat';
+    const h0 = honour.honour;
+    enf.hit(9999, 0);
+    return { h0, last: honour.deeds.at(-1)?.text };
+  });
+  await page.waitForTimeout(400);
+  const h = await g(() => window.game.honour.honour);
+  assert(h - r.h0 === 5, `honour ${r.h0} -> ${h}`);
+  return `${await g(() => window.game.honour.deeds.at(-1).text)}, +5`;
+});
+
+await check('standoff', 'Captain standoff: guard broken, Honour +6', async () => {
+  await place(6, -15);
+  await g(() => {
+    const { enemies, player } = window.game;
+    const c = enemies.list.find((e) => e.kind === 'captain');
+    // Everyone else out of it (felled by someone else: no deed for the hero).
+    for (const e of enemies.list) {
+      if (e === c) continue;
+      e.hp = 0;
+      e.killedBy = 'npc';
+      e.enter('dead');
+    }
+    player.root.position.set(c.position.x, 0, c.position.z + 6);
+    player.root.rotation.y = Math.PI;
+  });
+  const h0 = await g(() => window.game.honour.honour);
+  // Called before the captain turns on him (as from the stealth grass).
+  const started = await g(() => {
+    const { enemies, player } = window.game;
+    const c = enemies.list.find((e) => e.kind === 'captain');
+    c.enter('patrol');
+    return enemies.startStandoff(player);
+  });
+  assert(started, 'standoff not available');
+  await until(() => window.game.enemies.standoff.phase === 'flash', null, 60000);
+  await g(() => window.game.enemies.standoffStrike(window.game.player));
+  const r = await g(() => ({ res: window.game.enemies.standoff.result, h: window.game.honour.honour }));
+  assert(r.res === 'GUARD BROKEN' && r.h - h0 === 6, JSON.stringify(r));
+  return `${r.res}, honour ${h0} -> ${r.h}`;
+});
+
+await check('council', 'Council: seats act on their own; most Honour heads it', async () => {
+  const r = await g(() => {
+    const { council, honour } = window.game;
+    const hero = honour.honour;
+    const n0 = council.chronicle.length;
+    council.advance(40);
+    const top = Math.max(...council.seats.map((s) => s.honour));
+    return {
+      deeds: council.chronicle.length - n0,
+      headOk: council.seat(council.head).honour === top,
+      heroSame: honour.honour === hero,
+      seats: council.seats.map((s) => `${s.people}:${s.honour}`).join(' '),
+      head: council.head,
+    };
+  });
+  assert(r.deeds === 40 && r.headOk && r.heroSame, JSON.stringify(r));
+  return `${r.seats}; head ${r.head}`;
+});
+
+await check('ledger', 'H opens the ledger', async () => {
+  await page.keyboard.press('h');
+  await until(() => !document.querySelector('#ledger').hidden && document.querySelector('#ledger').textContent.includes('THE COUNCIL'));
+  const text = await g(() => document.querySelector('#ledger').textContent);
+  await page.screenshot({ path: process.env.FEEL_SHOTS ? `${process.env.FEEL_SHOTS}/ledger.png` : '/dev/null' }).catch(() => {});
+  await page.keyboard.press('h');
+  return `${text.split('\n').length} lines`;
+});
+
+await check('errors', 'No console or page errors', async () => {
+  assert(errors.length === 0, errors.slice(0, 3).join(' | '));
+});
+
+let pass = 0;
+for (const r of results) {
+  if (r.ok) pass++;
+  console.log(`${r.ok ? 'PASS' : 'FAIL'}  ${r.name}${r.measured ? `  (${r.measured})` : ''}`);
+}
+console.log(`\n${pass} of ${results.length} pass`);
+await browser.close();
+process.exit(pass === results.length ? 0 : 1);

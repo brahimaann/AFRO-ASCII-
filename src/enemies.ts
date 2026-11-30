@@ -209,6 +209,12 @@ export class Enemy {
   truce = false;
   /** Who landed the killing blow. */
   killedBy: 'player' | 'npc' | null = null;
+  /** The hero has struck it at least once. */
+  heroContact = false;
+  /** His first blow fell before it had raised a hand to him (Honour reads this). */
+  struckUnprovoked = false;
+  /** The rival it was fighting when his first blow fell, if any. */
+  rivalAtFirstBlow: Kind | null = null;
   /** The current attack is a feint (aborts early) or a sand throw. */
   feint = false;
   sand = false;
@@ -476,6 +482,12 @@ export class Enemy {
   /** Damage from the player. Returns true if it killed. knock: shove along this ground vector. */
   hit(damage: number, posture: number, knock?: THREE.Vector3) {
     if (!this.alive) return false;
+    if (!this.heroContact) {
+      this.heroContact = true;
+      const hostile = this.grudge === 'player' || (this.aggro && this.foe === null && this.state !== 'patrol');
+      this.struckUnprovoked = !hostile;
+      this.rivalAtFirstBlow = this.foe ? this.foe.kind : null;
+    }
     this.hitFlash = 0.12;
     this.grudge = 'player';
     this.aggro = true;
@@ -618,6 +630,8 @@ export interface CombatHooks {
   onBlind?(at: THREE.Vector3): void;
   /** A parried spark rig overloaded and burst. */
   onOverload?(at: THREE.Vector3): void;
+  /** The hero won a standoff: an open duel, called and answered. */
+  onDuelWon?(captain: Enemy): void;
 }
 
 type StandoffPhase = 'none' | 'wait' | 'flash' | 'done';
@@ -761,6 +775,7 @@ export class EnemyManager {
       c.posture = 0;
       c.hit(35, c.a.posture);
       s.result = 'GUARD BROKEN';
+      this.hooks.onDuelWon?.(c);
       player.nyama = Math.min(100, player.nyama + 20);
     } else if (s.phase === 'wait') {
       // Too early: he answers first.
@@ -1098,6 +1113,8 @@ export class EnemyManager {
       e.foe = null;
       e.grudge = null;
       e.killedBy = null;
+      e.heroContact = e.struckUnprovoked = false;
+      e.rivalAtFirstBlow = null;
       e.overloaded = 0;
       e.feint = e.sand = false;
       e.enter('patrol');
