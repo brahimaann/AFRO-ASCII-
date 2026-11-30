@@ -6,8 +6,11 @@ import { CULTURES } from './procgen/cultures';
  * The griot's song of the journey, sung when Hudas falls. It changes with
  * the wanderer's Honour and Brutality, with the peoples who honour him, and
  * with whoever heads the council now that the Marshal is gone.
+ *
+ * The hero has had no name all game. Until the player gives one, the song
+ * stops at the griot's question; with a name, the song is sung through.
  */
-export function griotSong(honour: Honour, council: Council): string[] {
+export function griotSong(honour: Honour, council: Council, name: string | null = null): string[] {
   const cap = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase());
   const friends = [...honour.regard.entries()]
     .filter(([, r]) => r.honour > r.brutality)
@@ -35,15 +38,32 @@ export function griotSong(honour: Honour, council: Council): string[] {
     lines.push('back his name, and with it the title his line was born to: Mansa.');
   } else {
     lines.push('He walked quietly, and the land does not yet know him well.');
-    lines.push('The griot keeps his name a little longer, for a song not finished.');
   }
+  lines.push('');
+  if (!name) {
+    lines.push('The griot turns to the wanderer and asks the one thing');
+    lines.push('no song has held until now: what is your name?');
+    return lines;
+  }
+  lines.push(heroLine(honour, name));
   lines.push('');
   if (friends.length) lines.push(`${friends.join(', ')} will tell of him at their fires.`);
   if (feared.length) lines.push(`${feared.join(', ')} will bar their gates when he comes.`);
   lines.push(`${cap(CULTURES[head.people].name)} heads the council, its ${head.title} ${head.name} holding the most Honour.`);
   lines.push('');
   lines.push(`HONOUR ${honour.honour}   BRUTALITY ${honour.brutality}   PATH ${honour.path}`);
-  lines.push('');
-  lines.push('[ENTER] keep wandering');
   return lines;
+}
+
+/** Whether the song gives the wanderer the title Mansa. */
+export function isMansa(honour: Honour) {
+  return honour.path !== 'SHADOW' && honour.honour >= 40;
+}
+
+/** The line that names him, by the path he walked. */
+function heroLine(honour: Honour, name: string) {
+  const up = name.toUpperCase();
+  if (honour.path === 'SHADOW') return `His name is ${up}. The griot sings it low, and does not sing it twice.`;
+  if (isMansa(honour)) return `His name is ${up}. Mansa ${up}, and the drums take it up from town to town.`;
+  return `His name is ${up}. The griot keeps it for a song not yet finished.`;
 }
