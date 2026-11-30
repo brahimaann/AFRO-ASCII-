@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { PartSink, rng } from './buildingGrammar';
-import type { Built } from './coastGrammar';
+import { pier, type Built } from './coastGrammar';
 import type { CultureProfile, Ground, SettlementBuild } from './cultures';
 import * as G from './peoplesGrammar';
-import { palmTree, canopyTree, mangroveTree, acaciaTree, registerTreeParts } from './trees';
+import { palmTree, canopyTree, mangroveTree, acaciaTree, liveOak, registerTreeParts } from './trees';
 
 /**
- * The other nine peoples of the Confederation, as culture profiles. Names,
+ * The other thirteen peoples of the Confederation, as culture profiles. Names,
  * values, motifs and accents come from the lore dossier; each has its own
  * biome (continent.ts) and its own grammar (peoplesGrammar.ts).
  */
@@ -226,6 +226,110 @@ function kelCamp(sink: PartSink, ground: Ground, site: Site): SettlementBuild {
   });
 }
 
+function malamboCallejon(sink: PartSink, ground: Ground, site: Site): SettlementBuild {
+  G.registerPeoplesParts();
+  const rand = rng(site.seed);
+  const out: SettlementBuild = { boxes: [], circles: [], lamps: [], streets: [] };
+  // A callejon: one lane of adobe houses wall to wall, the brotherhood chapel closing its head.
+  const along = new THREE.Vector2(Math.cos(site.rot), -Math.sin(site.rot));
+  const side = new THREE.Vector2(along.y, -along.x);
+  const c = new THREE.Vector2(site.x, site.z);
+  const half = 20 + rand() * 6;
+  const a = c.clone().addScaledVector(along, -half);
+  const b = c.clone().addScaledVector(along, half);
+  out.streets.push([a, b]);
+  for (const sgn of [-1, 1]) {
+    let t = -half + 4 + rand() * 2;
+    while (t < half - 3) {
+      const p = c.clone().addScaledVector(along, t).addScaledVector(side, sgn * 6);
+      if (!ground.blocked(p.x, p.y, 3)) {
+        const face = Math.atan2(-side.x * sgn, -side.y * sgn);
+        collect(out, G.adobeRow(sink, new THREE.Vector3(p.x, ground.seat(p.x, p.y, 3), p.y), face, site.seed * 13 + Math.round(t * 10) + sgn));
+      }
+      t += 5.6 + rand() * 1.2;
+    }
+  }
+  const head = b.clone().addScaledVector(along, 8);
+  if (!ground.blocked(head.x, head.y, 5)) {
+    collect(out, G.cofradiaChapel(sink, new THREE.Vector3(head.x, ground.seat(head.x, head.y, 5), head.y), Math.atan2(-along.x, -along.y)));
+  }
+  out.lamps.push({ pos: new THREE.Vector3(c.x, ground.heightAt(c.x, c.y) + 1.5, c.y), color: '#FF9E3D', power: 0.8, radius: 14 });
+  return out;
+}
+
+function yangaPueblo(sink: PartSink, ground: Ground, site: Site): SettlementBuild {
+  G.registerPeoplesParts();
+  const out = ringVillage(ground, site, {
+    count: [6, 9],
+    r: [11, 23],
+    lot: 6,
+    build: (at, rot, seed) => G.redondo(sink, at, rot, seed),
+    centre: (at) => G.artesa(sink, at, site.rot),
+  });
+  // The council house stands at the plaza's edge, facing the dance trough.
+  const x = site.x + Math.sin(site.rot) * 8;
+  const z = site.z + Math.cos(site.rot) * 8;
+  if (!ground.blocked(x, z, 4)) collect(out, G.cabildo(sink, new THREE.Vector3(x, ground.seat(x, z, 4), z), site.rot + Math.PI));
+  return out;
+}
+
+function crossingPort(sink: PartSink, ground: Ground, site: Site): SettlementBuild {
+  G.registerPeoplesParts();
+  registerTreeParts();
+  const rand = rng(site.seed);
+  const out: SettlementBuild = { boxes: [], circles: [], lamps: [], streets: [] };
+  // A terraced street along the cliff top, parallel to the shore; the guild hall mid-row, the pier below.
+  const seaward = new THREE.Vector2(Math.sin(site.rot), Math.cos(site.rot));
+  const along = new THREE.Vector2(seaward.y, -seaward.x);
+  const c = new THREE.Vector2(site.x, site.z);
+  const half = 24 + rand() * 6;
+  out.streets.push([c.clone().addScaledVector(along, -half), c.clone().addScaledVector(along, half)]);
+  for (const sgn of [-1, 1]) {
+    let t = -half + 4;
+    while (t < half - 3) {
+      if (sgn === -1 && Math.abs(t) < 7) {
+        t = 7;
+        continue;
+      }
+      const p = c.clone().addScaledVector(along, t).addScaledVector(seaward, sgn * 6.5);
+      if (!ground.blocked(p.x, p.y, 3)) {
+        const face = Math.atan2(-seaward.x * sgn, -seaward.y * sgn);
+        collect(out, G.terraceHouse(sink, new THREE.Vector3(p.x, ground.seat(p.x, p.y, 3), p.y), face, site.seed * 19 + Math.round(t * 10) + sgn));
+      }
+      t += 4.9 + rand() * 0.6;
+    }
+  }
+  const h = c.clone().addScaledVector(seaward, -8.5);
+  if (!ground.blocked(h.x, h.y, 5)) collect(out, G.guildHall(sink, new THREE.Vector3(h.x, ground.seat(h.x, h.y, 5), h.y), site.rot));
+  const p = c.clone().addScaledVector(seaward, 24).addScaledVector(along, 8);
+  if (ground.heightAt(p.x, p.y) < 1.5) {
+    pier(sink, new THREE.Vector3(p.x, 0, p.y), Math.atan2(-seaward.x, -seaward.y), 24);
+    out.streets.push([c.clone(), p.clone()]);
+  }
+  out.lamps.push({ pos: new THREE.Vector3(c.x, ground.heightAt(c.x, c.y) + 2.5, c.y), color: '#F2C94C', power: 0.8, radius: 14 });
+  return out;
+}
+
+function janjiraKilla(sink: PartSink, ground: Ground, site: Site): SettlementBuild {
+  G.registerPeoplesParts();
+  const out = ringVillage(ground, site, {
+    count: [6, 9],
+    r: [10, 20],
+    lot: 5.5,
+    build: (at, rot, seed) => G.basaltHouse(sink, at, rot, seed),
+    centre: (at) => G.dargah(sink, at, site.rot),
+  });
+  // A bastion of the sea fort on the headland.
+  for (const d of [30, 24, 36]) {
+    const x = site.x + Math.sin(site.rot) * d;
+    const z = site.z + Math.cos(site.rot) * d;
+    if (ground.blocked(x, z, 4)) continue;
+    collect(out, G.bastion(sink, new THREE.Vector3(x, ground.seat(x, z, 4), z), 3.6));
+    break;
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------ profiles
 
 type Partial9 = Omit<CultureProfile, 'id'>;
@@ -375,6 +479,70 @@ export const PEOPLES = {
     seat: 'Amenokal',
     buildSettlement: (sink, ground, site) => kelCamp(sink, ground, site),
     tree: (sink, at, scale, seed) => (registerTreeParts(), acaciaTree(sink, at, scale, seed)),
+  },
+  'malambo-chincha': {
+    name: 'MALAMBO-CHINCHA',
+    people: 'the Callejon',
+    drawsOn: 'Afro-Peruvian communities of the coast and the Chincha valley',
+    values: { primary: ['Kin', 'Faith'], high: ['Freedom', 'Honour'], contested: ['Trade'] },
+    motifs: ['|=|=|', '+o+o+'],
+    accents: ['#B8322A', '#EDE3C8', '#2A2A2A', '#C9A24B'],
+    mapGlyph: 'w',
+    trees: { kind: 'acacia', density: 0.03 },
+    grass: 0.35,
+    placeName: (r) => name2(['CALLEJON', 'HACIENDA', 'CHACRA', 'BARRIO', 'VINA'], ['DEL SOCABON', 'DEL CAJON', 'EL CARMEN', 'EL GUAYABO', 'DEL ZAPATEO', 'DE LA QUIJADA', 'DEL FESTEJO'])(r),
+    personName: name2(['Amador', 'Rosa', 'Teodoro', 'Victoria', 'Lucila', 'Porfirio', 'Eusebia', 'Ceferino', 'Jesusa', 'Abelardo'], ['Campos', 'Vasquez', 'Carabali', 'Mina', 'Lucumi', 'Medina', 'Barrionuevo', 'Avalos']),
+    seat: 'Mayordomo',
+    buildSettlement: (sink, ground, site) => malamboCallejon(sink, ground, site),
+    tree: (sink, at, scale, seed) => (registerTreeParts(), acaciaTree(sink, at, scale, seed)),
+  },
+  'yanga-chica': {
+    name: 'YANGA-CHICA',
+    people: 'the Free Towns',
+    drawsOn: 'Afro-Mexican free towns of Veracruz and the Costa Chica',
+    values: { primary: ['Freedom', 'Kin'], high: ['Honour', 'Trade'], contested: ['Faith'] },
+    motifs: ['(^)(^)', '=O=O='],
+    accents: ['#D9892B', '#2F7A4A', '#EDE3C8', '#6B4A2B'],
+    mapGlyph: 'o',
+    trees: { kind: 'canopy', density: 0.07 },
+    grass: 1.4,
+    placeName: (r) => name2(['PUEBLO', 'CERRO', 'LOMA', 'RANCHO', 'ARROYO'], ['DEL CIMARRON', 'DE LA ARTESA', 'REDONDO', 'DE LOS DIABLOS', 'DEL CHILATE', 'TERCERA RAIZ'])(r),
+    personName: name2(['Hermelinda', 'Baltazar', 'Catarina', 'Gaspar', 'Remedios', 'Isidro', 'Candelaria', 'Melquiades', 'Tomasa', 'Efrain'], ['Noyola', 'Salinas', 'Peñaloza', 'Cruz', 'Bernal', 'Mariche', 'Tapia', 'Jimenez']),
+    seat: 'Comisario',
+    buildSettlement: (sink, ground, site) => yangaPueblo(sink, ground, site),
+    tree: (sink, at, scale, seed) => (registerTreeParts(), canopyTree(sink, at, scale, seed)),
+  },
+  'crossing-guilds': {
+    name: 'THE CROSSING GUILDS',
+    people: 'the Guildsfolk',
+    drawsOn: 'Black Britain and Black Europe: printers, sailors, abolitionist societies',
+    values: { primary: ['Freedom', 'Honour'], high: ['Kin', 'Trade'], contested: ['Faith'] },
+    motifs: ['[=][=]', '>-<>-<'],
+    accents: ['#1C2951', '#A63A2E', '#EEE8DC', '#C9A24B'],
+    mapGlyph: 'B',
+    trees: { kind: 'liveoak', density: 0.04 },
+    grass: 1.0,
+    placeName: (r) => name2(["PRINTERS'", 'ABOLITION', 'FREEDOM', "SAILORS'", 'PETITION', 'LANTERN', "WEAVERS'"], ['QUAY', 'ROW', 'WHARF', 'STEPS', 'YARD', 'LANE', 'HILL'])(r),
+    personName: name2(['Josiah', 'Mercy', 'Cato', 'Hester', 'Bartholomew', 'Prudence', 'Scipio', 'Lydia', 'Ezekiel', 'Patience'], ['Freeman', 'Hartley', 'Cole', 'Wilkins', 'Ashby', 'Greaves', 'Lovell', 'Thorne']),
+    seat: 'Guild Speaker',
+    buildSettlement: (sink, ground, site) => crossingPort(sink, ground, site),
+    tree: (sink, at, scale, seed) => (registerTreeParts(), liveOak(sink, at, scale, seed)),
+  },
+  'janjira-habsha': {
+    name: 'JANJIRA-HABSHA',
+    people: 'the Siddi',
+    drawsOn: 'the Siddi of the Indian coast and the sea fort of Janjira',
+    values: { primary: ['Faith', 'Honour'], high: ['Kin', 'Trade'], contested: ['Freedom'] },
+    motifs: ['(*)~(*)', '|^|^|'],
+    accents: ['#2E6B3E', '#EFEDE6', '#4A4A4A', '#C9A24B'],
+    mapGlyph: 'A',
+    trees: { kind: 'palm', density: 0.1 },
+    grass: 1.1,
+    placeName: (r) => name2(['JAL DURG', 'KILLA', 'BANDAR', 'KOT'], ['HABSHI', 'SIDDI', 'KAMBATA', 'KUDA', 'RATAN', 'SABAYA', 'DHAMAL'])(r),
+    personName: name2(['Siddi Karim', 'Siddi Yusuf', 'Bilal', 'Fatima', 'Kasim', 'Hawa', 'Jamal', 'Zubeida', 'Rahim', 'Mariam'], ['Habshi', 'Kambata', 'Sabaya', 'Mubarak', 'Dhamal', 'Kudawala']),
+    seat: 'Nawab',
+    buildSettlement: (sink, ground, site) => janjiraKilla(sink, ground, site),
+    tree: (sink, at, scale, seed) => (registerTreeParts(), palmTree(sink, at, scale, seed)),
   },
 } satisfies Record<string, Partial9>;
 

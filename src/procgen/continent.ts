@@ -12,11 +12,14 @@ import { CULTURES, type CultureId } from './cultures';
  *   - the coastal peoples share the shore in long stretches: Freeman's Coast
  *     (tidal marsh) straight out from the outpost, then, in an order the seed
  *     picks, Ayiti-Kromanti (volcanic hills), Uswahilini-Kaskazi (coral
- *     shore) and Bioho-Choco (mangroves);
+ *     shore), Bioho-Choco (mangroves), Malambo-Chincha (coastal desert with
+ *     irrigated valleys), the Crossing Guilds (cliff-top port) and
+ *     Janjira-Habsha (basalt headlands);
  *   - the inland peoples lie beyond Wagadu-Manden in a ring the seed shuffles:
  *     Ife-Edo and Asanteman-Adinkra (rainforest and hill forest), Angola Janga
  *     (forest ridges), Aksum-Lalibela (flat-topped highlands), Kush-Dzimbabwe
- *     (granite plateau and kopjes) and Kel Tagelmust (dune sea and salt pans,
+ *     (granite plateau and kopjes), Yanga-Chica (sierra foothills) and Kel
+ *     Tagelmust (dune sea and salt pans,
  *     always on the northern side, beyond the Harmattan Dune Sea).
  *
  * The seed decides which way the coast lies, how far it is, how its shoreline
@@ -38,14 +41,14 @@ const HOME_R = 140;
 /** Freeman's Coast runs this far each way along the shore from the outpost. */
 const FREEMAN_HALF = 340;
 /** Length of every other coastal people's stretch of shore. */
-const COAST_STRETCH = 560;
+const COAST_STRETCH = 470;
 /** How far Wagadu-Manden reaches before the inland peoples (power-diagram bias). */
 const MANDEN_BIAS = 330;
 /** Metres over which two neighbouring peoples' land blends. */
 const BLEND = 60;
 
-export const COASTAL: CultureId[] = ['freemans-coast', 'ayiti-kromanti', 'uswahilini-kaskazi', 'bioho-choco'];
-export const INLAND: CultureId[] = ['ife-edo', 'asanteman-adinkra', 'angola-janga', 'aksum-lalibela', 'kush-dzimbabwe', 'kel-tagelmust'];
+export const COASTAL: CultureId[] = ['freemans-coast', 'ayiti-kromanti', 'uswahilini-kaskazi', 'bioho-choco', 'malambo-chincha', 'crossing-guilds', 'janjira-habsha'];
+export const INLAND: CultureId[] = ['ife-edo', 'asanteman-adinkra', 'angola-janga', 'aksum-lalibela', 'kush-dzimbabwe', 'yanga-chica', 'kel-tagelmust'];
 
 export interface RegionWeights {
   /** 0..1: how much of the coastal band this ground is. */
@@ -281,6 +284,25 @@ export class Continent {
         const ridge = (this.ridges.GetNoise(x * 1.4, z * 1.4) + 1) * 0.5;
         return MARSH_Y + 0.3 + rise * (1.5 + 9 * ridge ** 1.5);
       }
+      case 'malambo-chincha':
+        // Coastal desert: pale flats and low drifts, cut by green irrigated valleys.
+        return 0.5 + sav * 0.3 + Math.max(0, this.dunes.GetNoise(x * 0.8, z * 0.8)) * 1.2 * (1 - THREE.MathUtils.smoothstep(this.marsh.GetNoise(x * 0.4, z * 0.4), 0.05, 0.3));
+      case 'crossing-guilds': {
+        // Grey cliffs a few metres above the shingle, then rough downland.
+        const rise = THREE.MathUtils.smoothstep(-shore, 8, 40);
+        return MARSH_Y + 0.3 + rise * (2.6 + this.hills.GetNoise(x * 1.2, z * 1.2) * 1.1);
+      }
+      case 'janjira-habsha': {
+        // Black basalt headlands rising from the sea.
+        const rise = THREE.MathUtils.smoothstep(-shore, 20, 120);
+        const ridge = (this.ridges.GetNoise(x * 1.2, z * 1.2) + 1) * 0.5;
+        return MARSH_Y + 0.3 + rise * (1 + 4.5 * ridge ** 1.4);
+      }
+      case 'yanga-chica': {
+        // Sierra foothills: green ridges and ravines.
+        const ridge = (this.ridges.GetNoise(x * 0.9, z * 0.9) + 1) * 0.5;
+        return 1 + ridge ** 1.4 * 4.5 + this.hills.GetNoise(x, z) * 1.2;
+      }
       case 'ife-edo':
         return 0.6 + sav * 1.3 + this.hills.GetNoise(x, z) * 1.2;
       case 'asanteman-adinkra':
@@ -343,6 +365,14 @@ export class Continent {
         return { sand: 0, mud: S(-this.marsh.GetNoise(x * 1.3, z * 1.3), -0.35, 0.05), bank: 0 };
       case 'uswahilini-kaskazi':
         return { sand: S(this.savanna.GetNoise(x * 0.5, z * 0.5), -0.3, 0.2), mud: 0, bank: 0 };
+      case 'malambo-chincha':
+        return { sand: 1 - S(this.marsh.GetNoise(x * 0.4, z * 0.4), 0.05, 0.3), mud: 0, bank: 0 };
+      case 'crossing-guilds':
+        return { sand: 0, mud: 0, bank: S(this.hills.GetNoise(x * 1.5, z * 1.5), 0.2, 0.4) * 0.6 };
+      case 'janjira-habsha':
+        return { sand: 0, mud: S(this.ridges.GetNoise(x * 1.2, z * 1.2), 0.2, 0.5) * 0.8, bank: 0 };
+      case 'yanga-chica':
+        return { sand: 0, mud: S(-this.savanna.GetNoise(x, z), 0.2, 0.5) * 0.5, bank: 0 };
       case 'ife-edo':
       case 'angola-janga':
         return { sand: 0, mud: S(-this.savanna.GetNoise(x, z), 0.25, 0.55) * 0.7, bank: 0 };
@@ -373,10 +403,14 @@ export class Continent {
     const cellSeed = (this.seed * 73856093) ^ (i * 19349663) ^ (j * 83492791);
     const rand = rng(cellSeed >>> 0);
     let site: SiteSpec | null = null;
-    if (rand() < 0.72) {
+    // The shore is a narrow band shared by many peoples, so a coastal cell
+    // looks a few more times for flat ground before it gives up.
+    let coastal = false;
+    for (let attempt = 0; attempt < 5 && !site && (attempt === 0 ? rand() < 0.72 : coastal); attempt++) {
       const x = (i + 0.2 + rand() * 0.6) * SITE_CELL;
       const z = (j + 0.2 + rand() * 0.6) * SITE_CELL;
       const r = this.region(x, z);
+      if (attempt === 0) coastal = COASTAL.includes(r.peoples[0][0]) && r.shore < -45;
       const clear =
         Math.hypot(x, z + 10) > HOME_R &&
         Math.hypot(x - this.port.x, z - this.port.z) > 110 &&
