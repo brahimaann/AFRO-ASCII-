@@ -52,6 +52,9 @@ export class WorldStreamer {
   /** Milliseconds spent building chunks (for the README and tests). */
   readonly stats = { built: 0, dropped: 0, lastMs: 0, worstMs: 0 };
   readonly ground: Ground;
+  /** How far the land streams in, and where it is dropped (phones draw less). */
+  loadR = LOAD_R;
+  dropR = DROP_R;
 
   constructor(
     private readonly scene: THREE.Scene,
@@ -103,7 +106,7 @@ export class WorldStreamer {
 
   /** Builds every chunk in range at once (start of the game, teleports). */
   preload(at: THREE.Vector3) {
-    for (const { i, j } of this.wanted(at.x, at.z, LOAD_R)) this.ensure(i, j);
+    for (const { i, j } of this.wanted(at.x, at.z, this.loadR)) this.ensure(i, j);
   }
 
   /** Per frame: drop far chunks, then build near ones within a time budget. */
@@ -111,10 +114,10 @@ export class WorldStreamer {
     for (const c of [...this.chunks.values()]) {
       const cx = c.i * CHUNK + CHUNK_OFFSET + CHUNK / 2;
       const cz = c.j * CHUNK + CHUNK_OFFSET + CHUNK / 2;
-      if (Math.hypot(cx - at.x, cz - at.z) > DROP_R) this.drop(c);
+      if (Math.hypot(cx - at.x, cz - at.z) > this.dropR) this.drop(c);
     }
     const start = performance.now();
-    for (const { i, j } of this.wanted(at.x, at.z, LOAD_R)) {
+    for (const { i, j } of this.wanted(at.x, at.z, this.loadR)) {
       if (this.chunks.has(`${i},${j}`)) continue;
       this.ensure(i, j);
       if (performance.now() - start > budgetMs) break;

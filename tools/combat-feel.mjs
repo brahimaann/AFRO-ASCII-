@@ -21,7 +21,8 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-await page.goto(`${base}/?director=off&seed=42${extra}`);
+// quality=high: the slow software GL would otherwise step the tier down mid-run.
+await page.goto(`${base}/?director=off&seed=42&quality=high${extra}`);
 await page.waitForFunction(() => window.game && window.game.enemies.list.length > 0, null, { timeout: 60000 });
 
 const results = [];

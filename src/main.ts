@@ -19,13 +19,18 @@ import { Council } from './council';
 import { Ledger } from './ledger';
 import { Quest, compass, SPIRE } from './quest';
 import { griotSong } from './ending';
+import { TouchControls, wantsTouch } from './touch';
+import { Quality } from './quality';
 
 // Colours are authored as plain hex values and written straight to screen.
 THREE.ColorManagement.enabled = false;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#game')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// Phones get touch controls and start a quality tier lower.
+const touchMode = wantsTouch();
+const quality = new Quality(touchMode);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.spec.pixelRatio));
 // The ASCII pass already outputs final display colours.
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
 
@@ -248,6 +253,29 @@ let shiftDownAt = -1;
 let chordQueued = false;
 const moveDir = new THREE.Vector2();
 
+// The same actions answer the keyboard, the mouse and the touch buttons.
+const act = {
+  attack() {
+    if (enemies.standoffLocked) enemies.standoffStrike(player);
+    else player.attack();
+  },
+  standoff() {
+    if (!enemies.standoffAvailable(player)) return false;
+    enemies.startStandoff(player);
+    return true;
+  },
+  rise() {
+    if (player.state !== 'dead') return;
+    player.respawn(SPAWN);
+    director.reset();
+    enemies.reset();
+    blindUntil = -1;
+  },
+  closeEnding() {
+    endingEl.hidden = true;
+  },
+};
+
 addEventListener('keydown', (e) => {
   audio.unlock();
   const k = e.key.toLowerCase();
@@ -257,30 +285,19 @@ addEventListener('keydown', (e) => {
     e.preventDefault();
     chordQueued = true;
   }
-  if (k === 'j') {
-    if (enemies.standoffLocked) enemies.standoffStrike(player);
-    else player.attack();
-  }
+  if (k === 'j') act.attack();
   // E calls a standoff while the prompt shows; otherwise it turns the camera.
-  if (k === 'e' && enemies.standoffAvailable(player)) {
-    enemies.startStandoff(player);
-    keys.delete('e');
-  }
+  if (k === 'e' && act.standoff()) keys.delete('e');
   if (k === 'k') player.parry();
   if (k === 'l') player.dash(moveDir);
   if (k === 'shift') shiftDownAt = clock.elapsedTime;
-  if (k === 'r' && player.state === 'dead') {
-    player.respawn(SPAWN);
-    director.reset();
-    enemies.reset();
-    blindUntil = -1;
-  }
+  if (k === 'r') act.rise();
   if (STANCE_KEYS[e.code]) player.setStance(STANCE_KEYS[e.code]);
   // Look-dev toggles: P = palette hue lock, B = woodblock bands.
   if (k === 'm') audio.toggleMute();
   if (k === 'n') worldMap.toggle();
   if (k === 'h') ledger.toggle();
-  if ((k === 'enter' || k === 'escape') && !endingEl.hidden) endingEl.hidden = true;
+  if (k === 'enter' || k === 'escape') act.closeEnding();
   if (k === 'p') ascii.snap = ascii.snap > 0 ? 0 : 1;
   if (k === 'b') shared.uBands.value = shared.uBands.value > 0 ? 0 : 1;
 });
@@ -297,10 +314,7 @@ addEventListener('keyup', (e) => {
 addEventListener('blur', () => keys.clear());
 canvas.addEventListener('mousedown', (e) => {
   audio.unlock();
-  if (e.button === 0) {
-    if (enemies.standoffLocked) enemies.standoffStrike(player);
-    else player.attack();
-  }
+  if (e.button === 0) act.attack();
   if (e.button === 2) player.parry();
 });
 canvas.addEventListener('mouseup', (e) => {
@@ -314,6 +328,67 @@ addEventListener(
   },
   { passive: true },
 );
+
+// ---- Touch: a floating stick, thumb buttons, drag to turn, pinch to zoom ----
+const touch = touchMode
+  ? new TouchControls({
+      attack: act.attack,
+      parryDown: () => player.parry(),
+      parryUp: () => player.releaseGuard(),
+      dash: () => player.dash(moveDir),
+      chord: () => (chordQueued = true),
+      context: () => {
+        if (player.state === 'dead') act.rise();
+        else if (!endingEl.hidden) act.closeEnding();
+        else if (enemies.standoffLocked) act.attack();
+        else act.standoff();
+      },
+      map: () => worldMap.toggle(),
+      ledger: () => ledger.toggle(),
+      turn: (dx) => (yaw -= dx * 0.008),
+      zoom: (scale) => (distance = THREE.MathUtils.clamp(distance * scale, 25, 110)),
+      unlock: () => {
+        audio.unlock();
+        goFullscreen();
+      },
+    })
+  : null;
+/** On the first touch, phones go fullscreen and hold landscape where the browser allows it. */
+let triedFullscreen = false;
+function goFullscreen() {
+  if (triedFullscreen || new URLSearchParams(location.search).has('touch')) return;
+  triedFullscreen = true;
+  const el = document.documentElement;
+  if (!el.requestFullscreen || document.fullscreenElement) return;
+  el.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => (screen.orientation as ScreenOrientation & { lock?: (o: string) => Promise<void> }).lock?.('landscape'))
+    .catch(() => {});
+}
+// Played offline once installed to the home screen.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+// Tap a stance in the top bar to switch to it (touch has no number keys).
+document.getElementById('stance')!.addEventListener('pointerdown', (e) => {
+  const st = (e.target as HTMLElement).closest<HTMLElement>('[data-stance]')?.dataset.stance as Stance | undefined;
+  if (st) player.setStance(st);
+});
+// Tap the ending or an open panel to close it.
+endingEl.addEventListener('pointerdown', () => act.closeEnding());
+
+quality.onChange = (tier, spec) => {
+  console.info(`quality tier ${tier}`);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, spec.pixelRatio));
+  applyQuality();
+  resize();
+};
+function applyQuality() {
+  const spec = quality.spec;
+  ascii.bloomOn = spec.bloom;
+  streamer.loadR = spec.loadR;
+  streamer.dropR = spec.dropR;
+}
+applyQuality();
 
 function resize() {
   const w = canvas.clientWidth;
@@ -363,23 +438,35 @@ function updateHud() {
   setHud(
     'stance',
     order.filter((st) => player.learned.has(st)).map((st) => {
-      const label = `[${order.indexOf(st) + 1}] ${STANCES[st].label}`;
-      return st === player.stance ? `<b>${label}</b>` : label;
+      const label = touch ? STANCES[st].label : `[${order.indexOf(st) + 1}] ${STANCES[st].label}`;
+      return `<span data-stance="${st}">${st === player.stance ? `<b>${label}</b>` : label}</span>`;
     }).join(' | '),
   );
   const so = enemies.standoff;
   let prompt = '';
-  if (player.state === 'dead') prompt = 'FALLEN &middot; [R] RISE AGAIN';
+  if (player.state === 'dead') prompt = touch ? 'FALLEN' : 'FALLEN &middot; [R] RISE AGAIN';
   else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
-  else if (so.phase === 'flash') prompt = 'STRIKE [J]';
+  else if (so.phase === 'flash') prompt = touch ? 'STRIKE!' : 'STRIKE [J]';
   else if (so.phase === 'done') prompt = so.result;
   else if (clock.elapsedTime < calloutUntil) prompt = callout;
-  else if (enemies.standoffAvailable(player)) prompt = '[E] STANDOFF';
+  else if (enemies.standoffAvailable(player)) prompt = touch ? 'STANDOFF OFFERED' : '[E] STANDOFF';
   else if (restoredAt >= 0 && clock.elapsedTime - restoredAt < 4) prompt = 'THE LAND REMEMBERS';
   else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
     prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
   }
   setHud('prompt', prompt);
+  // The touch context button: rise when fallen, strike in a standoff, duel when offered.
+  touch?.setContext(
+    player.state === 'dead'
+      ? 'RISE'
+      : !endingEl.hidden
+        ? 'CLOSE'
+        : enemies.standoffLocked
+          ? 'STRIKE'
+          : enemies.standoffAvailable(player)
+            ? 'DUEL'
+            : null,
+  );
 }
 
 const move = new THREE.Vector2();
@@ -413,7 +500,11 @@ function updatePlace() {
   }
 }
 
+let lastFrame = performance.now();
 function frame() {
+  const now = performance.now();
+  quality.sample(Math.min((now - lastFrame) / 1000, 0.5));
+  lastFrame = now;
   const rawDt = Math.min(clock.getDelta(), 0.05);
   const t = clock.elapsedTime;
   // Hit-stop freezes the simulation; the camera and rendering keep going.
@@ -448,11 +539,13 @@ function frame() {
 
   // Camera-relative movement: forward is away from the camera.
   move.set(side, -fwd);
+  // The touch stick moves in screen space, just like WASD (up the screen is forward).
+  if (touch?.stick.active) move.set(touch.stick.x, touch.stick.y);
   if (move.lengthSq() > 1) move.normalize();
   move.rotateAround(new THREE.Vector2(), -yaw);
   if (enemies.standoffLocked) move.set(0, 0);
   moveDir.copy(move);
-  const sprinting = keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP;
+  const sprinting = (keys.has('shift') && shiftDownAt >= 0 && t - shiftDownAt >= SHIFT_TAP) || !!touch?.sprinting;
   const before = player.root.position.clone();
   player.update(dt, move, sprinting);
   // The sea stops the wanderer at wading depth.
@@ -581,6 +674,8 @@ const view = {
   council,
   ledger,
   quest,
+  quality,
+  touch,
   /** Moves the hero and builds the land around him at once (tests, screenshots). */
   teleport(x: number, z: number) {
     player.root.position.set(x, terrain.heightAt(x, z), z);
