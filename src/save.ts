@@ -33,6 +33,8 @@ export interface SaveData {
   /** Side deeds done (settlement id, deed id, choice), what the wanderer put first, roadside scenes heard. Older saves lack it. */
   /** Iron Silence Heat by land (heat.ts). Older saves lack it. */
   heat?: [CultureId, number][];
+  /** Land pylons broken, by settlement id (pylons.ts). Older saves lack it. */
+  pylons?: string[];
   folk?: { done: [string, number, 0 | 1][]; values: Record<string, number>; roads?: number[] };
 }
 

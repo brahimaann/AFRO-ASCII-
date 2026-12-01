@@ -22,6 +22,7 @@ export class ExtractionPylon {
   private readonly plates: THREE.Mesh[] = [];
   private readonly light: LightDef;
   private flash = 0;
+  private readonly circle: { x: number; z: number; r: number };
 
   constructor(scene: THREE.Scene, at: THREE.Vector3, colliders: Colliders, lights: LightManager) {
     const iron = glyphMaterial(MAT.iron, { rim: 0.15 });
@@ -44,7 +45,8 @@ export class ExtractionPylon {
     }
     this.root.position.copy(at);
     scene.add(this.root);
-    colliders.circles.push({ x: at.x, z: at.z, r: ExtractionPylon.RADIUS });
+    this.circle = { x: at.x, z: at.z, r: ExtractionPylon.RADIUS };
+    colliders.circles.push(this.circle);
     // A cold, pulsing slate glare while it drains.
     this.light = lights.add({ pos: at.clone().setY(5.2), color: '#8E9AB5', power: 0.55, flicker: 0, radius: 10 });
   }
@@ -90,6 +92,14 @@ export class ExtractionPylon {
       this.coreDrained.uniforms.uEmissive.value = 0.35 + 0.3 * pulse + (this.flash > 0 ? 0.35 : 0);
       this.light.power = 0.35 + 0.25 * pulse;
     }
+  }
+
+  /** Takes it out of the world (its land was unloaded). */
+  dispose(scene: THREE.Scene, colliders: Colliders, lights: LightManager) {
+    scene.remove(this.root);
+    const i = colliders.circles.indexOf(this.circle);
+    if (i >= 0) colliders.circles.splice(i, 1);
+    lights.remove([this.light]);
   }
 
   reset() {

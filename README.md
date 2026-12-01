@@ -236,11 +236,11 @@ The bible's twelve roadside vignettes are on the road now (`src/folk/vignettes.t
 
 - **What raises it**, in the land where it happens:
   - Brutality: +10, because word of a killer travels;
-  - breaking a pylon: +20;
   - taking a key: +12;
   - winning a duel: +4;
   - striking the Silence: +2.
 - **What lowers it:**
+  - breaking a pylon: -20, because its dampener stops;
   - a side deed: -15;
   - sharing a roadside fire: -5;
   - defending a village: -2;
@@ -260,6 +260,22 @@ The bible's twelve roadside vignettes are on the road now (`src/folk/vignettes.t
 - the jamat against the writ courts in Janjira-Habsha.
 
 Each resident stands on one side, which shows in the talk panel. Ask **What divides this village?** to hear their half. Under crackdown the quarrel flares. Once you have done the village's side deed, both sides "sit at one fire".
+
+## Pylons across Alkebulan
+
+The outpost pylon is no longer the only one (`src/pylons.ts`). About a third of the villages in every land have an Iron Silence extraction pylon standing 45 to 55 m outside them, placed by the world seed. On seed 42 that is 86 of the 261 villages within 2.4 km, in 13 of the 15 lands.
+
+- **Ash:** each standing pylon drains the ground around it to grey ash, 34 m across, so you can see it from a distance once the outpost pylon has fallen. It is marked `Y` on the chart once you have been near it.
+- **Guards:** two Iron Silence enforcers walk round each pylon, or three under crackdown.
+- **Breaking one** (strike it, as at the outpost):
+  - a green and gold wave heals its ash;
+  - Honour +12;
+  - the land's Heat drops by 20;
+  - a callout gives the land's tally, for example "PYLONS BROKEN 2 OF 5".
+- **Saved:** broken pylons are saved, and the ledger lists the tally for each land.
+- **Outpost pylon:** breaking it now cools Wagadu-Manden's Heat too, instead of raising it.
+
+![A pylon's ash past the edge of a restored village](docs/pylon.png)
 
 ## Saving the journey, and his name
 
@@ -313,7 +329,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 `--shots` also refreshes docs/mobile.png.
 
-`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, and that Heat is saved.
+`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, pylon placement, breaking a land pylon (ash healed, Heat cooled, saved), and that Heat is saved.
 
 `npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 

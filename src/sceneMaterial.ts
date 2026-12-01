@@ -18,6 +18,8 @@ import { MAT } from './glyphs';
 export const MAX_LIGHTS = 16;
 /** Analytic ring emitters (chord, parry, restoration wave). */
 export const MAX_RINGS = 4;
+/** Land pylons the shader drains around (the CPU picks the nearest). */
+export const MAX_PYLONS = 8;
 
 /** Fragment outputs shared by every scene shader (see vfx.ts too). */
 export const SCENE_OUTPUTS = /* glsl */ `
@@ -43,6 +45,12 @@ export const shared = {
   /** Restoration wave: colour returns within uRestoreRadius of the origin. */
   uRestoreOrigin: { value: new THREE.Vector3() },
   uRestoreRadius: { value: -10 },
+  /**
+   * Land pylons (pylons.ts): (x, z, ash radius, healed radius). Ground within
+   * the ash radius is drained grey; a broken pylon's healed radius grows over
+   * it as its wave runs. Ash radius 0 = unused slot.
+   */
+  uPylons: { value: Array.from({ length: MAX_PYLONS }, () => new THREE.Vector4(0, 0, 0, 0)) },
   /** 1 = four-band woodblock shading, 0 = smooth Lambert. */
   uBands: { value: 1 },
   /** Centre of the courtyard water basin (y = water level). */
@@ -150,6 +158,7 @@ uniform vec3 uRingColor[${MAX_RINGS}];
 uniform float uRingWidth[${MAX_RINGS}];
 uniform vec3 uRestoreOrigin;
 uniform float uRestoreRadius;
+uniform vec4 uPylons[${MAX_PYLONS}];
 
 float sceneLight(vec3 p, vec3 n, inout vec3 irr, out float ringLift) {
   // Coloured point lights: wide pools with a soft falloff and flicker.
@@ -181,6 +190,15 @@ float sceneLight(vec3 p, vec3 n, inout vec3 irr, out float ringLift) {
 // units). Acoustic rings carry their colour even through drained ground.
 float sceneDrain(vec3 p, float ringLift) {
   float drain = smoothstep(uRestoreRadius - 4.0, uRestoreRadius, distance(p.xz, uRestoreOrigin.xz));
+  // Ash around the land pylons still standing; a broken one heals outward.
+  for (int i = 0; i < ${MAX_PYLONS}; i++) {
+    vec4 q = uPylons[i];
+    if (q.z <= 0.0) continue;
+    float d = distance(p.xz, q.xy);
+    float ash = 1.0 - smoothstep(q.z - 14.0, q.z, d);
+    float healed = 1.0 - smoothstep(q.w - 4.0, q.w, d);
+    drain = max(drain, ash * (1.0 - healed));
+  }
   return drain * (1.0 - clamp(ringLift * 1.5, 0.0, 1.0));
 }
 `;

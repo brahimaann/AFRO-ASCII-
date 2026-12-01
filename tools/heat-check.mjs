@@ -1,5 +1,6 @@
-// Regional Heat and fault lines, headless: Heat by land, deeds that move it,
-// Underworld crews that swing with it, and the quarrel that splits a village.
+// Regional Heat, fault lines and land pylons, headless: Heat by land, deeds that
+// move it, Underworld crews that swing with it, the quarrel that splits a
+// village, and the pylons outside the villages.
 //
 //   npm run build && npx vite preview --port 4173 &
 //   node tools/heat-check.mjs [http://localhost:4173]
@@ -181,6 +182,81 @@ await check('Fault lines: each resident takes a side; the quarrel flares under c
   assert(a.who.includes('with ') && b.who.includes('with ') && a.line !== b.line && a.line.includes('I stand with'), JSON.stringify({ a, b }).slice(0, 300));
   assert(c.line.includes('cannot take back') && !a.line.includes('cannot take back'), c.line);
   return `${site.culture}: "${a.line.slice(0, 80)}..."`;
+});
+
+await check('Pylons stand outside about a third of the villages, in nearly every land', async () => {
+  const r = await g(() => {
+    const { world, terrain, pylons } = window.game;
+    const lands = new Set();
+    let sites = 0;
+    let with_ = 0;
+    for (let i = -16; i <= 16; i++)
+      for (let j = -16; j <= 16; j++) {
+        const s = world.continent.siteInCell(i, j, (x, z) => terrain.riverDist(x, z));
+        if (!s) continue;
+        sites++;
+        if (pylons.spotFor(s)) {
+          with_++;
+          lands.add(s.culture);
+        }
+      }
+    return { sites, with_, lands: lands.size };
+  });
+  const share = r.with_ / r.sites;
+  assert(share > 0.2 && share < 0.45 && r.lands >= 12, JSON.stringify(r));
+  return `${r.with_} of ${r.sites} villages, ${r.lands} lands`;
+});
+
+await check('A pylon drains its ground and is watched; broken, it heals the ash, cools the land and is saved', async () => {
+  const site = await g(() => {
+    const { world, terrain, pylons } = window.game;
+    let best = null;
+    for (let i = -8; i <= 8; i++)
+      for (let j = -8; j <= 8; j++) {
+        const s = world.continent.siteInCell(i, j, (x, z) => terrain.riverDist(x, z));
+        const at = s && Math.hypot(s.x, s.z) > 200 && pylons.spotFor(s);
+        if (at && (!best || Math.hypot(s.x, s.z) < Math.hypot(best.x, best.z))) best = { id: s.id, x: s.x, z: s.z, px: at.x, pz: at.z };
+      }
+    return best;
+  });
+  assert(site, 'no pylon village near');
+  await g(([x, z]) => window.game.teleport(x + 3, z + 3), [site.px, site.pz]);
+  await until((id) => window.game.pylons.known.get(id)?.pylon, site.id);
+  await g((id) => window.game.pylons.known.get(id).guards.forEach((e) => e.hit(99999, 0)), site.id);
+  await page.waitForTimeout(1000);
+  const before = await g((id) => {
+    const { pylons, shared, heat, honour } = window.game;
+    const p = pylons.known.get(id);
+    const slot = shared.uPylons.value.find((v) => Math.abs(v.x - p.x) < 0.01 && Math.abs(v.y - p.z) < 0.01);
+    return { guards: p.guards.length, ash: slot?.z ?? 0, heat: heat.heat.get(p.people), honour: honour.honour, people: p.people };
+  }, site.id);
+  // Stand beside it and strike until it breaks.
+  await g((id) => {
+    const { pylons, player, terrain } = window.game;
+    const p = pylons.known.get(id);
+    const x = p.x + 1.6;
+    player.root.position.set(x, terrain.heightAt(x, p.z), p.z);
+  }, site.id);
+  for (let k = 0; k < 40; k++) {
+    const done = await g((id) => window.game.pylons.broken.has(id), site.id);
+    if (done) break;
+    await page.keyboard.press('j');
+    await page.waitForTimeout(260);
+  }
+  // The wave runs out over the ash; then the slot is freed.
+  await until((id) => {
+    const p = window.game.pylons.known.get(id);
+    return !window.game.shared.uPylons.value.some((v) => v.z > 0 && Math.abs(v.x - p.x) < 0.01 && Math.abs(v.y - p.z) < 0.01);
+  }, site.id, 30000);
+  const after = await g((id) => {
+    const { pylons, shared, heat, honour, ledger, save } = window.game;
+    const p = pylons.known.get(id);
+    const slot = shared.uPylons.value.find((v) => v.z > 0 && Math.abs(v.x - p.x) < 0.01 && Math.abs(v.y - p.z) < 0.01);
+    return { broken: pylons.broken.has(id), slot: !!slot, heat: heat.heat.get(p.people), honour: honour.honour, ledger: ledger.lines().join('\n'), saved: save.snapshot().pylons.includes(id) };
+  }, site.id);
+  assert(before.guards >= 2 && before.ash > 0, JSON.stringify(before));
+  assert(after.broken && !after.slot && after.heat <= before.heat - 19 && after.honour >= before.honour + 12 && after.ledger.includes('PYLONS BROKEN') && after.saved, JSON.stringify({ ...after, ledger: undefined, before }));
+  return `${before.people}: ${before.guards} guards, ash ${before.ash} m; broken, heat ${before.heat} -> ${after.heat}`;
 });
 
 await check('Heat is saved with the journey', async () => {
