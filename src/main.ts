@@ -24,6 +24,7 @@ import { Quality } from './quality';
 import { Townsfolk, TALK_R } from './folk/townsfolk';
 import { TalkPanel } from './folk/talk';
 import { RegionalHeat } from './heat';
+import { Pylons } from './pylons';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -72,6 +73,7 @@ player.targets = () => {
   if (clock.elapsedTime < blindUntil) return [];
   const out = enemies.list.filter((e) => e.alive).map((e) => ({ pos: e.position, r: e.a.radius }));
   if (!pylon.broken) out.push({ pos: pylon.position, r: ExtractionPylon.RADIUS });
+  for (const p of landPylons.standing()) out.push({ pos: p.position, r: ExtractionPylon.RADIUS });
   return out;
 };
 let lastPlayerState = player.state;
@@ -304,8 +306,21 @@ const talk = new TalkPanel(town, () => player.root.position);
 ledger.sections.push(() => quest.ledger(player.root.position));
 ledger.sections.push(() => town.ledger());
 ledger.sections.push(() => heat.ledger());
+// ---- Pylons across Alkebulan: one outside about a third of the villages in every land ----
+const landPylons = new Pylons(scene, continent, terrain, colliders, lights, enemies);
+landPylons.heatAt = (x, z) => heat.at(x, z);
+landPylons.onBreak = (p, tally) => {
+  const name = CULTURES[p.people].name.replace("'", '&#39;');
+  ringLights.trigger(new THREE.Vector3(p.x, 0, p.z), '#4B9560', 46, 4.5, 3.5, 1.4);
+  ringLights.trigger(new THREE.Vector3(p.x, 0, p.z), '#F2C94C', 40, 5.0, 2.0, 0.9);
+  ascii.glitchFrames = 2;
+  honour.record(clock.elapsedTime, p.x, p.z, `A PYLON FALLS IN ${name}`, DEEDS.pylon);
+  callOut(`${name} &middot; PYLONS BROKEN ${tally.broken} OF ${tally.known}`, 3);
+  saveNow();
+};
+ledger.sections.push(() => landPylons.ledger());
 town.heatAt = (x, z) => heat.at(x, z);
-worldMap.markers = () => [...quest.markers(), ...town.markers()];
+worldMap.markers = () => [...landPylons.markers(), ...quest.markers(), ...town.markers()];
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
@@ -516,6 +531,7 @@ function updateHud() {
   const so = enemies.standoff;
   let prompt = '';
   let near: ReturnType<Townsfolk['nearest']> = null;
+  let nearPylon: ExtractionPylon | null = null;
   if (player.state === 'dead') prompt = touch ? 'FALLEN' : 'FALLEN &middot; [R] RISE AGAIN';
   else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
   else if (so.phase === 'flash') prompt = touch ? 'STRIKE!' : 'STRIKE [J]';
@@ -527,6 +543,8 @@ function updateHud() {
   else if (town.active) prompt = `DEED &middot; ${town.objective(player.root.position)}`;
   else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
     prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
+  } else if ((nearPylon = landPylons.nearest(player.root.position))) {
+    prompt = `EXTRACTION PYLON ${bar(nearPylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
   }
   setHud('prompt', prompt);
   // The touch context button: rise when fallen, strike in a standoff, duel when offered.
@@ -650,9 +668,15 @@ function frame() {
       combat.onEnemyHit(pylon.position.clone().setY(3), pylon.broken, pylon.broken);
       audio.clang();
     }
+    const land = landPylons.applySwing(sw);
+    if (land.hit?.pylon) {
+      combat.onEnemyHit(land.hit.pylon.position.clone().setY(3), !!land.broke, !!land.broke);
+      audio.clang();
+    }
   }
   streamer.update(player.root.position);
   town.update(dt, t, player.root.position, streamer.sites);
+  landPylons.update(dt, t, streamer.sites);
   // Walking off ends a talk.
   const speaking = talk.speaking;
   if (speaking && (player.state === 'dead' || speaking.pos.distanceTo(player.root.position) > TALK_R + 2.5)) talk.close();
@@ -734,6 +758,7 @@ function snapshot(): SaveData {
     pylonBroken: pylon.broken,
     folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values }, roads: [...town.roadSeen] },
     heat: heat.snapshot(),
+    pylons: [...landPylons.broken],
   };
 }
 function saveNow() {
@@ -756,6 +781,7 @@ if (saved) {
   for (const [site, deed, choice] of saved.folk?.done ?? []) town.done.set(site, { deed, choice });
   for (const id of saved.folk?.roads ?? []) town.roadSeen.add(id);
   if (saved.heat) heat.restore(saved.heat);
+  for (const id of saved.pylons ?? []) landPylons.broken.add(id);
   for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
     pylon.shatter();
@@ -857,6 +883,7 @@ const view = {
   settlement,
   world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent, Townsfolk },
   heat,
+  pylons: landPylons,
   honour,
   council,
   ledger,

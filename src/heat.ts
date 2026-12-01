@@ -14,10 +14,11 @@ import type { SkirmishDirector, SquadKind } from './director';
  * Each land starts at its own Heat, rolled from the world seed: some are
  * already under occupation. The wanderer's deeds move it where they happen:
  *
- *   raises it   breaking a pylon, taking a key, striking the Silence,
- *               winning a duel, and above all Brutality (word of a killer)
- *   lowers it   side deeds, sharing a roadside fire, defending a village,
- *               and Hudas's fall (everywhere)
+ *   raises it   taking a key, striking the Silence, winning a duel, and
+ *               above all Brutality (word of a killer)
+ *   lowers it   breaking a pylon (its dampener stops), side deeds, sharing
+ *               a roadside fire, defending a village, and Hudas's fall
+ *               (everywhere)
  *
  * and it drifts back toward the land's own level over time.
  *
@@ -51,7 +52,7 @@ export const HEAT = {
   brutality: 10,
   silence: 2,
   duel: 4,
-  pylon: 20,
+  pylon: -20,
   key: 12,
   sideDeed: -15,
   roadside: -5,
@@ -116,7 +117,7 @@ export class RegionalHeat {
     if (d.brutality) h = HEAT.brutality;
     else if (t.startsWith('STRUCK THE SILENCE') || t.startsWith('STOOD WITH')) h = HEAT.silence;
     else if (t.startsWith('AN HONEST DUEL')) h = HEAT.duel;
-    else if (t.startsWith('THE LAND REMEMBERS')) h = HEAT.pylon;
+    else if (t.startsWith('THE LAND REMEMBERS') || t.startsWith('A PYLON FALLS')) h = HEAT.pylon;
     else if (t.startsWith('A KEY OF THE GREAT BALAFON')) h = HEAT.key;
     else if (t.startsWith('DEED:')) h = HEAT.sideDeed;
     else if (t.startsWith('ROADSIDE FIRE')) h = HEAT.roadside;
