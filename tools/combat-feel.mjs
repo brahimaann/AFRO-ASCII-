@@ -361,6 +361,9 @@ await check('hudas', 'All seven keys, the Marshal unmasked at the Spire, the due
   const marshal = await g(() => window.game.council.marshal.name);
   await g(() => window.game.teleport(70, -305));
   await until(() => window.game.quest.phase === 'duel', null, 30000);
+  // A blow cuts the Marshal's speech short (the finale is checked in test:finale).
+  await g(() => window.game.quest.hudas.hit(1, 0));
+  await until(() => window.game.finale.stage === 'duel', null, 30000);
   const r = await g(() => {
     const { quest, council, enemies, player } = window.game;
     const h = quest.hudas;

@@ -68,6 +68,12 @@ export class Quest {
   hudas: Enemy | null = null;
   /** Things worth a HUD callout. */
   onEvent: (text: string, seconds?: number) => void = () => {};
+  /**
+   * The wanderer reaches the Spire with every key. The finale stages the
+   * Marshal's arrival and calls go() to start the duel; by default at once.
+   */
+  onArrive: (go: () => void) => void = (go) => go();
+  private arriving = false;
   /** The duel is won: the ending plays. */
   onVictory: () => void = () => {};
   /** A key was returned to the Spire (Honour reads this). */
@@ -264,7 +270,10 @@ export class Quest {
     }
 
     const atSpire = Math.hypot(hero.x - SPIRE.x, hero.z - SPIRE.y) < 30;
-    if (this.phase === 'return' && atSpire) this.unmask();
+    if (this.phase === 'return' && atSpire && !this.arriving) {
+      this.arriving = true;
+      this.onArrive(() => this.unmask());
+    }
     if (this.phase === 'duel' && this.hudas && !this.hudas.alive) {
       this.phase = 'done';
       this.enemies.duelist = null;
@@ -324,11 +333,12 @@ export class Quest {
     this.letters.length = 0;
     this.letters.push(...s.letters);
     this.phase = s.phase === 'duel' ? 'return' : s.phase;
+    this.arriving = false;
     if (this.phase === 'done') this.council.unmask();
   }
 
   /** At the Spire with every key: the Marshal comes for them, and he is Hudas. */
-  private unmask() {
+  unmask(quiet = false) {
     this.phase = 'duel';
     this.council.unmask();
     const m = this.council.marshal;
@@ -342,7 +352,7 @@ export class Quest {
     this.enemies.duelist = h;
     this.hudas = h;
     this.agents(new THREE.Vector3(SPIRE.x + 14, 0, SPIRE.y + 22), 2, false);
-    this.onEvent(`MARSHAL ${m.name.toUpperCase()} COMES FOR THE KEYS &middot; HE IS HUDAS &middot; [E] STANDOFF`, 6);
+    if (!quiet) this.onEvent(`MARSHAL ${m.name.toUpperCase()} COMES FOR THE KEYS &middot; HE IS HUDAS &middot; [E] STANDOFF`, 6);
   }
 
   /** The chart markers: known keys and the Spire. */

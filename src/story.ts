@@ -280,23 +280,7 @@ export class Story {
   /** The Regent and her honour guard in the village square. */
   private stage(p: Proclamation) {
     const { x, z } = p.site;
-    const y = this.terrain.heightAt(x, z);
-    const g = new THREE.Group();
-    const robe = glyphMaterial(MAT.cloth, { rim: 0.4 });
-    const gold = glyphMaterial(MAT.accent, { rim: 0.3, emissive: 0.25 });
-    const skin = glyphMaterial(MAT.skin, { rim: 0.3 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.62, 1.6, 10, 1, true).translate(0, 0.8, 0), robe);
-    const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.4, 0.22, 10).translate(0, 1.15, 0), gold);
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6).translate(0, 1.62, 0), robe);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 8, 6).translate(0, 2.05, 0), skin);
-    // A tall wrapped headdress: the Regent is seen from across the square.
-    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.6, 8).translate(0, 2.45, 0), gold);
-    // A low dais under her.
-    const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.5, 8).translate(0, 0.25, 0), glyphMaterial(MAT.stone));
-    for (const m of [body, sash, chest, head, wrap]) m.position.y += 0.5;
-    g.add(dais, body, sash, chest, head, wrap);
-    g.position.set(x, y, z);
-    g.scale.setScalar(1.12);
+    const g = regentFigure(this.terrain, x, z);
     this.scene.add(g);
     p.figure = g;
     for (let i = 0; i < 4; i++) {
@@ -351,6 +335,25 @@ export class Story {
       if (site) this.proclamation = { site, figure: null, guards: [], line: -1, lineT: 0, done: s.proclamation.done };
     } else if (this.chapter >= 3) this.proclaimNear(hero);
   }
+}
+
+/** Soumba Kanté on a low dais, in a tall gold wrap: seen from across a square. */
+export function regentFigure(terrain: Terrain, x: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  const robe = glyphMaterial(MAT.cloth, { rim: 0.4 });
+  const gold = glyphMaterial(MAT.accent, { rim: 0.3, emissive: 0.25 });
+  const skin = glyphMaterial(MAT.skin, { rim: 0.3 });
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.62, 1.6, 10, 1, true).translate(0, 0.8, 0), robe);
+  const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.4, 0.22, 10).translate(0, 1.15, 0), gold);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.3, 8, 6).translate(0, 1.62, 0), robe);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 8, 6).translate(0, 2.05, 0), skin);
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.6, 8).translate(0, 2.45, 0), gold);
+  const dais = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.6, 0.5, 8).translate(0, 0.25, 0), glyphMaterial(MAT.stone));
+  for (const m of [body, sash, chest, head, wrap]) m.position.y += 0.5;
+  g.add(dais, body, sash, chest, head, wrap);
+  g.position.set(x, terrain.heightAt(x, z), z);
+  g.scale.setScalar(1.12);
+  return g;
 }
 
 function cap(s: string) {
