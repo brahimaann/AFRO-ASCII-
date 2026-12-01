@@ -15,6 +15,7 @@ import BIBLE from './bible.json';
 import { DEEDS, type SideDeed, type DeedChoice } from './deeds';
 import { VIGNETTES, type Vignette } from './vignettes';
 import { faultLineFor } from './faultLines';
+import type { Remembrance } from './memory';
 
 /**
  * Townsfolk: the people of every village, from the NPC narrative bible.
@@ -150,6 +151,8 @@ export class Townsfolk {
   heatAt: (x: number, z: number) => number = () => 0;
   /** Roadside scenes the wanderer has sat through, by vignette id. */
   readonly roadSeen = new Set<number>();
+  /** The remembered figures (folk/memory.ts), when wired. */
+  memory: Remembrance | null = null;
   camp: RoadCamp | null = null;
   /** Metres walked since the last roadside fire. */
   walked = 0;
@@ -392,6 +395,15 @@ export class Townsfolk {
   }
 
   /** The two travellers at the fire, in speaking order. */
+  /** Whom a resident remembers: one of their people's figures, or a mirror across the sea. */
+  remembers(f: Folk): string {
+    if (!this.memory) return '';
+    const people = f.road ? this.continent.culture(f.pos.x, f.pos.z) : f.site.culture;
+    let h = 0;
+    for (const ch of f.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    return this.memory.speak(people, h);
+  }
+
   travellers(v: Vignette): [Folk | undefined, Folk | undefined] {
     return [this.folk.get(`road${v.id}#0`), this.folk.get(`road${v.id}#1`)];
   }

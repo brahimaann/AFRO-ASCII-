@@ -1,0 +1,1919 @@
+{
+ "figures": [
+  {
+   "people": "wagadu-manden",
+   "name": "Tunka Manin",
+   "known": "the Lord of the Golden Ring",
+   "who": "Sovereign of ancient Wagadu who held court beneath a canopy of shields and kept both the gold-roads and the peace between faiths.",
+   "values": [
+    "Honour",
+    "Trade"
+   ],
+   "line": "When Tunka Manin sat beneath the dome, a merchant could drop a pouch of dust and find it whole at dusk.",
+   "verse": "Ten thousand spears ring Wagadu's gate, yet he weighs each traveler's word on scales of gold.",
+   "where": [
+    "statue in a market square",
+    "council toast",
+    "street name"
+   ],
+   "short": "Tunka Manin"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Mansa Musa (Kanku Musa)",
+   "known": "the Pilgrim of the Golden Caravan",
+   "who": "Sovereign of Mali whose pilgrimage across the sands filled distant cities with gold and drew scholars, judges, and master builders to the Niger Bend.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "They say he gave away so much gold on the desert road that even the beggars forgot the price of copper.",
+   "verse": "From Niani's red walls to the House of Stone, his caravan left mosques where the dust had blown.",
+   "where": [
+    "ship or caravan-way name",
+    "side-deed backstory",
+    "griot's final song"
+   ],
+   "short": "Mansa Musa"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Empress Kassa (Qasa)",
+   "known": "the Queen Named from the Pulpit",
+   "who": "Co-ruling empress of old Mali whose name was spoken beside the king's in public prayer and whom the women of the court refused to abandon when she was imprisoned.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "When the Mansa locked Queen Kassa away, every noblewoman in the capital still walked to her door and bowed.",
+   "verse": "Her name rose beside the king's at noon; no palace lock could bend the women's loyalty.",
+   "where": [
+    "council toast",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Empress Kassa"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Dugha",
+   "known": "the King's Voice",
+   "who": "Master griot, musician, and chief interpreter of the Mali court who stood at the ruler's ear, greeted travelers with generosity, and turned royal speech into living memory.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "Never speak before the council without remembering Dugha, a bad tongue ruins a good king.",
+   "verse": "He stood beneath the silk umbrella's shade; every word the Mansa spoke, Dugha weighed.",
+   "where": [
+    "shrine in a griot hall",
+    "griot's final song",
+    "council toast"
+   ],
+   "short": "Dugha"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Askia Mohammad I (Askia the Great)",
+   "known": "the Patron of the River Schools",
+   "who": "Emperor of Songhay who standardized weights and measures across the river cities and filled Djenné and Timbuktu with scholars.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "Askia's scales were honest from Gao to the salt pits, and he listened when the judges scolded him.",
+   "verse": "He broke the war-spear to mend the scales, and bought more ink than steel along the river.",
+   "where": [
+    "street name",
+    "fort or market-hall name",
+    "council toast"
+   ],
+   "short": "Askia Mohammad I"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Mohammed Bagayogo (Muhammad Baghayogho al-Wangari)",
+   "known": "the Unbought Judge",
+   "who": "Djenné-born jurist and imam of Timbuktu who hid in a mosque to refuse political office, mentored generations of thinkers, and defied foreign occupiers to his last breath.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "When the rulers tried to buy Bagayogo with a judge's robe, he slipped away to keep his books free.",
+   "verse": "He lent his rarest scrolls to every searching hand, and bowed to no soldier who marched across the sand.",
+   "where": [
+    "shrine in a library quarter",
+    "side-deed backstory",
+    "key rumour"
+   ],
+   "short": "Mohammed Bagayogo"
+  },
+  {
+   "people": "wagadu-manden",
+   "name": "Ahmed Baba al-Timbukti (Aḥmad Bābā)",
+   "known": "the Ink-Stained Prisoner",
+   "who": "Renowned Timbuktu jurist carried across the desert in chains after the city fell, who still wrote legal rulings condemning unlawful enslavement and demanded his stolen library back.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "They took Ahmed Baba's books and put iron on his wrists, and he still schooled the Sultan in his own court.",
+   "verse": "They chained his feet and burned the city gate, yet his rulings outlived the conqueror's state.",
+   "where": [
+    "statue or shrine in a scholar's court",
+    "key rumour",
+    "griot's final song"
+   ],
+   "short": "Ahmed Baba al-Timbukti"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Thomas Peters",
+   "known": "the Walker Across Oceans",
+   "who": "Former captive and soldier who crossed the Atlantic twice, petitioned distant crowns for broken promises, and led freed families home to found the free harbor.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "When the governors broke their word in the cold north, Thomas Peters walked to the king's own door and led his people home.",
+   "verse": "Twice he crossed the bitter tide, a free town's roof his only pride.",
+   "where": [
+    "harbor or street name",
+    "ship name",
+    "side-deed backstory"
+   ],
+   "short": "Thomas Peters"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Joseph Jenkins Roberts",
+   "known": "the Harbor Diplomat",
+   "who": "Merchant and first elected president of the free coastal republic, who sailed between foreign capitals to win recognition for an independent African state.",
+   "values": [
+    "Trade",
+    "Honour"
+   ],
+   "line": "Roberts spoke softly to the admirals, but he never lowered our flag when their gunboats anchored off the cape.",
+   "verse": "With ledger, seal, and steady keel, he made the distant empires deal.",
+   "where": [
+    "fort or pier name",
+    "council toast",
+    "street name"
+   ],
+   "short": "Joseph Jenkins Roberts"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Harriet Tubman (Araminta Ross)",
+   "known": "the Night-Star Conductor",
+   "who": "Atlantic-coast scout, healer, and liberator who walked back into bondage again and again by starlight to guide kin and strangers along hidden rivers to freedom.",
+   "values": [
+    "Freedom",
+    "Faith"
+   ],
+   "line": "Move quiet through the marsh like Minty did, she never lost a single soul she promised to bring home.",
+   "verse": "She read the moss, she read the sky; she broke the snare and let the captives fly.",
+   "where": [
+    "key rumour",
+    "stance or technique name (\"night-star step\")",
+    "griot's final song"
+   ],
+   "short": "Harriet Tubman"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Robert Smalls",
+   "known": "the Pilot Who Stole the Dawn",
+   "who": "Gullah mariner who memorized every harbor whistle and fort signal, then piloted a war steamer right past the enemy guns with his family and crew aboard to claim their freedom.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Know the channel like Robert Smalls knew the bar, and no iron fort can hold your ship.",
+   "verse": "He blew the secret harbor sign, and sailed his kin past the cannon line.",
+   "where": [
+    "ship name",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Robert Smalls"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Adelaide Smith Casely-Hayford",
+   "known": "the Mother of Proud Daughters",
+   "who": "Krio educator, writer, and cultural nationalist who wore traditional African dress to colonial receptions and built a vocational school so girls would know both craft and pride.",
+   "values": [
+    "Kin",
+    "Honour"
+   ],
+   "line": "Mama Adelaide told our grandmothers to learn every skill of the world, but never trade away the cloth of home.",
+   "verse": "She dressed in home-spun pride before the prince's eye, and taught her daughters how to stand and never shrink or lie.",
+   "where": [
+    "school-yard shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Adelaide Smith Casely-Hayford"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Didwho Welleh Twe",
+   "known": "the Unbroken Kru Voice",
+   "who": "Kru statesman, scholar, and reformer who helped expose forced-labor abuses before international investigators and stood as the first indigenous challenger for the presidency despite exile.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Didwho Twe looked the strongman in the eye and said, 'Nothing is permanent, night always turns to day.'",
+   "verse": "They drove him out across the border sand, yet his name still echoes through the Kru homeland.",
+   "where": [
+    "council toast",
+    "key rumour",
+    "street name"
+   ],
+   "short": "Didwho Welleh Twe"
+  },
+  {
+   "people": "freemans-coast",
+   "name": "Philip Simmons",
+   "known": "the Poet of the Anvil",
+   "who": "Gullah master blacksmith who played rhythms on his anvil and bent raw iron into gates of egrets, snakes, and starlight, sharing his craft freely with every apprentice.",
+   "values": [
+    "Trade",
+    "Honour"
+   ],
+   "line": "Iron does not have to be a chain, friend, remember Philip Simmons, who made iron sing and open like a welcome.",
+   "verse": "He struck the glowing bar for love and not for greed; his iron gates still bloom like rivers through the reed.",
+   "where": [
+    "forge shrine",
+    "stance or technique name (\"anvil song\")",
+    "side-deed backstory"
+   ],
+   "short": "Philip Simmons"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Queen Nanny of the Maroons (Granny Nanny)",
+   "known": "the Mist-Weaver of the Blue Hills",
+   "who": "Windward Maroon strategist and spiritual leader who built mountain towns hidden in rain-forest mist and outmaneuvered colonial regiments until peace was sworn.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "When the fog drops low over the ridges, the elders say Nanny is covering our tracks.",
+   "verse": "No drum-beat climbs the mountain pass she does not hear; she turned the vine and stone into a shield against all fear.",
+   "where": [
+    "shrine in a hill village",
+    "stance or technique name (\"abeng call\")",
+    "key rumour"
+   ],
+   "short": "Queen Nanny of the Maroons"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Alabi",
+   "known": "the Granman of Two Tongues",
+   "who": "Saramaka Maroon leader and peacemaker who guarded his forest people's hard-won treaty and bridged kin, river-clans, and neighboring indigenous nations through counsel.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "Before you draw a blade at the river bend, ask how Alabi would have seated both clans at one fire.",
+   "verse": "He walked the rapids with a calm and watchful grace, keeping the treaty whole inside the forest's embrace.",
+   "where": [
+    "council toast",
+    "village shrine",
+    "side-deed backstory"
+   ],
+   "short": "Alabi"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Boni",
+   "known": "the Ghost of the River Creek",
+   "who": "Aluku Maroon war-chief who fought a long guerrilla campaign along the jungle rivers, carving an unconquered homeland deep in the interior.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Speak Boni's name low when you paddle past the rapids; the river still remembers his canoes.",
+   "verse": "Through swamp and cedar dark, his war-canoes flew fast; the soldiers chased his shadow while his people stood steadfast.",
+   "where": [
+    "fort or creek name",
+    "stance or technique name (\"creek ambush\")",
+    "key rumour"
+   ],
+   "short": "Boni"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Cécile Fatiman (Sesi Fatiman)",
+   "known": "the Priestess of the Storm-Oath",
+   "who": "Vodou mambo remembered for officiating in the storm-lit forest clearing where enslaved men and women swore a sacred oath of freedom, living to witness the free nation endure.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "When the rain lashes the mahogany trees, remember Mambo Fatiman, the storm did not stop the oath, it sealed it.",
+   "verse": "In white beside the thunder-tree she called the spirits down; from that single midnight vow a free land wore its crown.",
+   "where": [
+    "village shrine",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Cécile Fatiman"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Dutty Boukman",
+   "known": "the Thunder of the Clearing",
+   "who": "Maroon organizer and spiritual leader who gathered delegates from across the plantations under cover of night and spoke the prayer that sparked the great uprising.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "Boukman told them to cast down the false gods that wept for the masters and listen to the voice of liberty in their own hearts.",
+   "verse": "His voice rolled louder than the gale across the northern plain: rise up, remember who you are, and shatter every chain.",
+   "where": [
+    "key rumour",
+    "council toast",
+    "street name"
+   ],
+   "short": "Dutty Boukman"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Toussaint Louverture",
+   "known": "the Opening of the Way",
+   "who": "Coachman-turned-general and diplomat who forged a disciplined army from freed captives, defeated rival empires, and warned that the tree of liberty's roots were deep and many.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Cut the branch if you dare, as Louverture told his captors, our roots run deeper than your ships can reach.",
+   "verse": "He rode faster than the empires' couriers could write, turning broken chains into a shield of light.",
+   "where": [
+    "fort name",
+    "statue in a plaza",
+    "griot's final song"
+   ],
+   "short": "Toussaint Louverture"
+  },
+  {
+   "people": "ayiti-kromanti",
+   "name": "Sanité Bélair (Suzanne Bélair)",
+   "known": "the Officer Without a Blindfold",
+   "who": "Haitian revolutionary sergeant and lieutenant who fought beside her husband against invading armies and refused a blindfold before the firing squad, crying out for liberty.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "Look trouble straight in the eye like Sanité Bélair, she would not let them tie a cloth over her sight.",
+   "verse": "No kerchief hid her gaze, no tremble shook her breath; she met the rifles standing tall and mocked the hand of death.",
+   "where": [
+    "statue in a garrison square",
+    "stance or technique name (\"unblinded gaze\")",
+    "council toast"
+   ],
+   "short": "Sanité Bélair"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Zumbi dos Palmares",
+   "known": "the Lion of the Serra",
+   "who": "Last war-chief of the great mountain republic of Palmares, who defended its free villages against siege after siege and became the undying emblem of refusal.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Palmares fell to cannon, not to fear, every hill that hides a free man still carries Zumbi's breath.",
+   "verse": "They took his head to silence every hill, yet Zumbi walks wherever men refuse the tyrant's will.",
+   "where": [
+    "fort or mountain-gate name",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Zumbi dos Palmares"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Tereza de Benguela",
+   "known": "the Queen of the Council-Quilombo",
+   "who": "Leader of the Quariterê quilombo who governed a multi-ethnic community of escaped Africans and indigenous allies through an elected council, weaving cotton and forging iron tools.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Under Queen Tereza, the smithy never cooled and the council heard every voice before the drums beat for war.",
+   "verse": "She planted cotton in the forest clearing, built a council ring of steel; for seasons long her hidden town no governor could kneel.",
+   "where": [
+    "village shrine",
+    "council toast",
+    "side-deed backstory"
+   ],
+   "short": "Tereza de Benguela"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Pacífico Licutan (Bilal)",
+   "known": "the Teacher Behind Iron Bars",
+   "who": "Revered Yoruba Muslim scholar and tobacco-roller in Bahia whose moral authority was so great that hundreds rose on a holy night to break him from prison.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "Even locked in stone, Licutan was freer than the jailers, men came to his cell bars just to ask his blessing.",
+   "verse": "They called him Bilal for his steadfast call to prayer; no prison wall could hush the wisdom gathered there.",
+   "where": [
+    "shrine in a scholar's lane",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Pacífico Licutan"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Luís Sanim",
+   "known": "the Keeper of the Three Shares",
+   "who": "Nupe craftsman and organizer among the Malê who managed a communal fund where workers pooled wages to buy sacred cloth, protect Friday rest, and purchase freedom papers.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "Remember Sanim's purse: one coin for dignity, one coin for rest, and one coin to buy a brother out of chains.",
+   "verse": "Coin by coin in secret trust he gathered what they earned, turning bitter daily sweat into the freedom papers burned.",
+   "where": [
+    "guild-house name",
+    "side-deed backstory",
+    "council toast"
+   ],
+   "short": "Luís Sanim"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Maria Firmina dos Reis",
+   "known": "the Pen That Broke Erasure",
+   "who": "Self-taught teacher and Brazil's first Black woman novelist, who gave enslaved characters their own dignified first-person voices and founded a free school for poor children.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "They tried to lose Maria Firmina's book for a whole age, yet her village still stopped every parade at her front door to cheer.",
+   "verse": "When silence tried to bury every page she dared to write, her ink awoke the memory and brought the truth to light.",
+   "where": [
+    "street or school name",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Maria Firmina dos Reis"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Tia Ciata (Hilária Batista de Almeida)",
+   "known": "the Mother of the Courtyard Circle",
+   "who": "Candomblé priestess, skilled healer, and sweet-maker whose courtyard sheltered persecuted drummers and dancers, giving birth to urban samba while keeping sacred traditions alive.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "If the patrol comes down the street, set the parlor table like Tia Ciata, and keep the sacred drums beating in the back yard.",
+   "verse": "Sweet trays in the front room, ancestral drums behind; she kept the circle turning when the law was deaf and blind.",
+   "where": [
+    "courtyard shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Tia Ciata"
+  },
+  {
+   "people": "angola-janga",
+   "name": "Mestre Pastinha (Vicente Ferreira Pastinha)",
+   "known": "the Philosopher of the Circle",
+   "who": "Guardian of Capoeira Angola who taught that the art is neither mere fight nor mere dance, but a discipline of cunning, rhythm, and respect for every elder's footsteps.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "Pastinha taught us that when a giant charges, you do not meet stone with stone, you bend like water and let him fall.",
+   "verse": "He struck the berimbau and drew the circle wide: capoeira is everything the mouth eats, and the wisdom kept inside.",
+   "where": [
+    "stance or technique name (\"pastinha's gingado\")",
+    "training-yard shrine",
+    "council toast"
+   ],
+   "short": "Mestre Pastinha"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Benkos Biohó (Domingo Biohó)",
+   "known": "the King of the Free Palisade",
+   "who": "African-born maroon leader who escaped the coastal port, built the fortified refuge of San Basilio de Palenque behind swamps and palisades, and forced the crown to recognize his people's liberty.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Biohó built a town where no master's whip could cross the ditch, and his speech still lives on our lips.",
+   "verse": "Behind the living thorn-wall and the hidden marshland road, King Biohó raised a free town where the old drums glowed.",
+   "where": [
+    "fort or town-gate name",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Benkos Biohó"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Alonso de Illescas",
+   "known": "the Shipwrecked Cacique",
+   "who": "Maroon leader washed ashore from a wrecked vessel who forged alliances and kinship ties with coastal indigenous peoples, building an autonomous realm outside colonial control.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "The sea broke the slaver's hull, and Alonso turned the wreckage into a kingdom of green cliffs.",
+   "verse": "Cast from the splintered ship onto the emerald shore, he bound two peoples' spears and barred the viceroy's door.",
+   "where": [
+    "ship or cove name",
+    "council toast",
+    "key rumour"
+   ],
+   "short": "Alonso de Illescas"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "María del Tránsito Sorroza",
+   "known": "Hands of Silk",
+   "who": "Afro-Ecuadorian midwife whose renowned healing craft earned her emancipation from bondage and who raised orphaned daughters of her port city with fierce tenderness.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "May the healer who greets your child have Hands of Silk like María del Tránsito.",
+   "verse": "No steel could buy the mercy in her gentle, steady hand; she brought new lives to harbor and made freedom understand.",
+   "where": [
+    "healer's quarter shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "María del Tránsito Sorroza"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Barule",
+   "known": "the Crowned Miner of the River",
+   "who": "Enslaved gold-miner who backed a liberation uprising in the rain-drenched Chocó river valleys and founded the fortified Palenque of Tadó, where his comrades proclaimed him king.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "They made Barule wash gold out of the mud, until the day he washed the chains off the whole river.",
+   "verse": "Out of the cold gold-streams of Tadó rose a roaring cry; King Barule chose a forest crown beneath the raining sky.",
+   "where": [
+    "key rumour",
+    "creek or hill-fort name",
+    "stance or technique name (\"tadó break\")"
+   ],
+   "short": "Barule"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Martina Carrillo",
+   "known": "the Pilgrim of the Valley",
+   "who": "Enslaved woman of the Chota Valley who marched with companions to the capital to demand humane food, rest, and clothing from the high court, enduring brutal punishment without recanting.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Martina walked all the way to the high court with empty hands and a full voice, never say one woman cannot shake a hacienda.",
+   "verse": "She marched past mountain mist to speak before the judge's seat; though lashes scarred her back, her memory stands complete.",
+   "where": [
+    "garden of memory shrine",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Martina Carrillo"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Candelario Obeso",
+   "known": "the Bard of the River Boatmen",
+   "who": "Afro-Colombian poet from the Magdalena River who dared to write high literature in the warm, musical dialect of Black boatmen, proving the people's speech belonged in the canon.",
+   "values": [
+    "Kin",
+    "Honour"
+   ],
+   "line": "Listen to the oarsmen singing against the current, Candelario Obeso caught that whole river inside his verses.",
+   "verse": "What sorrow rides the night-dark water, O oarsman, tell me true? Obeso sang the boatman's tongue so the wide world knew.",
+   "where": [
+    "river-pier name",
+    "griot's final song",
+    "tavern toast"
+   ],
+   "short": "Candelario Obeso"
+  },
+  {
+   "people": "bioho-choco",
+   "name": "Delia Zapata Olivella",
+   "known": "the Keeper of the Drum-Step",
+   "who": "Choreographer, sculptor, and folklorist who traveled river villages recording endangered Pacific and Caribbean dances so the heartbeat of Afro-Colombian memory would never fade.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "When the marimba wakes the square, step light and proud, Delia carried those steps across the world so nobody could erase them.",
+   "verse": "She listened to the elders' heels upon the rain-packed clay, and gathered every drum-beat before it slipped away.",
+   "where": [
+    "dance-ground shrine",
+    "street name",
+    "griot's final song"
+   ],
+   "short": "Delia Zapata Olivella"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Moremi Ajasoro",
+   "known": "the Torch of Ile-Ife",
+   "who": "Courageous queen of Ile-Ife who made a sacred vow and allowed herself to be captured by terrifying masked raiders so she could learn the secret of their woven grass armor and save her city with fire.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "Fear makes ghosts of ordinary men, do as Moremi did, look close, and bring a torch.",
+   "verse": "She walked into the raiders' camp with fire in her mind, and broke the spell of shadow to leave her town unchained.",
+   "where": [
+    "village shrine",
+    "stance or technique name (\"torch-breaker\")",
+    "key rumour"
+   ],
+   "short": "Moremi Ajasoro"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Oba Ewuare the Great (Prince Ogun)",
+   "known": "the King Who Cooled the Heat",
+   "who": "Exiled prince who reclaimed the Benin throne, built the great inner city walls and broad avenues, patronized brass and ivory guilds, and reformed royal succession.",
+   "values": [
+    "Honour",
+    "Trade"
+   ],
+   "line": "Walk the wide red road and thank Oba Ewuare, he turned a house of strife into a walled city of craftsmen.",
+   "verse": "He raised the moat, he crowned the bead, he cooled the kingdom's flame; from guild-house bronze to palace gate, the city bears his name.",
+   "where": [
+    "street or wall-gate name",
+    "statue",
+    "council toast"
+   ],
+   "short": "Oba Ewuare the Great"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Emotan (Uwaraye)",
+   "known": "the Tree of the Market",
+   "who": "Kind market woman and foster-mother of Benin City who sheltered and warned the exiled Prince Ogun of a murder plot, and whose stall became a sacred tree shrine honored by every procession.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "Before you celebrate a title or open a stall, bow at Emotan's tree, a kingdom can turn on one honest trader's heart.",
+   "verse": "Beneath the sacred market boughs her watchful spirit stays: she minded orphans, kept the peace, and lit the hidden ways.",
+   "where": [
+    "statue or sacred tree shrine in a market square",
+    "side-deed backstory",
+    "council toast"
+   ],
+   "short": "Emotan"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Queen Idia (Iyoba Idia)",
+   "known": "the Ivory Strategist",
+   "who": "First Queen Mother of Benin, celebrated healer, counselor, and war strategist whose face carved in ivory became an enduring emblem of royal wisdom and protection.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "A wise ruler listens to his mother, when Benin stood on the brink, it was Queen Idia who steadied the shield.",
+   "verse": "Carved in ivory, crowned in coral, sharp of eye and hand; Mother Idia held the gate and kept the ancient land.",
+   "where": [
+    "shrine or palace-gate relief",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Queen Idia"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Samuel Ajayi Crowther",
+   "known": "the Keeper of Written Tongues",
+   "who": "Rescued Yoruba captive who became a scholar, lexicographer, and first African Anglican bishop, compiling the first Yoruba dictionary and translating scriptures so his mother tongue lived in print.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "Ajayi lost his home as a boy, yet he gave his people's speech wings of ink so no ocean could scatter it again.",
+   "verse": "Snatched from the burning village road, returned with book and pen; he set the Yoruba tongue in print to speak to kin again.",
+   "where": [
+    "scholar's hall or ship name",
+    "side-deed backstory",
+    "street name"
+   ],
+   "short": "Samuel Ajayi Crowther"
+  },
+  {
+   "people": "ife-edo",
+   "name": "King Jaja of Opobo (Jubo Jubogha)",
+   "known": "the Sovereign of the Oil Rivers",
+   "who": "Former enslaved youth who rose by sheer acumen to head a great Niger Delta trading house, founded the independent port of Opobo, and defied foreign gunboats until seized by treachery.",
+   "values": [
+    "Trade",
+    "Freedom"
+   ],
+   "line": "Never sign a foreign merchant's paper without reading the bottom line, remember how they tricked King Jaja onto their ship.",
+   "verse": "He built a port where free men set the price of every cask; they could not beat him in fair trade, so they hid behind a mask.",
+   "where": [
+    "harbor or ship name",
+    "key rumour",
+    "council toast"
+   ],
+   "short": "King Jaja of Opobo"
+  },
+  {
+   "people": "ife-edo",
+   "name": "Funmilayo Ransome-Kuti",
+   "known": "the Lioness of Abeokuta",
+   "who": "Egba-Yoruba educator and women's organizer who rallied tens of thousands of market women against unjust colonial taxes, forcing the abdication of a complicit ruler without firing a shot.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "When the tax-collectors come greedy to the market, remember Mama Kuti, ten thousand women singing outside the palace walls can move a throne.",
+   "verse": "No rifle in her open hand, no fear upon her brow; she marched the market mothers forth and made the palace bow.",
+   "where": [
+    "market square statue",
+    "council toast",
+    "side-deed backstory"
+   ],
+   "short": "Funmilayo Ransome-Kuti"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "Osei Tutu I",
+   "known": "the Binder of the Clans",
+   "who": "Architect of the Asante Confederation who unified rival Akan states around the sacred Golden Stool, turning scattered clans into a forest empire bound by shared spiritual oaths.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "One twig snaps between two fingers, but Osei Tutu bound the bundle so tight the storm could not break it.",
+   "verse": "He called the forest chiefs to sit around a single stool; where scattered clans once bled alone, one golden oath held rule.",
+   "where": [
+    "council hall name",
+    "council toast",
+    "street name"
+   ],
+   "short": "Osei Tutu I"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "Queen Abla Pokou",
+   "known": "the Mother of the River Crossing",
+   "who": "Royal Akan woman who led her persecuted people away from succession wars to a raging river, sacrificing what she loved most to cross into a new homeland and found the Baoulé nation.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "Every child of the west knows the price of a crossing, Queen Pokou gave her heart to the river so her people might live.",
+   "verse": "The dark flood roared, the hunters closed behind the weeping band; Queen Pokou paid the river's toll and led them to new land.",
+   "where": [
+    "river-crossing shrine",
+    "griot's final song",
+    "side-deed backstory"
+   ],
+   "short": "Queen Abla Pokou"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "Nana Afia Dokuaa (Dokua Abire)",
+   "known": "the Woman Who Held the Stool",
+   "who": "First and only woman to rule as Okyenhene of Akyem Abuakwa, a fearless strategist who led her forces through campaign after campaign to preserve her state's sovereignty.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "If anyone whispers a woman cannot sit upon the war-stool, tell them to count Nana Dokuaa's victories.",
+   "verse": "She took the ancestor's great stool when thunder shook the wood, and marched before her warriors where prouder men had stood.",
+   "where": [
+    "fort or stool-house name",
+    "stance or technique name (\"dokuaa's shield\")",
+    "statue"
+   ],
+   "short": "Nana Afia Dokuaa"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "Akyaawa Yikwan",
+   "known": "the Blazing Trail of Peace",
+   "who": "Asante royal envoy who endured years of coastal captivity after war, then led the diplomatic embassy that negotiated a lasting peace treaty and reopened the trade roads.",
+   "values": [
+    "Trade",
+    "Honour"
+   ],
+   "line": "Any fool can start a war along the coast; it takes an Akyaawa Yikwan to walk out of chains and open the trade road for a generation.",
+   "verse": "From prison fort to council floor she blazed the treaty's trail; her calm words did what iron guns had tried and seemed to fail.",
+   "where": [
+    "trade-road gate name",
+    "council toast",
+    "key rumour"
+   ],
+   "short": "Akyaawa Yikwan"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "Yaa Asantewaa",
+   "known": "the Guardian of the Golden Stool",
+   "who": "Queen Mother of Ejisu who shamed hesitant chiefs when foreign governors demanded the sacred Golden Stool, taking up the gun herself to lead the defense of Asante dignity.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "If the men will not go forward to defend the Stool, remember Yaa Asantewaa, the women will call the drums and stand in the breach.",
+   "verse": "She drew the musket from the wall and shamed the silent hall: the Golden Stool is not for sale while one brave heart stands tall.",
+   "where": [
+    "statue",
+    "fort name",
+    "stance or technique name (\"ejisu stand\")",
+    "griot's final song"
+   ],
+   "short": "Yaa Asantewaa"
+  },
+  {
+   "people": "asanteman-adinkra",
+   "name": "John Mensah Sarbah",
+   "known": "the Shield of Customary Law",
+   "who": "Fante jurist, scholar, and patriot who mastered colonial courts to defend indigenous land rights, proving in print that Akan law was ancient, coherent, and sovereign.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "When strangers wave a paper claiming our forest belongs to their crown, open Mensah Sarbah's book, the land remembers its own law.",
+   "verse": "He fought with ink instead of lead, and kept the forests free; he wrote the custom of the stool for every court to see.",
+   "where": [
+    "courthouse or street name",
+    "side-deed backstory",
+    "council toast"
+   ],
+   "short": "John Mensah Sarbah"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Fumo Liyongo",
+   "known": "the Archer of the Well",
+   "who": "Renowned poet-warrior of the northern stone towns, celebrated for his unmatched bow, noble bearing, and songs, who even after betrayal by kin died kneeling at the well with his bow drawn so his enemies dared not approach.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "Better to die upright at the well like Fumo Liyongo than to kneel to a jealous kinsman.",
+   "verse": "His songs still sail the monsoon breeze, his bow stays bent in stone; betrayed by kin, unbroken still, he held the well alone.",
+   "where": [
+    "village well shrine",
+    "stance or technique name (\"liyongo's draw\")",
+    "griot's final song"
+   ],
+   "short": "Fumo Liyongo"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Sultan al-Hasan ibn Sulaiman",
+   "known": "the Father of Gifts",
+   "who": "Prosperous Sultan of Kilwa who minted gold coin, raised the cliffside coral palace of Husuni Kubwa, and stunned distant travelers by giving the robes off his own back to the poor.",
+   "values": [
+    "Trade",
+    "Faith"
+   ],
+   "line": "Look at the coral arches above the tide, in the days of the Father of Gifts, even the monsoon wind dropped gold at Kilwa's quay.",
+   "verse": "He raised white coral o'er the cliff to greet the monsoon sail, and gave his mantle to the poor beyond the palace rail.",
+   "where": [
+    "harbor or palace-ruin name",
+    "ship name",
+    "key rumour"
+   ],
+   "short": "Sultan al-Hasan ibn Sulaiman"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Queen Fatuma binti Yusuf al-Alawi",
+   "known": "the Queen Beneath the Cannon",
+   "who": "Muslim sovereign of northern Unguja from a revered coastal lineage who navigated a storm of rival oceanic empires, endured long overseas exile, and returned to govern her island's harbor beneath a watching fort.",
+   "values": [
+    "Trade",
+    "Faith"
+   ],
+   "line": "Queen Fatuma sat in her palace with a fort cannon pointed straight at her door, and still she held her island's name.",
+   "verse": "Exiled across the salt-grey sea, returned beneath the gun; she kept Unguja's coral seat until her days were done.",
+   "where": [
+    "fort or harbor-quarter name",
+    "key rumour",
+    "council toast"
+   ],
+   "short": "Queen Fatuma binti Yusuf al-Alawi"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Muyaka wa Mwinyi Haji",
+   "known": "the Conscience of Mombasa",
+   "who": "Master town poet whose sharp, rhythmic verses moved Swahili poetry from quiet scholarly cloisters into the public squares, rallying Mombasa's civic pride against outside domination.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "A sultan fears a sharp verse more than a dull sword, remember Muyaka, whose lines every fisherman knew by heart.",
+   "verse": "He pulled the verse down from the shelf into the market square; his rhymes were arrows on the wind that laid the proud man bare.",
+   "where": [
+    "street or square name",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Muyaka wa Mwinyi Haji"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Sayyid Abdallah bin Ali bin Nasir",
+   "known": "the Singer of the Ruins",
+   "who": "Scholar-poet of Pate who gazed upon the silent, crumbling coral halls of a fallen city and composed a haunting meditation on fleeting pride, mortality, and the duty to remember.",
+   "values": [
+    "Faith",
+    "Honour"
+   ],
+   "line": "Walk softly through broken stone, Sayyid Abdallah warned that pride turns palaces to dust, while wisdom endures.",
+   "verse": "Where once the lanterns burned on silk, the night-owl builds its nest; wake, O my heart, and guard the truth that outlives every crest.",
+   "where": [
+    "ruin inscription",
+    "shrine",
+    "griot's final song"
+   ],
+   "short": "Sayyid Abdallah bin Ali bin Nasir"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Mwana Kupona binti Mshamu",
+   "known": "the Mother of Witty Counsel",
+   "who": "Celebrated Swahili woman poet who composed a lyrical parting poem for her young daughter, weaving faith, poise, and subtle wit into a classic still debated and cherished across the coast.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "Every daughter along the coast learns Mwana Kupona's cadence, sweet on the ear, sharp beneath the surface.",
+   "verse": "Take pen and paper, daughter dear, and listen to my art: keep faith and grace upon your brow, and wisdom in your heart.",
+   "where": [
+    "market-hall or cultural-forum name",
+    "side-deed backstory",
+    "shrine"
+   ],
+   "short": "Mwana Kupona binti Mshamu"
+  },
+  {
+   "people": "uswahilini-kaskazi",
+   "name": "Siti binti Saad (Mtumwa)",
+   "known": "the Voice That Freed the Song",
+   "who": "Born into poverty and named \"servant,\" this pottery-seller walked Stone Town singing until her voice transformed taarab into Kiswahili, denouncing corruption and carrying Swahili artistry across the Indian Ocean's trade routes.",
+   "values": [
+    "Trade",
+    "Kin"
+   ],
+   "line": "Before Siti sang, the palaces only wanted foreign tongues; she carried the alleyways' truth right into the sultan's court.",
+   "verse": "She sold clay pots in dusty lanes, then sang the unjust down; her mother's tongue sailed o'er the sea and shook the coral town.",
+   "where": [
+    "ship or music-hall name",
+    "key rumour",
+    "griot's final song"
+   ],
+   "short": "Siti binti Saad"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "King Ezana of Aksum",
+   "known": "the Sovereign of the Stelae",
+   "who": "Highland king whose carved inscriptions in three scripts bridged the Red Sea and Nile worlds, establishing enduring traditions of literacy, coinage, and sacred patronage.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "Ezana carved our laws in three tongues upon standing stone so no stranger could pretend we had no history.",
+   "verse": "Gold coin and towering granite shaft proclaim the highland throne; he spoke to sea and desert alike in letters carved in stone.",
+   "where": [
+    "monument or gate name",
+    "council toast",
+    "street name"
+   ],
+   "short": "King Ezana of Aksum"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "Saint Yared",
+   "known": "the Architect of Sacred Chant",
+   "who": "Aksumite scholar and composer who listened to the birds and the highland winds to devise the three modes of sacred chant and musical notation still sung at dawn.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "When the sistrum shakes before sunrise, remember Saint Yared, he gave the mountains a voice that never grows old.",
+   "verse": "Three birds sang in the garden bright, three modes fell on his ear; he wrote the music of the dawn for every age to hear.",
+   "where": [
+    "shrine in a highland church court",
+    "griot's final song",
+    "side-deed backstory"
+   ],
+   "short": "Saint Yared"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "King Gebre Mesqel Lalibela",
+   "known": "the Carver of Living Rock",
+   "who": "Zagwe monarch who commissioned the great churches hewn downward from single beds of red mountain stone, creating a sanctuary of pilgrimage and devotion.",
+   "values": [
+    "Faith",
+    "Honour"
+   ],
+   "line": "Other kings stack stones toward the sky; Lalibela dug straight into the mountain's heart so the storm could never topple it.",
+   "verse": "No mortar bound his sacred walls, no timber held the nave; he carved a city from the rock that time could not unmake.",
+   "where": [
+    "sanctuary or street name",
+    "statue",
+    "key rumour"
+   ],
+   "short": "King Gebre Mesqel Lalibela"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "Walatta Petros (Wälättä P̣eṭros)",
+   "known": "the Unyielding Abbess",
+   "who": "Highland noblewoman and saint who led a nonviolent resistance movement against forced foreign religious conversion, founding seven independent monastic communities of women and men.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "When the emperor demanded she bow to foreign priests, Mother Walatta Petros chose the wilderness, and the people followed her.",
+   "verse": "She left the golden court behind to keep her conscience whole; seven sanctuaries blossomed where she led the steadfast soul.",
+   "where": [
+    "village shrine",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Walatta Petros"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "Zera Yacob (Zär'a Yaʿǝqob)",
+   "known": "the Seeker of the River Cave",
+   "who": "Aksum-born philosopher who fled sectarian persecution into a cave beside the Tekezé River and wrote an inquiry proclaiming that God-given reason proves all humans equal and condemns religious violence.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "In the cave by the river, Zera Yacob taught us the sharpest truth: God gave every soul a light of reason, so test what the powerful preach.",
+   "verse": "Alone within the canyon stone while zealots drew the knife, he found the quiet light of thought that honors every life.",
+   "where": [
+    "cave shrine",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Zera Yacob"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "Bahta Hagos",
+   "known": "the Sentinel of the High Plateau",
+   "who": "Eritrean highland chief of Akkele Guzai who rose against colonial land expropriation and declared that no foreign hand could turn ancestral grazing ground into an empire's estate.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Bahta Hagos warned the highlanders before the first border-post was hammered in: surrender your soil today, and your grandchildren will rent their own dust.",
+   "verse": "He stood upon the cliff-side pass when foreign banners came, and wrote upon the mountain wind an unforgotten name.",
+   "where": [
+    "mountain-pass fort name",
+    "council toast",
+    "key rumour"
+   ],
+   "short": "Bahta Hagos"
+  },
+  {
+   "people": "aksum-lalibela",
+   "name": "Empress Taytu Betul",
+   "known": "the Strategist of the Mountain-Pass",
+   "who": "Sharp-witted diplomat, founder of the highland capital, and battle commander who detected a deceptive foreign treaty clause and rallied forces to win a decisive victory over an invading army.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "Read both columns of the treaty like Empress Taytu did, a crooked translation is a hidden spear.",
+   "verse": "She broke the false translator's trap, she rode to Adwa's crest; she proved the highlands keep their crown against the fiercest test.",
+   "where": [
+    "fort or avenue name",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Empress Taytu Betul"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "King Piye (Piankhy)",
+   "known": "the Restorer of the Two Lands",
+   "who": "Kushite sovereign who marched north from Napata, forbade the looting of conquered cities, wept over starved war-horses, and restored neglected temples along the Nile.",
+   "values": [
+    "Faith",
+    "Honour"
+   ],
+   "line": "A true conqueror is judged like King Piye, not by the walls he burns, but by the temples and horses he saves.",
+   "verse": "From Napata's holy cliff he sailed to heal a broken land; he knelt before the ancient shrines with justice in his hand.",
+   "where": [
+    "temple-gate name",
+    "statue",
+    "council toast"
+   ],
+   "short": "King Piye"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "Kandake Amanirenas",
+   "known": "the One-Eyed Lioness of Kush",
+   "who": "Warrior-queen of Meroë who led her armies against Roman imperial forts, lost an eye in battle, and fought so fiercely that Rome granted her kingdom peace and exemption from tribute.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "They say Amanirenas buried the Caesar's bronze head beneath her temple step so every Kushite could tread on empire when they went to pray.",
+   "verse": "One eye lost to imperial steel, she never turned her face; she met the legions at the gate and kept the southern grace.",
+   "where": [
+    "fort name",
+    "stance or technique name (\"kandake's charge\")",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Kandake Amanirenas"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "Kandake Amanishakheto",
+   "known": "the Builder of the Red Pyramids",
+   "who": "Ruling queen of Meroë whose palaces, temples, and goldsmiths flourished across the savanna, leaving masterpieces of filigree and stone that outlasted even the looters who broke her tomb.",
+   "values": [
+    "Trade",
+    "Honour"
+   ],
+   "line": "Look at the fine gold wire on that clasp, that is Amanishakheto's craft, made when Meroë's furnaces lit the desert night.",
+   "verse": "She built in sandstone, crowned in gold, where iron forges glowed; her artistry still speaks her name along the river road.",
+   "where": [
+    "artisan-quarter shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Kandake Amanishakheto"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "Nyatsimba Mutota",
+   "known": "the Seeker of the Salt-North",
+   "who": "Mbire prince remembered as the founder who led his people northward from the old stone plateau in search of salt and fertile valleys, establishing the Mutapa state.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "Never stay where the well runs dry, remember Mutota, who carried the fire north to plant a new kingdom.",
+   "verse": "He left the ancient granite walls to seek the valley's salt; where Mutota struck his traveling staff, a new realm rose without fault.",
+   "where": [
+    "trade-road name",
+    "key rumour",
+    "council toast"
+   ],
+   "short": "Nyatsimba Mutota"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "Changamire Dombo I",
+   "known": "the Shield of the Plateau",
+   "who": "Founder of the Rozvi Empire who united Shona polities, forged a feared semicircular battle array, and expelled entrenched foreign traders and garrisons from the highland plateau.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "When foreigners think they own the gold hills, remind them of Changamire Dombo, he swept the plateau clean and locked the passes.",
+   "verse": "His crescent horn closed round the plain, the foreign forts fell still; Dombo gave the gold-roads back to the guardians of the hill.",
+   "where": [
+    "fort or mountain-gate name",
+    "stance or technique name (\"rozvi crescent\")",
+    "council toast"
+   ],
+   "short": "Changamire Dombo I"
+  },
+  {
+   "people": "kush-dzimbabwe",
+   "name": "Mbuya Nehanda (Charwe Nyakasikana)",
+   "known": "the Voice Whose Bones Rise",
+   "who": "Revered Shona spirit medium who inspired her people's resistance against colonial seizure, refusing conversion on the scaffold and declaring that her bones would rise again.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "The Iron Silence thinks a hanging ends a song, tell them what Mbuya Nehanda said at the tree: our bones will rise again.",
+   "verse": "They took her breath beneath the bough, yet could not kill her flame; the hills still whisper through the grass the rising of her name.",
+   "where": [
+    "sacred grove shrine",
+    "key rumour",
+    "griot's final song"
+   ],
+   "short": "Mbuya Nehanda"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Tin Hinan",
+   "known": "She of the Tents",
+   "who": "Founding ancestral queen of the Kel Ahaggar who crossed the fierce Sahara from the northern oases, established matrilineal nobility in the mountain massif, and is linked by tradition to the stone tomb inscribed in Tifinagh.",
+   "values": [
+    "Kin",
+    "Honour"
+   ],
+   "line": "Ask any elder why the tent belongs to the mother, and she will point toward Abalessa and speak the name of Tin Hinan.",
+   "verse": "She rode the white camel across the burning plain, and planted tents of noble kin where mountains drink the rain.",
+   "where": [
+    "mountain shrine",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Tin Hinan"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Takamat",
+   "known": "the Finder of the Anthill Grain",
+   "who": "Wise companion of Tin Hinan who saved their desert crossing by gathering hidden millet grains from anthills, founding an allied lineage honored in shared survival.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "A noble crown starves without a sharp eye, remember Takamat, who found life in a handful of desert grain.",
+   "verse": "When waterskins grew dry as bone beneath the blinding sun, Takamat found the anthill's seed and kept the journey won.",
+   "where": [
+    "caravan-well name",
+    "side-deed backstory",
+    "council toast"
+   ],
+   "short": "Takamat"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Jibril ibn 'Umar",
+   "known": "the Lantern of the Dunes",
+   "who": "Saharan Tuareg Islamic scholar and uncompromising teacher whose writings on justice and spiritual renewal ignited reform movements across the entire Sahel.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "Do not think the desert holds only sand, Jibril ibn 'Umar lit a lantern in the dunes that warmed scholars from Agadez to Sokoto.",
+   "verse": "He taught beneath the thorn-tree shade that faith must break the wrong; his students carried through the plain a clear and fearless song.",
+   "where": [
+    "oasis school shrine",
+    "side-deed backstory",
+    "key rumour"
+   ],
+   "short": "Jibril ibn 'Umar"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Dassine Oult Yemma",
+   "known": "the Imzad of the Ahaggar",
+   "who": "Celebrated Tuareg poetess, master of the single-stringed imzad fiddle, and trusted messenger of peace who calmed feuds between rival desert clans through wit and chivalry.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "When two camps draw their takobas over a grazing well, wish for a poet like Dassine, her single string could untie a blood feud.",
+   "verse": "Water itself whispers love upon the traveler's lip; her imzad sang above the sands and made the anger slip.",
+   "where": [
+    "campfire shrine",
+    "griot's final song",
+    "side-deed backstory"
+   ],
+   "short": "Dassine Oult Yemma"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Moussa ag Amastan",
+   "known": "the Veiled Amenokal",
+   "who": "Deeply devout Amenokal of the Kel Ahaggar who traveled across the sea to gaze upon foreign capitals, looked upon their marble and steel, and told them plainly he could never trade the desert's freedom for their palaces.",
+   "values": [
+    "Faith",
+    "Honour"
+   ],
+   "line": "Moussa saw the grand stone cities beyond the sea and said, 'Thank God for your fine things, I could never live inside your walls.'",
+   "verse": "He walked the northern boulevards beneath his indigo veil, and longed for Ahaggar's starlit pass where free winds never fail.",
+   "where": [
+    "council toast",
+    "key rumour",
+    "oasis-gate name"
+   ],
+   "short": "Moussa ag Amastan"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Ag Mohammed Wau Teguidda Kaocen",
+   "known": "the Siege-Wind of Agadez",
+   "who": "Amenokal of the Ikazkazan and devout Sanusiya adherent who rallied desert confederations against colonial occupation, capturing the towns of the Aïr Mountains and besieging the garrison of Agadez for months.",
+   "values": [
+    "Freedom",
+    "Faith"
+   ],
+   "line": "When the wind howls down from the Aïr ridges, the elders still whisper Kaocen's name, he showed the forts the desert does not kneel.",
+   "verse": "With stolen cannon, swift-hoofed mounts, and banners raised on high, he held the red-earth mountain towns beneath the scorching sky.",
+   "where": [
+    "fort or mountain-pass name",
+    "stance or technique name (\"aïr whirlwind\")",
+    "key rumour"
+   ],
+   "short": "Ag Mohammed Wau Teguidda Kaocen"
+  },
+  {
+   "people": "kel-tagelmust",
+   "name": "Mano Dayak",
+   "known": "the Guide of the Ténéré",
+   "who": "Desert-born scholar, guide, and tireless spokesman who moved with equal grace between camel camps and international halls to defend his people's autonomy and dignity.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Mano Dayak knew every star above the Ténéré and every word in the foreigners' treaties, never let anyone tell you a nomad cannot speak to the world.",
+   "verse": "Born in the mountain valley's shade, he walked both sand and stone; he asked no empire for a crown, just freedom in his own.",
+   "where": [
+    "caravan-post name",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Mano Dayak"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Saint Martín de Porres",
+   "known": "the Broom-Bearer of Mercy",
+   "who": "Afro-Peruvian barber-surgeon, herbalist, and lay brother of Lima who tended the sick of every caste without distinction, planted healing trees, and sheltered the poor and stray creatures alike.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "Never look down on a humble broom or an herb basket, Brother Martín healed half of Lima with nothing more than patience and grace.",
+   "verse": "He swept the stone, he bound the wound, he fed the hungry gate; no border of estate or birth could bar his mercy's weight.",
+   "where": [
+    "healer's shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Saint Martín de Porres"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Úrsula de Jesús",
+   "known": "the Mystic of the Cloister",
+   "who": "Born enslaved in Lima and freed late in life, this donada of Santa Clara dictated the earliest known spiritual diary by an Afro-Latin American woman, asserting that all souls stand equal before heaven.",
+   "values": [
+    "Faith",
+    "Freedom"
+   ],
+   "line": "Read Sister Úrsula's quiet pages, even inside a convent that kept slaves, she proved heaven wears no caste.",
+   "verse": "She hung above the yawning well, then rose to write her grace; her ink broke through the cloister wall and claimed a sovereign place.",
+   "where": [
+    "convent-lane shrine",
+    "key rumour",
+    "side-deed backstory"
+   ],
+   "short": "Úrsula de Jesús"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Francisco Congo (Chavelilla)",
+   "known": "the Captain of Huachipa",
+   "who": "Escaped captive from the southern plantations who unified diverse African lineages inside the fortified Palenque of Huachipa near Lima, building a self-sustaining maroon community.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Before the marsh outside the city was drained, Francisco Congo proved that Kongos, Angolas, and Minas could stand as one house.",
+   "verse": "He left the coastal cane behind for Huachipa's hidden reed, uniting every scattered tongue in one courageous creed.",
+   "where": [
+    "fort or marsh-crossing name",
+    "stance or technique name (\"huachipa guard\")",
+    "key rumour"
+   ],
+   "short": "Francisco Congo"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "José Manuel Valdés",
+   "known": "the Physician of the Sun",
+   "who": "Son of a washerwoman and a musician who broke racial barriers to become Lima's chief medical officer, a renowned poet, and an honored recipient of the Order of the Sun.",
+   "values": [
+    "Trade",
+    "Honour"
+   ],
+   "line": "They barred his door at the university for the color of his skin, so Valdés healed the city until the city had to open its hall.",
+   "verse": "A washerwoman's brilliant son, he turned the plague away; he wrote in verse and dressed the sick until the proud gave way.",
+   "where": [
+    "infirmary or street name",
+    "council toast",
+    "side-deed backstory"
+   ],
+   "short": "José Manuel Valdés"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Catalina Buendía de Pecho",
+   "known": "the Defender of the Hill",
+   "who": "Afro-Peruvian cotton-worker of Ica who fortified her village hill with trenches and slings against an invading army, then sacrificed herself with a poisoned peace-cup to halt a massacre of her neighbors.",
+   "values": [
+    "Honour",
+    "Kin"
+   ],
+   "line": "When you raise a cup of chicha in the valley, pour the first drop for Catalina, she drank first so her people could live.",
+   "verse": "She raised the banner on the ridge and cried, 'They shall not pass!' Then drank the bitter cup herself to save her village grass.",
+   "where": [
+    "hilltop shrine",
+    "council toast",
+    "key rumour"
+   ],
+   "short": "Catalina Buendía de Pecho"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Nicomedes Santa Cruz",
+   "known": "the Blacksmith of the Décima",
+   "who": "Former ironworker who laid down his hammer to travel the valleys collecting forgotten Afro-Peruvian music, reviving the cajón and composing sharp ten-line décimas that restored cultural pride.",
+   "values": [
+    "Kin",
+    "Honour"
+   ],
+   "line": "Nicomedes left the iron forge to forge something harder to break, a people's memory in ten-line rhyme.",
+   "verse": "He set the hammer by the door and took the drum instead; he woke the silent décima and called back all the dead.",
+   "where": [
+    "plaza or music-hall name",
+    "griot's final song",
+    "council toast"
+   ],
+   "short": "Nicomedes Santa Cruz"
+  },
+  {
+   "people": "malambo-chincha",
+   "name": "Victoria Santa Cruz",
+   "known": "the Drum of Awakening",
+   "who": "Choreographer, composer, and teacher who turned a childhood wound into a thunderous rhythmic anthem, staging Afro-Peruvian dance with unflinching dignity across the world.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "Stand straight when they shout a slur at your back, remember Victoria, who took the word they threw at her and turned it into thunder.",
+   "verse": "She stamped the wood, she claimed her name, she woke the sleeping beat: 'Now I carry the key of rhythm in my own two feet!'",
+   "where": [
+    "dance-court shrine",
+    "stance or technique name (\"rhythm-key\")",
+    "griot's final song"
+   ],
+   "short": "Victoria Santa Cruz"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Gaspar Yanga (Nyanga)",
+   "known": "the First Free Founder",
+   "who": "African-born leader who fled the sugar estates of Veracruz into the misty highlands, defended his maroon settlement for decades, and compelled the viceroy to charter a free self-governing town.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "Before any republic wrote a charter, Yanga already ruled a free town in the mountain mist.",
+   "verse": "High in the emerald mountain cloud where cane-fields could not climb, Old Yanga kept the free hearth lit and outlived empire's time.",
+   "where": [
+    "town-gate or fort name",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Gaspar Yanga"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Francisco de la Matosa",
+   "known": "the Sword of the Highlands",
+   "who": "Angolan-born warrior and military commander under Gaspar Yanga who drilled the maroon fighters in ambush tactics along the mountain passes, holding off royal expeditions.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "Yanga kept the council, and Francisco de la Matosa kept the pass, no soldier climbed that trail twice.",
+   "verse": "From Angola's hills to Veracruz he brought a warrior's art; he guarded Yanga's narrow pass with iron spear and heart.",
+   "where": [
+    "mountain-pass name",
+    "stance or technique name (\"matosa's pass\")",
+    "key rumour"
+   ],
+   "short": "Francisco de la Matosa"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Juan Roque",
+   "known": "the Elder of the Brotherhood",
+   "who": "Formerly enslaved man from the Zape coast who rose to prosperity in Mexico City and willed his houses to an Afro-Mexican confraternity so his community's mutual-aid chest would endure.",
+   "values": [
+    "Kin",
+    "Faith"
+   ],
+   "line": "Build for the brotherhood, not just your own roof, Juan Roque's houses kept the Zape kin fed long after he was gone.",
+   "verse": "He rose from chains to own the stone, then gave his hearth in trust; a brotherhood that guards its own will never turn to dust.",
+   "where": [
+    "guild-house or street name",
+    "side-deed backstory",
+    "council toast"
+   ],
+   "short": "Juan Roque"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Juana Esperanza de San Alberto",
+   "known": "the Veiled Lamp of Puebla",
+   "who": "African-born woman enslaved in a Puebla convent whose quiet spiritual devotion and service to her cloistered community broke colonial blood-purity bars, earning her the Carmelite veil before her death.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "They wrote laws saying a Black woman could never wear the sacred veil, yet Sister Juana's grace broke their rule without raising her voice.",
+   "verse": "Within the silent cloister stone her quiet candle burned; the highest honor barred by blood, her steadfast spirit earned.",
+   "where": [
+    "convent-yard shrine",
+    "side-deed backstory",
+    "key rumour"
+   ],
+   "short": "Juana Esperanza de San Alberto"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Juan Correa",
+   "known": "the Brush of the Four Continents",
+   "who": "Free Afro-Mexican master painter of New Spain who adorned grand cathedrals and painted folding screens weaving together Africa, the Americas, Asia, and Europe on a single luminous canvas.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "Look at how Juan Correa painted the world: no corner left in shadow, and every people given gold leaf.",
+   "verse": "With mineral blue and beaten gold he painted heaven's door, and set the four great continents upon one shining floor.",
+   "where": [
+    "artisan-hall name",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Juan Correa"
+  },
+  {
+   "people": "yanga-chica",
+   "name": "Vicente Guerrero",
+   "known": "the General of Abolition",
+   "who": "Insurgent commander of Afro-Mexican heritage who kept the struggle for independence alive in the southern mountains and, as president, signed the decree abolishing slavery across the nation.",
+   "values": [
+    "Freedom",
+    "Honour"
+   ],
+   "line": "When the rich begged Guerrero to surrender, he answered, 'My homeland comes first', and the first law he signed set every captive free.",
+   "verse": "He held the southern sierra when every city fell, then signed the word that broke the whip and rang the freedom bell.",
+   "where": [
+    "fort or plaza name",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Vicente Guerrero"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Juan Latino (Juan de Sessa)",
+   "known": "the Crow Who Sang in Latin",
+   "who": "Formerly enslaved African scholar in Renaissance Granada who became the first Black university professor and published poet in Europe, boldly reminding kings that dark skin graces the court of wisdom.",
+   "values": [
+    "Honour",
+    "Faith"
+   ],
+   "line": "They joked he was a rare black crow in Granada's halls, until Juan Latino out-wrote every scholar at the king's table.",
+   "verse": "From servant's bench to master's chair he turned the classic tongue; he told the crown no throne is whole till every face is sung.",
+   "where": [
+    "guild-college name",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Juan Latino"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Anton Wilhelm Amo",
+   "known": "the Thinker of Two Shores",
+   "who": "Akan-born philosopher brought as a child to northern Europe, where he earned a doctorate, lectured at great universities on the rights of African people in Europe, and finally sailed home to his own coast.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "Amo argued law with the finest doctors of the north, yet when his hair turned white, he still knew which shore was home.",
+   "verse": "He proved the mind owns no cold chain across the northern snow, then turned his compass back again where home-coast waters flow.",
+   "where": [
+    "scholar's hall or ship name",
+    "key rumour",
+    "council toast"
+   ],
+   "short": "Anton Wilhelm Amo"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Olaudah Equiano (Gustavus Vassa)",
+   "known": "the Mariner of the Written Witness",
+   "who": "Sea-faring abolitionist and writer who survived the crossing, bought his own freedom through sharp trade, and published an autobiography whose witness helped turn a whole maritime empire against the slave trade.",
+   "values": [
+    "Freedom",
+    "Trade"
+   ],
+   "line": "A sailor who keeps his ledger and his memory sharp can sink a slaver's fleet with ink alone, ask Equiano.",
+   "verse": "He crossed the deep in iron hold, then crossed again as free; his written truth became a gale that swept the slaving sea.",
+   "where": [
+    "ship name",
+    "harbor-guild name",
+    "griot's final song"
+   ],
+   "short": "Olaudah Equiano"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Mary Seacole",
+   "known": "the Mother of the Field-Tent",
+   "who": "Jamaican-British herbalist, innkeeper, and healer who, when official boards barred her from nursing wounded soldiers overseas, funded her own passage and tended the dying right behind the battle lines.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "If the guild closes its door in your face, pack your own herbs like Mother Seacole and walk straight to where you are needed.",
+   "verse": "Refused the badge, she crossed the foam with spice and healing balm; amidst the smoke of foreign guns her steady hands brought calm.",
+   "where": [
+    "healer's quarter or ship name",
+    "statue",
+    "side-deed backstory"
+   ],
+   "short": "Mary Seacole"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Una Marson",
+   "known": "the Voice Across the Airwaves",
+   "who": "Jamaican-British poet, playwright, magazine publisher, and pioneering broadcaster who built publishing and radio stages in London so Caribbean writers and colonial voices could speak directly across the sea.",
+   "values": [
+    "Kin",
+    "Trade"
+   ],
+   "line": "Before the great airwaves knew our cadence, Una Marson opened the room and called the islands home.",
+   "verse": "She turned the cold stone studio into a warm veranda's grace, calling out across the sea so every voice found place.",
+   "where": [
+    "guild-house or broadcast-tower name",
+    "side-deed backstory",
+    "key rumour"
+   ],
+   "short": "Una Marson"
+  },
+  {
+   "people": "crossing-guilds",
+   "name": "Claudia Jones",
+   "known": "the Mother of Carnival",
+   "who": "Trinidadian-British journalist and anti-racist organizer who founded a vital community newspaper and launched an indoor carnival of music and solidarity to heal a city torn by racial violence.",
+   "values": [
+    "Freedom",
+    "Kin"
+   ],
+   "line": "When hatred tried to lock our people indoors, Claudia Jones struck up the steelpan and said, 'A people's art is the genesis of their freedom.'",
+   "verse": "With printer's ink and carnival drum she turned the grey street bright; she taught the crossing guilds to stand and claim the public light.",
+   "where": [
+    "street or square name",
+    "council toast",
+    "griot's final song"
+   ],
+   "short": "Claudia Jones"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Jamal-ud-Din Yaqut",
+   "known": "the Master of the Royal Stables",
+   "who": "Habshi nobleman and trusted confidant of Delhi's pioneering female sultan, Razia Sultana, whose loyalty and rise enraged envious courtiers.",
+   "values": [
+    "Honour",
+    "Faith"
+   ],
+   "line": "Loyalty is rare at court, Jamal-ud-Din stood by his queen when the proud lords plotted behind her back.",
+   "verse": "He held the bridle for a queen the jealous nobles feared; through storm and courtly treachery his steady oath stayed clear.",
+   "where": [
+    "stable-gate or street name",
+    "council toast",
+    "side-deed backstory"
+   ],
+   "short": "Jamal-ud-Din Yaqut"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Sidi Sayyid (Sidi Saeed)",
+   "known": "the Carver of the Stone Tree",
+   "who": "Habshi nobleman and patron in Gujarat who built a celebrated mosque whose carved sandstone windows turn solid rock into an intricate branching tree of light.",
+   "values": [
+    "Faith",
+    "Trade"
+   ],
+   "line": "Stand by Sidi Sayyid's window at dusk, he taught hard stone to branch like a living palm and let the evening sky shine through.",
+   "verse": "He carved a tree of living light from yellow quarry stone; a prayer in lace that outlives kings and makes the city known.",
+   "where": [
+    "mosque-quarter shrine",
+    "street name",
+    "side-deed backstory"
+   ],
+   "short": "Sidi Sayyid"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Malik Ambar",
+   "known": "the Unconquered Regent",
+   "who": "Ethiopian-born former captive who rose to become regent of Ahmadnagar, pioneered agile guerrilla warfare that checked Mughal emperors for decades, built underground waterworks, and patronized poets and painters.",
+   "values": [
+    "Honour",
+    "Freedom"
+   ],
+   "line": "The emperors sent army after army south, and Malik Ambar out-rode them all, then dug canals so the farmers' fields stayed green.",
+   "verse": "Sold across the western waves, he grew to shield a crown; no empire's horse could catch his dust or bring his banners down.",
+   "where": [
+    "fort or canal name",
+    "stance or technique name (\"bargi-giri\")",
+    "statue",
+    "griot's final song"
+   ],
+   "short": "Malik Ambar"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Ikhlas Khan (Malik Raihan)",
+   "known": "the Strength Behind the Throne",
+   "who": "Freed Habshi statesman of Bijapur who rose from palace service to become chief minister and border governor, remembered in court chronicles and portraits as the steady pillar of the realm.",
+   "values": [
+    "Honour",
+    "Trade"
+   ],
+   "line": "A wise sultan needs an Ikhlas Khan at his right hand, calm with a petition, firm on the border.",
+   "verse": "Petition held in steady palm, he kept the border still; from humble youth to vizier's robe he ruled with watchful skill.",
+   "where": [
+    "council-hall name",
+    "council toast",
+    "street name"
+   ],
+   "short": "Ikhlas Khan"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Qasim Yakut Khan (Sidi Yaqub)",
+   "known": "the Admiral of the Sea-Rock",
+   "who": "Formidable naval commander of the unconquered island fortress of Janjira whose fleets defended sea-lanes and forced even foreign trading companies to sue for peace.",
+   "values": [
+    "Honour",
+    "Trade"
+   ],
+   "line": "Waves break on Janjira's walls like empires broke on Yakut Khan's fleet, never underestimate an island rock.",
+   "verse": "From Janjira's sea-girt stone his monsoon pennants flew; the proudest fleets along the coast learned what the Siddis knew.",
+   "where": [
+    "island-fort or ship name",
+    "stance or technique name (\"janjira broadside\")",
+    "key rumour"
+   ],
+   "short": "Qasim Yakut Khan"
+  },
+  {
+   "people": "janjira-habsha",
+   "name": "Mai Mishra",
+   "known": "the Mother of the Cool Shrine",
+   "who": "Revered Siddi female Sufi saint of Gujarat, honored alongside her brother Bava Gor as a healer, protector of women, and guardian of sacred rhythm and memory across faiths.",
+   "values": [
+    "Faith",
+    "Kin"
+   ],
+   "line": "When grief burns hot in the house, sing dhamaal and call on Mai Mishra, her shrine cools the heart and welcomes every neighbor.",
+   "verse": "With rhythmic drum and quiet grace she guards the sacred hill; women keep her inner lamp where peace and healing spill.",
+   "where": [
+    "hilltop shrine",
+    "griot's final song",
+    "side-deed backstory"
+   ],
+   "short": "Mai Mishra"
+  }
+ ],
+ "keys": [
+  {
+   "title": "Key of First Crossing",
+   "figure": "Tin Hinan"
+  },
+  {
+   "title": "Key of the Free Ridge",
+   "figure": "Zumbi dos Palmares"
+  },
+  {
+   "title": "Key of the Unsurrendered Stool",
+   "figure": "Yaa Asantewaa"
+  },
+  {
+   "title": "Key of the Waking Rhythm",
+   "figure": "Nicomedes Santa Cruz"
+  },
+  {
+   "title": "Key of the Cave-Lantern",
+   "figure": "Zera Yacob"
+  },
+  {
+   "title": "Key of the Wide Sea-Road",
+   "figure": "Olaudah Equiano"
+  },
+  {
+   "title": "Key of the Singing Iron",
+   "figure": "Philip Simmons"
+  }
+ ],
+ "pairings": [
+  {
+   "people": "kush-dzimbabwe",
+   "line": "The sea-traders tell of Malik Ambar across the eastern water, who rode circles around emperors the same way our Lioness Amanirenas checked the northern legions.",
+   "figures": [
+    "Malik Ambar",
+    "Kandake Amanirenas"
+   ]
+  },
+  {
+   "people": "malambo-chincha",
+   "line": "When I hear the coastal sailors sing Siti binti Saad's songs, I hear our own Victoria. Both of them took the scorn of the rich and answered it with a beat the whole city had to dance to.",
+   "figures": [
+    "Siti binti Saad",
+    "Victoria Santa Cruz"
+   ]
+  },
+  {
+   "people": "wagadu-manden",
+   "line": "Across the northern water they still speak of Juan Latino, who won a master's chair in a foreign tongue. He had the same unbending ink as our Ahmed Baba.",
+   "figures": [
+    "Ahmed Baba al-Timbukti",
+    "Juan Latino"
+   ]
+  },
+  {
+   "people": "ayiti-kromanti",
+   "line": "In the southern hills they keep the memory of Mbuya Nehanda just as we keep Mambo Fatiman. When a priestess speaks truth into the storm, no army can silence what wakes.",
+   "figures": [
+    "Cécile Fatiman",
+    "Mbuya Nehanda"
+   ]
+  },
+  {
+   "people": "yanga-chica",
+   "line": "Our fathers traded word with the palenques of the south. What Yanga won in our mountain clouds, King Biohó won behind his marshland walls.",
+   "figures": [
+    "Benkos Biohó",
+    "Gaspar Yanga"
+   ]
+  },
+  {
+   "people": "angola-janga",
+   "line": "Our teacher Licutan taught behind iron bars with the same quiet fire the northern griots praise in Mohammed Bagayogo of Timbuktu. A true scholar's spine does not bend for any governor.",
+   "figures": [
+    "Pacífico Licutan",
+    "Mohammed Bagayogo"
+   ]
+  },
+  {
+   "people": "ife-edo",
+   "line": "Travelers from the western rivers speak of a midwife called Hands of Silk who raised the city's daughters. She sounds like a sister to our own Emotan beneath the market tree.",
+   "figures": [
+    "Emotan",
+    "María del Tránsito Sorroza"
+   ]
+  },
+  {
+   "people": "asanteman-adinkra",
+   "line": "The blue-veiled riders tell of Tin Hinan crossing the burning dunes as we tell of Queen Pokou crossing the dark river. Every free nation remembers the mother who carried it through the wild.",
+   "figures": [
+    "Tin Hinan",
+    "Queen Abla Pokou"
+   ]
+  },
+  {
+   "people": "freemans-coast",
+   "line": "The sailors from Angola Janga talk of Mestre Pastinha's circle the way our smiths talk of Philip Simmons's anvil. Both men proved that work done from love outlives every chain.",
+   "figures": [
+    "Philip Simmons",
+    "Mestre Pastinha"
+   ]
+  },
+  {
+   "people": "aksum-lalibela",
+   "line": "Far across the western ocean, Sister Úrsula wrote her quiet visions behind convent walls. She walked the same fearless road of conscience as our Mother Walatta Petros.",
+   "figures": [
+    "Walatta Petros",
+    "Úrsula de Jesús"
+   ]
+  }
+ ]
+}

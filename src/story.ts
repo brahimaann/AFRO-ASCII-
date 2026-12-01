@@ -7,6 +7,7 @@ import type { Continent, SiteSpec } from './procgen/continent';
 import type { Terrain } from './procgen/terrain';
 import { folkName } from './folk/townsfolk';
 import { compass, type Quest } from './quest';
+import { KEY_FIGURES, figure, type Remembrance } from './folk/memory';
 
 /**
  * The story in chapters, and Hudas's agents in the world.
@@ -132,6 +133,10 @@ export class Story {
   onBanner: (head: string, text: string, seconds: number) => void = () => {};
   /** A deed worth Honour (main.ts records it). */
   onDeed: (x: number, z: number, text: string, honour: number) => void = () => {};
+  /** The remembered figures (folk/memory.ts), when wired: each key is named for one. */
+  memory: Remembrance | null = null;
+  /** Keys whose figure has been sung. */
+  keysSung = 0;
   private sinceHand = HAND_EVERY * 0.6;
   private variant = 12000;
 
@@ -146,7 +151,17 @@ export class Story {
   update(dt: number, hero: THREE.Vector3) {
     // Chapters move on with the keys.
     const due = CHAPTERS.filter((c) => this.quest.found >= c.keys).pop()!;
-    if (due.n > this.chapter) this.open(due, hero);
+    const opened = due.n > this.chapter;
+    if (opened) this.open(due, hero);
+    // Each key of the Balafon is named for one of seven remembered figures.
+    while (this.keysSung < Math.min(this.quest.found, KEY_FIGURES.length)) {
+      const k = KEY_FIGURES[this.keysSung++];
+      const f = figure(k.figure);
+      if (!f) continue;
+      this.journal.push(`THE ${k.title.toUpperCase()} rings for ${f.short}, ${f.known}: "${f.verse}"`);
+      this.memory?.remember(f, k.title);
+      if (!opened) this.onBanner(`THE ${k.title.toUpperCase()}`, `It rings for ${f.short}, ${f.known}. ${f.verse}`, 7);
+    }
     this.updateHand(dt, hero);
     this.updateProclamation(dt, hero);
   }
@@ -319,16 +334,18 @@ export class Story {
       chapter: this.chapter,
       journal: [...this.journal],
       hands: this.handsFallen,
+      keysSung: this.keysSung,
       proclamation: this.proclamation ? { site: this.proclamation.site.id, done: this.proclamation.done } : null,
     };
   }
 
   /** Restores quietly: no banners for chapters already read. */
-  restore(s: ReturnType<Story['snapshot']>, hero: THREE.Vector3) {
+  restore(s: Omit<ReturnType<Story['snapshot']>, 'keysSung'> & { keysSung?: number }, hero: THREE.Vector3) {
     this.chapter = s.chapter;
     this.journal.length = 0;
     this.journal.push(...s.journal);
     this.handsFallen = s.hands;
+    this.keysSung = s.keysSung ?? this.quest.found;
     if (s.proclamation) {
       const [i, j] = s.proclamation.site.split(',').map(Number);
       const site = this.continent.siteInCell(i, j, (x, z) => this.terrain.riverDist(x, z));

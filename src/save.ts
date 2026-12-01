@@ -36,7 +36,9 @@ export interface SaveData {
   /** Land pylons broken, by settlement id (pylons.ts). Older saves lack it. */
   pylons?: string[];
   /** The chapters, the journal, the Regent's proclamation. */
-  story?: { chapter: number; journal: string[]; hands: number; proclamation: { site: string; done: boolean } | null };
+  /** Short names of the remembered figures. */
+  remembered?: string[];
+  story?: { chapter: number; journal: string[]; hands: number; keysSung?: number; proclamation: { site: string; done: boolean } | null };
   folk?: { done: [string, number, 0 | 1][]; values: Record<string, number>; roads?: number[] };
 }
 
