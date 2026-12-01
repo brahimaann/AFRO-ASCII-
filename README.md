@@ -277,6 +277,34 @@ The outpost pylon is no longer the only one (`src/pylons.ts`). About a third of 
 
 ![A pylon's ash past the edge of a restored village](docs/pylon.png)
 
+## The story in chapters, and Hudas's agents
+
+The main quest is told in five chapters that open as the keys of the Great
+Balafon come home. Each one shows as a banner at the top of the screen (the
+game never stops for it) and goes into the journal, **THE STORY SO FAR**, in
+the ledger [H].
+
+| Chapter | Opens at | What happens |
+|---|---|---|
+| I · The Land Remembers Nothing | the start | the Balafon is broken and its keys scattered |
+| II · Hands of the Regent | 1 key | named agents walk the roads, one at a time, with two enforcers |
+| III · The Regent's Voice | 3 keys | Soumba Kanté speaks under guard in a village, marked `!` on the chart |
+| IV · The Seal of the Host | 5 keys | the orders carry the seal of the Confederation's own host |
+| V · The Solar Spire | 7 keys | bring the keys home, and see who comes for them |
+
+**Hands of the Regent** are Confederation folk who sold their own to the Iron
+Silence. They come from any land and carry that people's names, because no
+people is cast as villains. Fell one (Honour +6) and they confess something
+that points a little closer to Hudas, and give up where a key lies.
+
+**Soumba Kanté**, the Regent, is the Iron Silence's public face and cannot be
+fought yet. Walk into the square where she speaks, hear her out, and she rides
+off under guard. What she lets slip points at her patron.
+
+![Soumba Kanté's proclamation](docs/regent.png)
+
+Run `npm run test:story` for the headless check (9 checks).
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:
@@ -329,7 +357,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 `--shots` also refreshes docs/mobile.png.
 
-`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, pylon placement, breaking a land pylon (ash healed, Heat cooled, saved), and that Heat is saved.
+`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, pylon placement, breaking a land pylon (ash healed, Heat cooled, saved), and that Heat is saved. `npm run test:story` opens the five chapters with the keys, fells a Hand of the Regent (confession, Honour, a key revealed), hears Soumba Kanté out, and checks the journal is saved.
 
 `npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 
