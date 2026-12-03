@@ -25,6 +25,7 @@ import { Townsfolk, TALK_R } from './folk/townsfolk';
 import { TalkPanel } from './folk/talk';
 import { RegionalHeat } from './heat';
 import { Pylons } from './pylons';
+import { Story } from './story';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -257,6 +258,24 @@ quest.onKey = (k) => {
   honour.record(clock.elapsedTime, k.x, k.z, 'A KEY OF THE GREAT BALAFON', 8);
   saveNow();
 };
+// ---- The story in chapters, and Hudas's agents on the roads ----
+const story = new Story(scene, continent, terrain, enemies, quest);
+const storyEl = document.createElement('div');
+storyEl.id = 'story';
+storyEl.hidden = true;
+storyEl.innerHTML = '<div class="head"></div><div class="text"></div>';
+document.body.appendChild(storyEl);
+let storyUntil = 0;
+story.onBanner = (head, text, seconds) => {
+  storyEl.querySelector('.head')!.innerHTML = head;
+  storyEl.querySelector('.text')!.textContent = text;
+  storyEl.hidden = false;
+  storyUntil = clock.elapsedTime + seconds;
+};
+story.onDeed = (x, z, text, h) => {
+  honour.record(clock.elapsedTime, x, z, text, h);
+  saveNow();
+};
 // ---- The griot's song, and the name the wanderer gives at last ----
 let heroName: string | null = saved?.name ?? null;
 ledger.name = heroName;
@@ -303,6 +322,7 @@ quest.onVictory = () => {
 const town = new Townsfolk(scene, continent, terrain, colliders, enemies, honour, council, quest);
 town.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
 const talk = new TalkPanel(town, () => player.root.position);
+ledger.sections.push(() => story.ledger());
 ledger.sections.push(() => quest.ledger(player.root.position));
 ledger.sections.push(() => town.ledger());
 ledger.sections.push(() => heat.ledger());
@@ -320,7 +340,7 @@ landPylons.onBreak = (p, tally) => {
 };
 ledger.sections.push(() => landPylons.ledger());
 town.heatAt = (x, z) => heat.at(x, z);
-worldMap.markers = () => [...landPylons.markers(), ...quest.markers(), ...town.markers()];
+worldMap.markers = () => [...landPylons.markers(), ...quest.markers(), ...story.markers(), ...town.markers()];
 
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
@@ -545,7 +565,7 @@ function updateHud() {
     prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
   } else if ((nearPylon = landPylons.nearest(player.root.position))) {
     prompt = `EXTRACTION PYLON ${bar(nearPylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
-  }
+  } else prompt = story.objective(player.root.position);
   setHud('prompt', prompt);
   // The touch context button: rise when fallen, strike in a standoff, duel when offered.
   touch?.setContext(
@@ -690,6 +710,8 @@ function frame() {
   played += rawDt;
   if (t >= nextSave) saveNow();
   quest.update(dt, player.root.position);
+  story.update(dt, player.root.position);
+  if (!storyEl.hidden && t >= storyUntil) storyEl.hidden = true;
   ledger.update(t);
   // Everyone stands on the procedural terrain (and wades in the river).
   const pr = player.root.position;
@@ -759,6 +781,7 @@ function snapshot(): SaveData {
     folk: { done: [...town.done].map(([site, d]) => [site, d.deed, d.choice]), values: { ...honour.values }, roads: [...town.roadSeen] },
     heat: heat.snapshot(),
     pylons: [...landPylons.broken],
+    story: story.snapshot(),
   };
 }
 function saveNow() {
@@ -782,6 +805,7 @@ if (saved) {
   for (const id of saved.folk?.roads ?? []) town.roadSeen.add(id);
   if (saved.heat) heat.restore(saved.heat);
   for (const id of saved.pylons ?? []) landPylons.broken.add(id);
+  if (saved.story) story.restore(saved.story, new THREE.Vector3(saved.hero.x, 0, saved.hero.z));
   for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
     pylon.shatter();
@@ -884,6 +908,7 @@ const view = {
   world: { continent, streamer, map: worldMap, cultures: CULTURES, Continent, Townsfolk },
   heat,
   pylons: landPylons,
+  story,
   honour,
   council,
   ledger,

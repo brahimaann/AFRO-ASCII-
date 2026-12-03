@@ -487,3 +487,25 @@ body.touch input {
   user-select: text;
   touch-action: manipulation;
 }
+
+/* Story banners: a chapter opening, a Hand's confession, the Regent's words. Never stops the game. */
+#story {
+  position: fixed;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 32px));
+  padding: 10px 16px 12px;
+  background: rgba(8, 6, 4, 0.82);
+  border: 1px solid rgba(242, 201, 76, 0.45);
+  border-left: 3px solid #b8422e;
+  color: #e9dcc0;
+  font: 13px/1.45 inherit;
+  font-family: inherit;
+  pointer-events: none;
+  z-index: 12;
+  text-align: center;
+}
+#story[hidden] { display: none; }
+#story .head { color: #f2c94c; letter-spacing: 0.14em; font-size: 12px; margin-bottom: 4px; }
+#story .text { white-space: pre-wrap; }
