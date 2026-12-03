@@ -324,6 +324,33 @@ if you heard her. Then he is named **Hudas** and the duel begins.
 
 Run `npm run test:finale` for the headless check (7 checks).
 
+## The remembered
+
+A hundred historical figures of Africa and the diaspora live in the
+Confederation's memory: sovereigns and strategists, midwives and smiths,
+jurists, poets, maroon captains, saints and musicians, six or seven for each of
+the fifteen peoples (`src/folk/figures.json`, from the research dossier). They
+are never met. They are remembered, and no year ever appears in game text.
+
+- **Memorials.** Every village and town keeps a carved stone to one of its
+  people's figures. Stand by it and press [E] to read who they were and the
+  griot's verse for them.
+- **Talk.** Ask a resident "Who do you remember here?". Now and then they
+  speak of a figure across the sea who mirrors one of their own: Benkos Biohó
+  and Gaspar Yanga, Mbuya Nehanda and Cécile Fatiman.
+- **The keys.** Each key of the Great Balafon rings for one of seven figures,
+  from Tin Hinan (the Key of First Crossing) to Philip Simmons (the Key of the
+  Singing Iron).
+- **The council** now and then raises a cup to one of them.
+- **The griot's song** sings the verses of those the wanderer remembered.
+- The ledger [H] counts **THE REMEMBERED**, and the save keeps them.
+
+Villagers still never carry these names.
+
+![A memorial in a village](docs/memorial.png)
+
+Run `npm run test:memory` for the headless check (7 checks).
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:

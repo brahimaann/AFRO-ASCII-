@@ -1,6 +1,7 @@
 import type { Honour } from './honour';
 import type { Council } from './council';
 import { CULTURES } from './procgen/cultures';
+import type { Figure } from './folk/memory';
 
 /**
  * The griot's song of the journey, sung when Hudas falls. It changes with
@@ -10,7 +11,7 @@ import { CULTURES } from './procgen/cultures';
  * The hero has had no name all game. Until the player gives one, the song
  * stops at the griot's question; with a name, the song is sung through.
  */
-export function griotSong(honour: Honour, council: Council, name: string | null = null): string[] {
+export function griotSong(honour: Honour, council: Council, name: string | null = null, remembered: Figure[] = []): string[] {
   const cap = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (m) => m.toUpperCase());
   const friends = [...honour.regard.entries()]
     .filter(([, r]) => r.honour > r.brutality)
@@ -40,6 +41,11 @@ export function griotSong(honour: Honour, council: Council, name: string | null 
     lines.push('He walked quietly, and the land does not yet know him well.');
   }
   lines.push('');
+  if (remembered.length) {
+    lines.push('And the griot sang the old names beside his deeds:');
+    for (const f of remembered) lines.push(`  ${f.verse} (${f.short})`);
+    lines.push('');
+  }
   if (!name) {
     lines.push('The griot turns to the wanderer and asks the one thing');
     lines.push('no song has held until now: what is your name?');

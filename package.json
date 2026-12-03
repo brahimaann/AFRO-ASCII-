@@ -15,7 +15,8 @@
     "test:folk": "node tools/folk-check.mjs",
     "test:heat": "node tools/heat-check.mjs",
     "test:story": "node tools/story-check.mjs",
-    "test:finale": "node tools/finale-check.mjs"
+    "test:finale": "node tools/finale-check.mjs",
+    "test:memory": "node tools/memory-check.mjs"
   },
   "dependencies": {
     "fastnoise-lite": "^1.1.1",

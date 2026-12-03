@@ -27,6 +27,7 @@ import { RegionalHeat } from './heat';
 import { Pylons } from './pylons';
 import { Story } from './story';
 import { Finale } from './finale';
+import { Remembrance } from './folk/memory';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -248,6 +249,12 @@ council.onHead = (now) => {
 council.onDeed = (d, seat) => {
   // Word from the capital, when nothing louder is on screen.
   if (clock.elapsedTime < calloutUntil) return;
+  // Now and then the council raises a cup to one of the remembered.
+  const cup = Math.random() < 0.25 ? memory.toast(seat.people) : null;
+  if (cup) {
+    callOut(`THE COUNCIL RAISES A CUP TO ${cup.short.toUpperCase()}, ${cup.known.toUpperCase()}`, 2.8);
+    return;
+  }
   callOut(`WORD FROM THE CAPITAL &middot; ${seat.title.toUpperCase()} ${seat.name.toUpperCase()} ${d.honour > 0 ? '+' : ''}${d.honour}`, 2.4);
 };
 const ledger = new Ledger(honour, council);
@@ -293,7 +300,7 @@ const nameForm = endingEl.querySelector<HTMLFormElement>('.naming')!;
 const nameInput = nameForm.querySelector<HTMLInputElement>('input')!;
 const wanderBtn = endingEl.querySelector<HTMLButtonElement>('.wander')!;
 function showSong() {
-  songEl.textContent = griotSong(honour, council, heroName).join('\n');
+  songEl.textContent = griotSong(honour, council, heroName, memory.verses()).join('\n');
   nameForm.hidden = !!heroName;
   wanderBtn.hidden = !heroName;
   endingEl.hidden = false;
@@ -323,6 +330,11 @@ quest.onVictory = () => {
 // ---- The people of every village: talk, gossip, rumours of keys, side deeds ----
 const town = new Townsfolk(scene, continent, terrain, colliders, enemies, honour, council, quest);
 town.onEvent = (text, seconds) => callOut(text, seconds ?? 2.4);
+// ---- The remembered: a hundred historical figures, kept in memorials, talk and song ----
+const memory = new Remembrance(scene, terrain, colliders);
+memory.onRemember = (f) => callOut(`REMEMBERED &middot; ${f.short.toUpperCase()}`, 2.4);
+town.memory = memory;
+story.memory = memory;
 const talk = new TalkPanel(town, () => player.root.position);
 ledger.sections.push(() => story.ledger());
 ledger.sections.push(() => quest.ledger(player.root.position));
@@ -341,6 +353,7 @@ landPylons.onBreak = (p, tally) => {
   saveNow();
 };
 ledger.sections.push(() => landPylons.ledger());
+ledger.sections.push(() => memory.ledger());
 town.heatAt = (x, z) => heat.at(x, z);
 worldMap.markers = () => [...landPylons.markers(), ...quest.markers(), ...story.markers(), ...town.markers()];
 
@@ -360,8 +373,14 @@ const act = {
   talk() {
     if (player.state === 'dead' || talk.open || enemies.standoffLocked) return false;
     const f = town.nearest(player.root.position);
-    if (!f) return false;
-    talk.start(f);
+    if (f) {
+      talk.start(f);
+      return true;
+    }
+    const m = memory.nearest(player.root.position);
+    if (!m) return false;
+    const { head, text } = memory.read(m);
+    story.onBanner(head, text, 10);
     return true;
   },
   standoff() {
@@ -554,6 +573,7 @@ function updateHud() {
   let prompt = '';
   let near: ReturnType<Townsfolk['nearest']> = null;
   let nearPylon: ExtractionPylon | null = null;
+  let mem: ReturnType<Remembrance['nearest']> = null;
   if (player.state === 'dead') prompt = touch ? 'FALLEN' : 'FALLEN &middot; [R] RISE AGAIN';
   else if (so.phase === 'wait') prompt = 'STANDOFF &middot; WAIT...';
   else if (so.phase === 'flash') prompt = touch ? 'STRIKE!' : 'STRIKE [J]';
@@ -562,6 +582,7 @@ function updateHud() {
   else if (enemies.standoffAvailable(player)) prompt = touch ? 'STANDOFF OFFERED' : '[E] STANDOFF';
   else if (restoredAt >= 0 && clock.elapsedTime - restoredAt < 4) prompt = 'THE LAND REMEMBERS';
   else if (!talk.open && (near = town.nearest(player.root.position))) prompt = `${touch ? '' : '[E] '}TALK &middot; ${near.name.toUpperCase()}, ${near.role.toUpperCase()}`;
+  else if (!talk.open && (mem = memory.nearest(player.root.position))) prompt = `${touch ? '' : '[E] '}READ &middot; MEMORIAL TO ${mem.figure.short.toUpperCase()}`;
   else if (town.active) prompt = `DEED &middot; ${town.objective(player.root.position)}`;
   else if (!pylon.broken && pylon.position.distanceTo(player.root.position) < 7) {
     prompt = `EXTRACTION PYLON ${bar(pylon.hp, ExtractionPylon.MAX_HP)} &middot; BREAK ITS DAMPENER`;
@@ -579,7 +600,9 @@ function updateHud() {
             ? 'DUEL'
             : !talk.open && town.nearest(player.root.position)
               ? 'TALK'
-              : null,
+              : !talk.open && memory.nearest(player.root.position)
+                ? 'READ'
+                : null,
   );
 }
 
@@ -699,6 +722,7 @@ function frame() {
   streamer.update(player.root.position);
   town.update(dt, t, player.root.position, streamer.sites);
   landPylons.update(dt, t, streamer.sites);
+  memory.update(player.root.position, streamer.sites);
   // Walking off ends a talk.
   const speaking = talk.speaking;
   if (speaking && (player.state === 'dead' || speaking.pos.distanceTo(player.root.position) > TALK_R + 2.5)) talk.close();
@@ -785,6 +809,7 @@ function snapshot(): SaveData {
     heat: heat.snapshot(),
     pylons: [...landPylons.broken],
     story: story.snapshot(),
+    remembered: [...memory.remembered],
   };
 }
 function saveNow() {
@@ -808,6 +833,7 @@ if (saved) {
   for (const id of saved.folk?.roads ?? []) town.roadSeen.add(id);
   if (saved.heat) heat.restore(saved.heat);
   for (const id of saved.pylons ?? []) landPylons.broken.add(id);
+  for (const n of saved.remembered ?? []) memory.remembered.add(n);
   if (saved.story) story.restore(saved.story, new THREE.Vector3(saved.hero.x, 0, saved.hero.z));
   for (const [v, n] of Object.entries(saved.folk?.values ?? {})) if (v in honour.values) honour.values[v as keyof typeof honour.values] = n;
   if (saved.pylonBroken) {
@@ -913,6 +939,7 @@ const view = {
   pylons: landPylons,
   story,
   finale,
+  memory,
   honour,
   council,
   ledger,

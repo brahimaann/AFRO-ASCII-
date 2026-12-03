@@ -128,6 +128,7 @@ export class TalkPanel {
     c.push({ label: 'What news of the council?', run: () => this.say(this.town.gossip(f)) });
     c.push({ label: 'Have you heard of the Balafon keys?', run: () => this.say(this.town.rumour(f, this.hero())) });
     c.push({ label: 'What divides this village?', run: () => this.say(this.town.fault(f)) });
+    if (this.town.memory) c.push({ label: 'Who do you remember here?', run: () => this.say(this.town.remembers(f)) });
     const state = this.town.deedState(f);
     if (state === 'offer') c.push({ label: `You look troubled. (${f.deed!.title})`, run: () => this.offer() });
     if (state === 'mine') {
