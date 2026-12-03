@@ -305,6 +305,25 @@ off under guard. What she lets slip points at her patron.
 
 Run `npm run test:story` for the headless check (9 checks).
 
+### The finale at the Solar Spire
+
+Bring all seven keys to the Spire and the Marshal of the host walks up to take
+them. He speaks first. What the wanderer learned on the road answers him: the
+Hands' confessions, the last letter in his own hand, and Soumba Kanté's words
+if you heard her. Then he is named **Hudas** and the duel begins.
+
+- **Confessions count.** Each Hand of the Regent who confessed before falling
+  costs him 25 life when the duel starts (150 at most).
+- **The Regent rides in.** At about 60% of his life Soumba Kanté arrives with
+  three of her guard.
+- **The council sees.** At about 30% riders from Kumbi-Sankore crest the
+  ridge with the council's griots. The Marshal never fights where the council
+  can see: his guard breaks twice as fast, he swings harder and sooner, and the
+  Regent lays down her seal.
+- A blow or a standoff during his speech cuts it short.
+
+Run `npm run test:finale` for the headless check (7 checks).
+
 ## Saving the journey, and his name
 
 The journey is saved in the browser every 15 seconds, at each key and each broken pylon, and when the page is closed or hidden. A save holds:
@@ -357,7 +376,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 `--shots` also refreshes docs/mobile.png.
 
-`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, pylon placement, breaking a land pylon (ash healed, Heat cooled, saved), and that Heat is saved. `npm run test:story` opens the five chapters with the keys, fells a Hand of the Regent (confession, Honour, a key revealed), hears Soumba Kanté out, and checks the journal is saved.
+`npm run test:folk` visits villages on seed 42. It checks that residents have the right names and roles and that talking works, including gossip and a rumour that marks a key. It then finishes a feud, an escort and a ransom deed, and sits through a roadside fire. `npm run test:heat` checks Heat by land, the deeds that move it, an allied crew that never attacks, a struck crew that turns, crews that attack on sight under crackdown, fault lines, pylon placement, breaking a land pylon (ash healed, Heat cooled, saved), and that Heat is saved. `npm run test:story` opens the five chapters with the keys, fells a Hand of the Regent (confession, Honour, a key revealed), hears Soumba Kanté out, and checks the journal is saved. `npm run test:finale` plays the Spire finale through: the speech, the reveal weakened by confessions, the Regent's guard, the council's witness and Hudas's fall.
 
 `npm run test:save` plays an unseeded game, takes a key, breaks the pylon, names the hero and reloads. It checks that the seed, Honour, council, keys, letters, stance, name and position all come back. It also checks that `?seed=` leaves the save alone and that NEW JOURNEY forgets it.
 

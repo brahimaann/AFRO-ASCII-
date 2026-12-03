@@ -26,6 +26,7 @@ import { TalkPanel } from './folk/talk';
 import { RegionalHeat } from './heat';
 import { Pylons } from './pylons';
 import { Story } from './story';
+import { Finale } from './finale';
 import { loadSave, writeSave, clearSave, cleanName, savingEnabled, type SaveData } from './save';
 
 // Colours are authored as plain hex values and written straight to screen.
@@ -272,6 +273,7 @@ story.onBanner = (head, text, seconds) => {
   storyEl.hidden = false;
   storyUntil = clock.elapsedTime + seconds;
 };
+const finale = new Finale(scene, terrain, enemies, quest, story, council);
 story.onDeed = (x, z, text, h) => {
   honour.record(clock.elapsedTime, x, z, text, h);
   saveNow();
@@ -711,6 +713,7 @@ function frame() {
   if (t >= nextSave) saveNow();
   quest.update(dt, player.root.position);
   story.update(dt, player.root.position);
+  finale.update(dt, player.root.position);
   if (!storyEl.hidden && t >= storyUntil) storyEl.hidden = true;
   ledger.update(t);
   // Everyone stands on the procedural terrain (and wades in the river).
@@ -909,6 +912,7 @@ const view = {
   heat,
   pylons: landPylons,
   story,
+  finale,
   honour,
   council,
   ledger,
