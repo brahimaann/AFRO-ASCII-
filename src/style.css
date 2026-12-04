@@ -509,3 +509,120 @@ body.touch input {
 #story[hidden] { display: none; }
 #story .head { color: #f2c94c; letter-spacing: 0.14em; font-size: 12px; margin-bottom: 4px; }
 #story .text { white-space: pre-wrap; }
+
+/* ---- Combat read-outs: damage numbers, named moves, the chain, the way to the key ---- */
+#popups {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  overflow: hidden;
+}
+#popups .pop {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: bold;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  color: #e6dfd3;
+  text-shadow: 0 0 2px #08080a, 0 0 6px #08080a, 0 0 10px #08080a;
+  will-change: transform, opacity;
+}
+#popups .pop.heavy {
+  color: #f2c94c;
+  font-size: 18px;
+}
+#popups .pop.hurt {
+  color: #d2493a;
+}
+#popups .pop.heal {
+  color: #6fbf80;
+}
+#popups .pop.move {
+  color: #f2c94c;
+  font-size: 20px;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 2px #08080a, 0 0 8px #08080a, 0 0 18px rgba(242, 201, 76, 0.45);
+}
+#popups .pop.break {
+  color: #ff9e3d;
+  font-size: 19px;
+  letter-spacing: 0.14em;
+}
+#chain {
+  position: fixed;
+  right: 18px;
+  top: 38%;
+  z-index: 4;
+  pointer-events: none;
+  color: #e6dfd3;
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  text-align: right;
+  opacity: 0;
+  transition: opacity 0.4s ease-out;
+  text-shadow: 0 0 6px #08080a;
+}
+#chain.on {
+  opacity: 1;
+}
+#chain b {
+  display: block;
+  font-size: 40px;
+  line-height: 1;
+  color: #f2c94c;
+  letter-spacing: 0.02em;
+}
+#chain span {
+  color: #4b9560;
+}
+#chain.pulse b {
+  animation: chain-pulse 0.25s ease-out;
+}
+@keyframes chain-pulse {
+  from {
+    transform: scale(1.35);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+#waypoint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: #f2c94c;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-shadow: 0 0 2px #08080a, 0 0 8px #08080a;
+}
+#waypoint .arrow {
+  position: absolute;
+  left: -8px;
+  top: -10px;
+  font-size: 16px;
+  line-height: 20px;
+  width: 16px;
+  text-align: center;
+}
+#waypoint .label {
+  position: absolute;
+  left: -60px;
+  width: 120px;
+  top: 12px;
+  text-align: center;
+}
+#waypoint.inside .label {
+  top: -30px;
+}
+body.touch #chain {
+  top: 22%;
+  right: auto;
+  left: 18px;
+  text-align: left;
+}

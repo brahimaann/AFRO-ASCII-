@@ -45,6 +45,8 @@ export const MAT = {
   coral: 25,
   /** Painted trim: adinkra bands, gingerbread fretwork, palace reliefs. Used sparingly (red). */
   paint: 26,
+  /** Strike glyphs: the red sparks and pillars where a heavy blow lands. Emissive. */
+  strike: 27,
 } as const;
 
 /**
@@ -79,6 +81,7 @@ export const ROWS = {
   stone: ' .:;=#%', // coursed dry-stone and carved granite
   coral: ' .,:+=#', // lime-washed coral rag
   paint: ' .:*x#', // painted bands and fretwork
+  strike: " .'!|I#", // red strike sparks and pillars
   edges: ' -/|\\_', // silhouette strokes from the Sobel pass, by edge angle
 } as const;
 

@@ -58,6 +58,41 @@ Break its dampener plates with the blade and it rings true again as a Kora node.
 |---|---|
 | ![before](docs/readability-before.png) | ![after](docs/readability-after.png) |
 
+## Resolution, layering and combos
+
+This pass came from a phone playtest and a set of reference reels. In the playtest the hero was about 3x3 characters, the fights felt lopsided, and the first Balafon key was out of reach.
+
+**Resolution and layering**
+- Every quality tier sets its own character size: *high* 4x6 CSS px, *mid* 5x7, *low* 6x8. The old size was 7x9. Figures are now built from hundreds of glyphs. `?cell=WxH` overrides the size for look-dev.
+- A dim layer of each cell's own colour sits behind its glyph, so walls, ground and bodies read as lit masses instead of letters on black. Open ground leaves fewer empty cells.
+- Fighters get a one-cell dark outline wherever they stand in front of something, so they lift off busy ground. It is off on *low*.
+- Walls, beams and canopies between the camera and the hero are cut away in a dithered cone (`shared.uCut`). He can no longer vanish under a live oak.
+- The camera sits closer: 44 on a desktop, 38 on a phone. The mouse wheel and pinch still zoom out to 110.
+- Stone, coral and painted trim had been drawn with the wrong glyphs and colours, because the material tables stopped at 24 entries. They now cover all 28.
+
+| Before | After |
+|---|---|
+| ![before](docs/hires-before.png) | ![after](docs/hires-after.png) |
+| ![phone before](docs/phone-before.png) | ![phone after](docs/phone-after.png) |
+
+**Fairer fights**
+- Only one foe winds up at the hero at a time. The others circle and wait their turn.
+- Iron Silence enforcers and captains hit less hard (16 and 20) and give a little more to the blade (armour 0.6, Kora posture 0.6 and 0.5).
+- The hero gets his breath back: after 5 s without being struck he heals 4 HP/s, and each foe he fells gives back 8 HP.
+- A fallen hero rises at the last place he stood unhurt with no fight close by, not back at the outpost. A lost fight at a key restarts at the key.
+- An arrow at the screen's edge points to the next key (or the Spire) and shows how far it is.
+
+**Combos**
+- **Stance mixes.** Switch stance (1-4, or tap it on a phone) while a swing is out, then strike. The new stance's first swing comes out fast, with a bonus of its own: Kora into Djembe is FALLING RAIN, Kora into Talking Drum is STRING SNAP, Djembe into Talking Drum is THUNDER SPEAKS (it counts as a counter), Djembe into Kora is DRUM ROLL, Talking Drum into Kora is RIVER RUN, Talking Drum into Djembe is HEAVY ANSWER, and into or out of the Masenqo are BOWED NOTE and RETURNING NOTE.
+- **Wind Step.** A strike straight out of a dash lunges further and hits harder.
+- **Chain.** Each landed hit adds to a chain that adds 3% damage per hit, up to +36%. It lasts 2.6 s between hits, and a hit taken ends it. The counter shows on the right once it reaches 3.
+- **Finishers** are named on screen: KORA CASCADE, DOUBLE BEAT, LONG NOTE, and ANSWERING DRUM for a parry counter.
+- **Feedback.** Damage numbers rise off whoever is struck (bone, gold for heavy, red when the hero is hurt, green when he heals). GUARD BROKEN shows when posture breaks. Heavy blows, broken guards and kills throw red strike sparks and a column of red glyphs.
+
+![A Kora-into-Djembe mix breaking an enforcer's guard](docs/combo-mix.png)
+
+`npm run test:combo` checks the mixes, Wind Step, the chain, the one-at-a-time rule and rising near the key. It also has a scripted player walk to the first key and beat its guards twice, once parrying and once only mashing attacks.
+
 ## The land around the outpost
 
 The land is generated on the CPU with [FastNoiseLite](https://github.com/Auburn/FastNoiseLite) (`src/procgen/terrain.ts`):
@@ -385,7 +420,7 @@ On the first touch the game goes fullscreen and locks landscape where the browse
 
 **Add to home screen.** The game is an installable web app with a manifest, an icon and a service worker. Installed, it opens fullscreen with no browser bar and plays offline once it has been loaded.
 
-**Quality tiers.** Desktops start on *high*: pixel ratio up to 2, bloom, and land streamed 150 m out. Phones start on *mid*: pixel ratio 1.5, bloom, 120 m. Below that is *low*: pixel ratio 1, no bloom, 95 m. When frames average under about 36 fps for three seconds, the game steps down a tier. It never steps back up, so the picture doesn't pulse. `?quality=high|mid|low` pins a tier.
+**Quality tiers.** Desktops start on *high*: pixel ratio up to 2, bloom, 4x6 px characters, and land streamed 150 m out. Phones start on *mid*: pixel ratio 1.5, bloom, 5x7 px characters, 120 m. Below that is *low*: pixel ratio 1, no bloom, 6x8 px characters, no fighter outline, 95 m. When frames average under about 36 fps for three seconds, the game steps down a tier. It never steps back up, so the picture doesn't pulse. `?quality=high|mid|low` pins a tier.
 
 ## Playtest
 
