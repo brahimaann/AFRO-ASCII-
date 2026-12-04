@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import './style.css';
 import { AsciiRenderer } from './asciiPass';
 import { buildWorld } from './world';
-import { Player, STANCES, MAX_HP, MAX_NYAMA, type Stance } from './player';
+import { Player, STANCES, MAX_HP, MAX_NYAMA, CHAIN_BONUS, CHAIN_CAP, MIXES, type Stance } from './player';
+import { CombatPopups } from './popups';
 import { EnemyManager } from './enemies';
 import { shared, MoonShadow } from './sceneMaterial';
-import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst } from './vfx';
+import { ResonanceRing, BrazierSparks, BladeTrail, SlashArcs, EmberBurst, StrikePillars } from './vfx';
+import { MAT } from './glyphs';
 import { LightManager, RingLights, Restoration } from './lights';
 import { ExtractionPylon } from './outpost';
 import { CombatAudio } from './audio';
@@ -90,13 +92,36 @@ const bladeLight = lights.add({ pos: new THREE.Vector3(), color: '#F2C94C', powe
 
 const slashes = new SlashArcs(scene);
 const embers = new EmberBurst(scene);
+// Red sparks and pillars where heavy blows, broken guards and kills land.
+const strikeSparks = new EmberBurst(scene, MAT.strike);
+const pillars = new StrikePillars(scene);
 const SPAWN = new THREE.Vector3(4, 0, 6);
+/**
+ * Where a fallen wanderer rises: the last place he stood unhurt with no
+ * fight close by. Taken every second, so a lost fight at a key restarts at
+ * the key, not back at the outpost hundreds of metres away.
+ */
+const checkpoint = SPAWN.clone();
+let checkpointClock = 0;
+function updateCheckpoint(dt: number) {
+  checkpointClock += dt;
+  if (checkpointClock < 1) return;
+  checkpointClock = 0;
+  const p = player.root.position;
+  if (player.state === 'dead' || player.hp < 50 || player.sinceHurt < 3) return;
+  if (continent.isSea(p.x, p.z) || terrain.riverDist(p.x, p.z) < 3) return;
+  const threat = enemies.list.some((e) => e.alive && e.position.distanceTo(p) < 24 && (e.state === 'combat' || e.state === 'telegraph'));
+  if (!threat) checkpoint.copy(p);
+}
+const waypointAt = new THREE.Vector3();
 /** Seconds the hero stays blinded by a sand throw. */
 let blindUntil = -1;
 
 // Camera orbit around the hero: Q/E turn, mouse wheel zooms.
 let yaw = 0;
-let distance = 58;
+// Close enough that a fighter is a figure of many characters, not a few
+// (phones a little closer still: the screen is small).
+let distance = touchMode ? 38 : 44;
 const keys = new Set<string>();
 const audio = new CombatAudio();
 
@@ -119,6 +144,10 @@ function callOut(text: string, seconds = 0.5) {
   callout = text;
   calloutUntil = clock.elapsedTime + seconds;
 }
+
+const popups = new CombatPopups();
+/** HP a felled foe gives back: the wanderer draws breath from a won exchange. */
+const KILL_HEAL = 8;
 
 /** Combat feedback shared with the enemy code. */
 const combat = {
@@ -154,17 +183,31 @@ const combat = {
     audio.block();
     callOut('GUARD', 0.4);
   },
-  onPlayerHurt(_at: THREE.Vector3, heavy: boolean) {
+  onPlayerHurt(at: THREE.Vector3, heavy: boolean) {
+    strikeSparks.trigger(at.clone().setY(at.y + 1.6));
     combat.freeze(heavy ? 0.12 : 0.07);
     combat.kick(heavy ? 0.9 : 0.5);
     audio.hurt();
     screenFlash('#A64B2A', heavy ? 0.9 : 0.6);
   },
-  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean) {
-    combat.freeze(killed ? 0.12 : heavy ? 0.08 : 0.05);
-    combat.kick(killed ? 0.4 : heavy ? 0.3 : 0.18);
+  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean, damage?: number, broke?: boolean) {
+    combat.freeze(killed ? 0.12 : broke ? 0.1 : heavy ? 0.08 : 0.05);
+    combat.kick(killed ? 0.4 : broke ? 0.35 : heavy ? 0.3 : 0.18);
     embers.trigger(at);
     audio.hit(heavy, killed);
+    if (damage !== undefined && damage > 0) popups.spawn(at.clone().setY(at.y + 0.8), String(Math.round(damage)), heavy ? 'heavy' : 'hit');
+    if (heavy || killed || broke) strikeSparks.trigger(at);
+    if (killed) pillars.trigger(at, 8);
+    else if (broke) pillars.trigger(at, 5);
+    if (broke) {
+      popups.spawn(at.clone().setY(at.y + 2.2), 'GUARD BROKEN', 'break');
+      ringLights.trigger(at, '#FF9E3D', 3.2, 0.35, 0.8, 1.1);
+    }
+    if (killed && damage !== undefined && player.state !== 'dead') {
+      const before = player.hp;
+      player.hp = Math.min(MAX_HP, player.hp + KILL_HEAL);
+      if (player.hp > before) popups.spawn(player.root.position.clone().setY(player.root.position.y + 3), `+${Math.round(player.hp - before)}`, 'heal');
+    }
   },
   onTell(e: { slam: boolean }) {
     audio.tell(e.slam);
@@ -357,6 +400,9 @@ ledger.sections.push(() => memory.ledger());
 town.heatAt = (x, z) => heat.at(x, z);
 worldMap.markers = () => [...landPylons.markers(), ...quest.markers(), ...story.markers(), ...town.markers()];
 
+/** Ring colour of each stance's named moves: gold, terracotta, green, bone. */
+const STANCE_RING: Record<Stance, string> = { kora: '#F2C94C', djembe: '#C8553A', talking_drum: '#4B9560', masenqo: '#E6DFD3' };
+const MIX_NAMES = new Set(Object.values(MIXES).map((m) => m.name));
 const STANCE_KEYS: Record<string, Stance> = { Digit1: 'djembe', Digit2: 'talking_drum', Digit3: 'kora', Digit4: 'masenqo' };
 const SHIFT_TAP = 0.18;
 let shiftDownAt = -1;
@@ -390,7 +436,7 @@ const act = {
   },
   rise() {
     if (player.state !== 'dead') return;
-    player.respawn(SPAWN);
+    player.respawn(checkpoint);
     director.reset();
     enemies.reset();
     blindUntil = -1;
@@ -511,6 +557,8 @@ quality.onChange = (tier, spec) => {
 function applyQuality() {
   const spec = quality.spec;
   ascii.bloomOn = spec.bloom;
+  ascii.cell = spec.cell;
+  ascii.halo = spec.halo;
   streamer.loadR = spec.loadR;
   streamer.dropR = spec.dropR;
 }
@@ -655,6 +703,8 @@ function frame() {
   ring.update(dt);
   slashes.update(dt);
   embers.update(dt);
+  strikeSparks.update(dt);
+  pillars.update(dt);
 
   // Silencing Chord: an area stun that costs nyama.
   combat.chordFired = false;
@@ -694,10 +744,17 @@ function frame() {
   lastPlayerState = player.state;
   if (player.swing) {
     const sw = player.swing;
-    audio.whoosh(player.stance === 'djembe' ? 1 : player.stance === 'kora' ? 0.45 : 0.2);
+    audio.whoosh(sw.stance === 'djembe' ? 1 : sw.stance === 'kora' ? 0.45 : 0.2);
     const pylonHp = pylon.hp;
-    slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter ? 0.85 : 0.55);
-    enemies.applySwing(sw, player);
+    slashes.spawn(sw.origin, sw.facing, sw.arc, sw.range, sw.tilt, sw.counter || sw.move ? 0.85 : 0.55);
+    const hits = enemies.applySwing(sw, player);
+    player.landed(hits);
+    if (sw.move && (hits > 0 || sw.move === 'WIND STEP' || MIX_NAMES.has(sw.move))) {
+      // A named move: its name over the hero, a ring in the stance's colour.
+      popups.spawn(sw.origin.clone().setY(sw.origin.y + 3.4), sw.move, 'move');
+      ringLights.trigger(sw.origin, STANCE_RING[sw.stance], 4 + sw.range * 0.4, 0.35, 0.9, 1.2);
+      if (hits > 0) combat.kick(0.2);
+    }
     if (pylon.applySwing(sw)) {
       // The dampener breaks: a green and gold wave restores the land.
       restoration.begin(pylon.position);
@@ -730,7 +787,11 @@ function frame() {
   worldMap.update(t, player.root.position);
   director.update(dt, player.root.position, restoration.restored);
   heat.update(dt, player.root.position, enemies, director, director.enabled);
+  const hpBefore = player.hp;
   enemies.update(dt, t, player, combat.chordFired, camera);
+  if (player.hp < hpBefore - 0.5) popups.spawn(player.root.position.clone().setY(player.root.position.y + 2.6), `-${Math.round(hpBefore - player.hp)}`, 'hurt');
+  popups.chain(player.chain, 1 + Math.min(player.chain, CHAIN_CAP) * CHAIN_BONUS);
+  updateCheckpoint(rawDt);
   honour.judgeKills(t, enemies.list, SkirmishDirector.crew);
   council.update(dt);
   played += rawDt;
@@ -775,8 +836,16 @@ function frame() {
   bladeLight.pos.copy(tip);
   bladeLight.power = 0.15 + trailGlow * 0.3;
 
+  popups.update(rawDt, camera);
+  const goal = quest.phase === 'keys' ? quest.nextKey(p.x, p.z) : quest.phase === 'done' ? null : { x: SPIRE.x, z: SPIRE.y };
+  if (goal) {
+    waypointAt.set(goal.x, terrain.heightAt(goal.x, goal.z) + 2.5, goal.z);
+    const d = Math.hypot(goal.x - p.x, goal.z - p.z);
+    popups.waypoint(camera, d > 6 ? waypointAt : null, `${quest.phase === 'keys' ? 'KEY' : 'SPIRE'} ${Math.round(d)} m`);
+  } else popups.waypoint(camera, null, '');
+
   ascii.edgeFar = 95 + (distance - 58);
-  moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, ...slashes.objects, ...enemies.vfxObjects]);
+  moon.render(renderer, scene, p, [dust, sparks.points, trail.line, embers.points, strikeSparks.points, ...pillars.objects, ...slashes.objects, ...enemies.vfxObjects]);
   ascii.render(scene, camera, t, noReflect);
   requestAnimationFrame(frame);
 }
@@ -786,7 +855,7 @@ let played = saved?.played ?? 0;
 let nextSave = 15;
 let forgetting = false;
 function snapshot(): SaveData {
-  const p = player.state === 'dead' ? SPAWN : player.root.position;
+  const p = player.state === 'dead' ? checkpoint : player.root.position;
   return {
     v: 1,
     seed: continent.seed,
@@ -847,6 +916,7 @@ if (saved) {
   player.nyama = saved.hero.nyama;
   const { x, z } = saved.hero;
   player.root.position.set(x, terrain.heightAt(x, z), z);
+  checkpoint.copy(player.root.position);
   streamer.preload(player.root.position);
   camera.position.set(x, 39, z + 43);
   showWelcome(saved);

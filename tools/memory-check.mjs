@@ -77,7 +77,12 @@ await check('Residents remember their own, and now and then a mirror across the 
     const { town, memory } = window.game;
     const f = [...town.folk.values()].find((f) => !f.road);
     const before = memory.remembered.size;
+    // remembers() tells a mirror tale across the sea 30% of the time (no
+    // parenthesised name); pin the dice so this check reads the own-people line.
+    const rnd = Math.random;
+    Math.random = () => 0.5;
     const own = town.remembers(f);
+    Math.random = rnd;
     const mid = memory.remembered.size;
     const pair = memory.speak('yanga-chica', 0, () => 0);
     return { own, pair, before, mid, after: memory.remembered.size, has: memory.remembered.has('Gaspar Yanga') && memory.remembered.has('Benkos Biohó') };

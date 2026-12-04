@@ -57,18 +57,19 @@ export const ARCH: Record<Kind, Archetype> = {
   },
   enforcer: {
     label: 'IRON SILENCE ENFORCER',
-    hp: 120, posture: 90, walk: 1.6, run: 3.4, radius: 0.85,
-    damage: 22, range: 2.9, arc: deg(140), windup: 0.7, recover: 0.8, cooldown: [1.5, 2.4],
-    sight: 13, near: 4, chordImmune: true, armour: 0.4, koraPosture: 0.3, flinches: false,
+    // Armoured, but no longer a wall: a kora chain chips it, a djembe beat breaks it.
+    hp: 110, posture: 80, walk: 1.6, run: 3.4, radius: 0.85,
+    damage: 16, range: 2.9, arc: deg(140), windup: 0.8, recover: 0.8, cooldown: [1.7, 2.6],
+    sight: 13, near: 4, chordImmune: true, armour: 0.6, koraPosture: 0.6, flinches: false,
     faction: 'silence', special: 'none',
   },
   captain: {
     label: 'IRON SILENCE CAPTAIN',
-    hp: 200, posture: 120, walk: 1.4, run: 3.8, radius: 0.95,
-    damage: 26, range: 3.1, arc: deg(130), windup: 0.6, recover: 0.7, cooldown: [1.4, 2.2],
+    hp: 180, posture: 110, walk: 1.4, run: 3.8, radius: 0.95,
+    damage: 20, range: 3.1, arc: deg(130), windup: 0.7, recover: 0.7, cooldown: [1.5, 2.3],
     // A guard who watches the plaza: only notices you up close, which leaves
     // room to call a standoff from further out.
-    sight: 5.5, near: 3.5, chordImmune: true, armour: 0.5, koraPosture: 0.4, flinches: false,
+    sight: 5.5, near: 3.5, chordImmune: true, armour: 0.6, koraPosture: 0.5, flinches: false,
     faction: 'silence', special: 'none',
   },
   // ---- The Underworld: river pirates, tech-scavengers and syndicate toughs ----
@@ -627,8 +628,8 @@ export interface CombatHooks {
   onBlock(at: THREE.Vector3): void;
   /** The hero was hit (heavy: the slam). */
   onPlayerHurt(at: THREE.Vector3, heavy: boolean): void;
-  /** A swing connected with an enemy. */
-  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean): void;
+  /** A swing connected with an enemy: damage dealt, and whether its guard broke. */
+  onEnemyHit(at: THREE.Vector3, heavy: boolean, killed: boolean, damage?: number, broke?: boolean): void;
   /** An enemy began its windup. */
   onTell(e: Enemy): void;
   /** The parry window just opened on an enemy's windup: press K now. */
@@ -927,6 +928,11 @@ export class EnemyManager {
             target.set(toT.z, 0, -toT.x).normalize().multiplyScalar(e.strafe * 0.4);
             if (tDist < want * 0.6) target.addScaledVector(toT.clone().normalize(), -0.6);
             speed = e.a.walk;
+            // One blade at a time: while another is already winding up at the
+            // hero, the rest circle and wait their turn.
+            if (e.cooldown <= 0 && !foe && this.list.some((o) => o !== e && o.alive && o.state === 'telegraph' && o.foe === null)) {
+              e.cooldown = 0.35 + Math.random() * 0.4;
+            }
             if (e.cooldown <= 0) {
               e.chooseAttack();
               e.enter('telegraph');
@@ -1102,13 +1108,15 @@ export class EnemyManager {
     for (const e of this.list) {
       if (!e.alive) continue;
       if (!inArc(sw.origin, sw.facing, sw.arc, sw.range, e.position, e.a.radius)) continue;
-      const posture = player.stance === 'kora' ? sw.posture * e.a.koraPosture : sw.posture;
+      const posture = sw.stance === 'kora' ? sw.posture * e.a.koraPosture : sw.posture;
       const away = this.tmp.copy(e.position).sub(sw.origin).setY(0).normalize();
-      const heavy = sw.damage >= 16 || sw.counter;
+      const heavy = sw.damage >= 16 || sw.counter || !!sw.move;
+      const hp0 = e.hp;
+      const wasStaggered = e.state === 'staggered';
       const killed = e.hit(sw.damage, posture, away.clone().multiplyScalar(heavy ? 7 : 4));
       // Sparks where the blade meets them: on their near side, at chest height.
       const at = e.position.clone().addScaledVector(away, -e.a.radius * 0.8).setY(1.6);
-      this.hooks.onEnemyHit(at, heavy, killed);
+      this.hooks.onEnemyHit(at, heavy, killed, hp0 - e.hp, !wasStaggered && e.state === 'staggered');
       hits++;
     }
     if (hits) player.nyama = Math.min(100, player.nyama + 5 * hits);

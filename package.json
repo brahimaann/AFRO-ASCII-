@@ -16,7 +16,8 @@
     "test:heat": "node tools/heat-check.mjs",
     "test:story": "node tools/story-check.mjs",
     "test:finale": "node tools/finale-check.mjs",
-    "test:memory": "node tools/memory-check.mjs"
+    "test:memory": "node tools/memory-check.mjs",
+    "test:combo": "node tools/combo-check.mjs"
   },
   "dependencies": {
     "fastnoise-lite": "^1.1.1",

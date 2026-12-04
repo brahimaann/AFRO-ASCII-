@@ -1,9 +1,9 @@
 /**
  * Quality tiers, so phones keep a playable frame rate.
  *
- *   high  pixel ratio up to 2, bloom, land streamed 150 m out (desktop)
- *   mid   pixel ratio up to 1.5, bloom, 120 m (phones and tablets start here)
- *   low   pixel ratio 1, no bloom, 95 m
+ *   high  pixel ratio up to 2, bloom, 4x6 px characters, land streamed 150 m out (desktop)
+ *   mid   pixel ratio up to 1.5, bloom, 5x7 px characters, 120 m (phones and tablets start here)
+ *   low   pixel ratio 1, no bloom, 6x8 px characters, 95 m
  *
  * ?quality=high|mid|low pins a tier. Otherwise the game watches its own
  * frame time and steps down a tier when frames run long for a few seconds.
@@ -17,12 +17,16 @@ export interface TierSpec {
   bloom: boolean;
   loadR: number;
   dropR: number;
+  /** Character cell in CSS pixels: smaller cells, more characters on every figure. */
+  cell: [number, number];
+  /** Dark outline cells around fighters (four extra scene reads per cell). */
+  halo: boolean;
 }
 
 export const TIERS: Record<Tier, TierSpec> = {
-  high: { pixelRatio: 2, bloom: true, loadR: 150, dropR: 210 },
-  mid: { pixelRatio: 1.5, bloom: true, loadR: 120, dropR: 170 },
-  low: { pixelRatio: 1, bloom: false, loadR: 95, dropR: 140 },
+  high: { pixelRatio: 2, bloom: true, loadR: 150, dropR: 210, cell: [4, 6], halo: true },
+  mid: { pixelRatio: 1.5, bloom: true, loadR: 120, dropR: 170, cell: [5, 7], halo: true },
+  low: { pixelRatio: 1, bloom: false, loadR: 95, dropR: 140, cell: [6, 8], halo: false },
 };
 
 const ORDER: Tier[] = ['high', 'mid', 'low'];
@@ -47,8 +51,11 @@ export class Quality {
     this.tier = this.pinned ? q! : touch ? 'mid' : 'high';
   }
 
-  get spec() {
-    return TIERS[this.tier];
+  get spec(): TierSpec {
+    const spec = TIERS[this.tier];
+    // ?cell=WxH overrides the character size (look-dev).
+    const m = /^(\d+)x(\d+)$/.exec(new URLSearchParams(location.search).get('cell') ?? '');
+    return m ? { ...spec, cell: [Number(m[1]), Number(m[2])] } : spec;
   }
 
   /** Feeds one frame's real duration; may step the tier down. */

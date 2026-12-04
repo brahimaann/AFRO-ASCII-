@@ -6,11 +6,12 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { shared } from './sceneMaterial';
 import { MAT, ROWS, ROW_NAMES, ATLAS_COLS, rowIndex, buildGlyphAtlas, type RowName } from './glyphs';
 
-/** Character cell size in CSS pixels. */
-export const CELL_W = 7;
-export const CELL_H = 9;
+/** Default character cell size in CSS pixels (each quality tier sets its own). */
+export const CELL_W = 5;
+export const CELL_H = 7;
 
-const MAX_MATS = 24;
+// Material ids run to 27: the uniform arrays must cover every one.
+const MAX_MATS = 32;
 const MAX_FIRES = 8;
 
 interface Look {
@@ -67,6 +68,8 @@ const LOOKS: Record<number, Look> = {
   [MAT.stone]: { row: 'stone', dark: P.deepIndigo, light: '#D2C9B6' },
   [MAT.coral]: { row: 'coral', dark: P.deepIndigo, light: '#EFE8DA' },
   [MAT.paint]: { row: 'paint', dark: '#3A1410', light: '#B8322A' },
+  // Strike sparks and pillars: the one strong red, for the moment a blow lands.
+  [MAT.strike]: { row: 'strike', dark: '#5A1A14', light: '#FF5A45' },
 };
 
 /**
@@ -131,6 +134,11 @@ uniform vec3 uFireCol;
 uniform float uEdgeFar;
 // 0..1: parry glitch (band tears and scrambled glyphs) for a couple of frames.
 uniform float uGlitch;
+// 1 = a one-cell dark outline around fighters, so they lift off busy ground.
+uniform float uHalo;
+// 0..1: how much of each cell's own colour is laid behind its glyph, so
+// shapes read as lit masses and not as letters floating on black.
+uniform float uFill;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 
@@ -150,13 +158,22 @@ bool nearDetail(vec2 cell) {
   return false;
 }
 
+bool isActor(int m) {
+  return m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent} || m == ${MAT.iron} || m == ${MAT.rags};
+}
+
+// The material at the centre of a cell (one read: enough to find a fighter's edge).
+int matAt(vec2 cell) {
+  return matOf(texture2D(uScene, (cell * 2.0 + 1.0) / (uGrid * 2.0)));
+}
+
 bool isTerrain(int m) {
   return m == ${MAT.ground} || m == ${MAT.sand} || m == ${MAT.mud} || m == ${MAT.bank} || m == ${MAT.path};
 }
 
 // Which material wins a 2x2 block: emissive > hero > props > grass > ground and sky.
 float priorityOf(int m) {
-  if (m == ${MAT.glow} || m == ${MAT.vfx}) return 4.0;
+  if (m == ${MAT.glow} || m == ${MAT.vfx} || m == ${MAT.strike}) return 4.0;
   if (m == ${MAT.cloth} || m == ${MAT.skin} || m == ${MAT.straw} || m == ${MAT.accent} || m == ${MAT.iron} || m == ${MAT.rags}) return 3.0;
   if (m == ${MAT.banco} || m == ${MAT.wood} || m == ${MAT.leaves} || m == ${MAT.water} || m == ${MAT.tabby} || m == ${MAT.timber} || m == ${MAT.haint} || m == ${MAT.moss} || m == ${MAT.stone} || m == ${MAT.coral} || m == ${MAT.paint}) return 2.0;
   if (m == ${MAT.grass}) return 1.5;
@@ -260,6 +277,10 @@ void main() {
   float row = 0.0;
   float idx = 0.0;
   vec3 col = uBg;
+  // The colour laid behind the glyph, and whether this cell is an outline
+  // (a carve or a fighter's halo), which stays black.
+  vec3 under = vec3(0.0);
+  bool outline = false;
   float r = hash(cell);
 
   if (mat == 0) {
@@ -288,7 +309,7 @@ void main() {
     bool keep = (mat == ${MAT.sand} || mat == ${MAT.bank}) && lum > 0.3;
     bool path = mat == ${MAT.path};
     if (isTerrain(mat) && s.b <= 0.5 && !keep) {
-      float gap = path ? 0.22 : (s.a < 0.25 ? 0.55 : 0.3);
+      float gap = path ? 0.15 : (s.a < 0.25 ? 0.35 : 0.2);
       if (hash(cell * 0.73 + 3.1) < gap) idx = 0.0;
       else idx = min(idx, path ? 3.0 : (s.a < 0.5 ? 2.0 : 3.0));
     }
@@ -331,8 +352,8 @@ void main() {
     // drawn only on the nearer side of a depth step.
     // The far side of a step is carved to an empty cell: a dark outline that
     // separates overlapping walls and lifts the hero off the ground.
-    bool strokes = mat != ${MAT.grass} && mat != ${MAT.dust} && !isTerrain(mat) && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.leaves};
-    bool carves = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.vfx} && mat != ${MAT.glow};
+    bool strokes = mat != ${MAT.grass} && mat != ${MAT.dust} && !isTerrain(mat) && mat != ${MAT.water} && mat != ${MAT.vfx} && mat != ${MAT.strike} && mat != ${MAT.leaves};
+    bool carves = mat != ${MAT.grass} && mat != ${MAT.dust} && mat != ${MAT.vfx} && mat != ${MAT.glow} && mat != ${MAT.strike};
     if (strokes || carves) {
       float d00 = depthAt(cell + vec2(-1.0, -1.0));
       float d10 = depthAt(cell + vec2(0.0, -1.0));
@@ -362,13 +383,28 @@ void main() {
         lum = min(1.0, lum + 0.3);
       } else if (carveHit) {
         idx = 0.0;
+        outline = true;
+      }
+    }
+
+    // Fighter halo: background cells that touch a hero or enemy cell go
+    // empty, so every figure is cut out of the ground by a dark outline.
+    if (uHalo > 0.5 && !isActor(mat) && mat != ${MAT.glow} && mat != ${MAT.vfx} && mat != ${MAT.strike}) {
+      float dSelf = depthAt(cell);
+      for (int i = 0; i < 4; i++) {
+        vec2 o = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
+        if (isActor(matAt(cell + o)) && depthAt(cell + o) < dSelf) {
+          idx = 0.0;
+          outline = true;
+          break;
+        }
       }
     }
 
     if (cm == mat) clum = lum;
     col = mix(uDark[cm], uRamp[cm], clum);
     bool hero = cm == ${MAT.cloth} || cm == ${MAT.skin} || cm == ${MAT.straw};
-    bool emits = cm == ${MAT.glow} || cm == ${MAT.vfx};
+    bool emits = cm == ${MAT.glow} || cm == ${MAT.vfx} || cm == ${MAT.strike};
     // Cold shadow base: unlit faces of terrain and architecture settle into
     // deep indigo, the complement the amber lamps play against.
     if (!hero && !emits) {
@@ -385,18 +421,23 @@ void main() {
     }
     // The hero keeps his bone-white cloth under lamps so he never melts into
     // the lit plaza; everything else takes the full tint.
-    col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92) * (hero ? 0.3 : 1.0));
+    col = mix(col, hue, clamp(cwarm * 0.85, 0.0, 0.92) * (hero ? 0.3 : emits && cm == ${MAT.strike} ? 0.0 : 1.0));
     col *= dim;
     // Drained zone: ash and slate. Only emissive glyphs (embers, the blade,
     // telegraphs) keep their colour.
-    if (cm != ${MAT.glow} && cm != ${MAT.vfx}) {
+    if (!emits) {
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       vec3 ash = mix(vec3(l * 1.1), uAsh * (l * 1.9), 0.4);
       col = mix(col, ash, lgt.a * uDrain);
     }
-    if (uSnap > 0.0) col = mix(col, snapPalette(col), uSnap);
+    if (uSnap > 0.0 && cm != ${MAT.strike}) col = mix(col, snapPalette(col), uSnap);
+    // Under-layer: fighters and lit faces get the most, open ground a little.
+    if (!outline) {
+      float k = isActor(cm) ? 0.34 : isTerrain(cm) || cm == ${MAT.grass} ? 0.2 : emits ? 0.4 : 0.26;
+      under = col * k * uFill;
+    }
     // Emissive glyphs go above 1.0 so only they feed the bloom pass.
-    if (cm == ${MAT.glow} || cm == ${MAT.vfx}) col *= uGlow;
+    if (emits) col *= uGlow;
   }
 
   if (uGlitch > 0.0 && idx > 0.0 && hash(cell * 1.37 + fract(uTime)) < 0.3 * uGlitch) {
@@ -417,7 +458,7 @@ void main() {
     halo += f.w * exp(-dot(d, d) / (f.z * f.z));
   }
   halo = min(halo, 1.0);
-  vec3 bg = uBg + uFireCol * halo * 0.2;
+  vec3 bg = max(uBg, under) + uFireCol * halo * 0.2;
   col *= 1.0 + halo * 0.35;
   gl_FragColor = vec4(mix(bg, col, mask), 1.0);
 }
@@ -514,6 +555,8 @@ export class AsciiRenderer {
         uFireCol: { value: new THREE.Color(P.lanternAmber) },
         uEdgeFar: { value: 95 },
         uGlitch: { value: 0 },
+        uHalo: { value: 1 },
+        uFill: { value: 1 },
       },
       vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: fragment,
@@ -533,6 +576,13 @@ export class AsciiRenderer {
     this.composer.addPass(new OutputPass());
   }
 
+  /** Character cell size in CSS pixels; resize() applies it. */
+  cell: [number, number] = [CELL_W, CELL_H];
+
+  set halo(on: boolean) {
+    this.material.uniforms.uHalo.value = on ? 1 : 0;
+  }
+
   /** Post-ASCII bloom on or off (phones on a low quality tier turn it off). */
   set bloomOn(on: boolean) {
     this.bloom.enabled = on;
@@ -545,8 +595,8 @@ export class AsciiRenderer {
   resize(width: number, height: number, pixelRatio: number) {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(width, height);
-    const cw = Math.round(CELL_W * pixelRatio);
-    const ch = Math.round(CELL_H * pixelRatio);
+    const cw = Math.max(4, Math.round(this.cell[0] * pixelRatio));
+    const ch = Math.max(6, Math.round(this.cell[1] * pixelRatio));
     this.cols = Math.ceil((width * pixelRatio) / cw);
     this.rows = Math.ceil((height * pixelRatio) / ch);
     this.target.setSize(this.cols * 2, this.rows * 2);

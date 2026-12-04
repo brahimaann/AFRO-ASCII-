@@ -82,7 +82,47 @@ export interface Swing extends SwingDef {
   origin: THREE.Vector3;
   facing: number;
   counter: boolean;
+  /** The stance this swing belongs to (a mix switches it mid-chain). */
+  stance: Stance;
+  /** Named move, shown on screen: a stance mix, a dash strike, a finisher. */
+  move: string | null;
+  /** The chain count when the swing went out (drives the damage bonus). */
+  chain: number;
 }
+
+/**
+ * Stance mixes: switch stance (1-4) while a swing is still in the air and
+ * strike again. The new stance's first swing comes out at once, without its
+ * windup's slow start, and with a bonus of its own.
+ */
+export const MIXES: Record<string, { name: string; damage: number; posture: number; fast: number; counter?: boolean }> = {
+  'kora>djembe': { name: 'FALLING RAIN', damage: 1.25, posture: 1.2, fast: 0.45 },
+  'kora>talking_drum': { name: 'STRING SNAP', damage: 1.3, posture: 1.5, fast: 0.7 },
+  'djembe>talking_drum': { name: 'THUNDER SPEAKS', damage: 1, posture: 1, fast: 0.7, counter: true },
+  'djembe>kora': { name: 'DRUM ROLL', damage: 1.25, posture: 1.3, fast: 0.6 },
+  'talking_drum>kora': { name: 'RIVER RUN', damage: 1.2, posture: 1.2, fast: 0.6 },
+  'talking_drum>djembe': { name: 'HEAVY ANSWER', damage: 1.3, posture: 1.4, fast: 0.5 },
+  'masenqo>kora': { name: 'RETURNING NOTE', damage: 1.2, posture: 1.2, fast: 0.6 },
+  'masenqo>djembe': { name: 'RETURNING NOTE', damage: 1.2, posture: 1.2, fast: 0.6 },
+  'masenqo>talking_drum': { name: 'RETURNING NOTE', damage: 1.2, posture: 1.2, fast: 0.6 },
+  'kora>masenqo': { name: 'BOWED NOTE', damage: 1.25, posture: 1.2, fast: 0.6 },
+  'djembe>masenqo': { name: 'BOWED NOTE', damage: 1.25, posture: 1.2, fast: 0.6 },
+  'talking_drum>masenqo': { name: 'BOWED NOTE', damage: 1.25, posture: 1.2, fast: 0.6 },
+};
+
+/** Seconds after a dash in which a strike becomes the Wind Step lunge. */
+export const DASH_STRIKE_WINDOW = 0.3;
+/** Seconds a chain stays alive between landed hits. */
+export const CHAIN_TIME = 2.6;
+/** Damage bonus per hit in the chain, and its cap. */
+export const CHAIN_BONUS = 0.03;
+export const CHAIN_CAP = 12;
+/** Seconds without being hit before the hero's breath comes back, and how fast. */
+export const REGEN_DELAY = 5;
+export const REGEN_RATE = 4;
+
+/** The named last swing of each stance's chain. */
+const FINISHERS: Record<Stance, string | null> = { kora: 'KORA CASCADE', djembe: 'DOUBLE BEAT', talking_drum: null, masenqo: 'LONG NOTE' };
 
 /** Recovery after a parry window when K is not held. */
 export const PARRY_RECOVERY = 0.2;
@@ -129,6 +169,19 @@ export class Player {
   swing: Swing | null = null;
   /** Seconds left in which a talking-drum thrust counts as a counter. */
   counterWindow = 0;
+  /** The stance the current attack chain belongs to. */
+  swingStance: Stance = 'kora';
+  /** A stance mix in progress (set for the mixed swing), and one waiting to fire. */
+  private mix: (typeof MIXES)[string] | null = null;
+  private queuedMix = false;
+  /** Seconds since the last dash ended (a strike inside the window lunges). */
+  private sinceDash = 99;
+  private dashStrike = false;
+  /** Hits landed in a row without being struck; resets after CHAIN_TIME. */
+  chain = 0;
+  private chainTimer = 0;
+  /** Seconds since the hero last took damage. */
+  sinceHurt = 99;
   private dashCooldown = 0;
   private readonly dashDir = new THREE.Vector3();
   /** Attack presses buffered during a swing (at most the rest of the chain). */
@@ -182,13 +235,41 @@ export class Player {
     this.stance = st;
   }
 
+  /** The swing chain of the attack in progress. */
+  private get chainDefs() {
+    return STANCES[this.swingStance].chain;
+  }
+
+  /** Starts a fresh chain in the selected stance. */
+  private beginAttack() {
+    this.combo = 0;
+    this.swingStance = this.stance;
+    this.mix = null;
+    this.queuedMix = false;
+    this.dashStrike = this.sinceDash < DASH_STRIKE_WINDOW;
+    this.enter('attack');
+    this.aim();
+  }
+
+  /** Switches the chain to the selected stance mid-attack: a stance mix. */
+  private startMix() {
+    const m = MIXES[`${this.swingStance}>${this.stance}`];
+    this.queuedMix = false;
+    this.queuedAttack = 0;
+    this.combo = 0;
+    this.swingStance = this.stance;
+    this.mix = m ?? null;
+    this.dashStrike = false;
+    this.stateTime = 0;
+    this.attackSerial++;
+    this.aim();
+  }
+
   attack() {
     if (this.state === 'dead') return;
     // Out of the parry window (guard or recovery), a swing cancels the parry.
     if (this.state === 'parry' && this.stateTime > STANCES[this.stance].parry) {
-      this.combo = 0;
-      this.enter('attack');
-      this.aim();
+      this.beginAttack();
       return;
     }
     if (this.busy()) {
@@ -196,13 +277,32 @@ export class Player {
       return;
     }
     if (this.state === 'attack') {
+      // A different stance selected mid-swing: mix into it.
+      if (this.stance !== this.swingStance && MIXES[`${this.swingStance}>${this.stance}`]) {
+        this.queuedMix = true;
+        return;
+      }
       // Buffer the next swing of the chain.
-      this.queuedAttack = Math.min(this.queuedAttack + 1, STANCES[this.stance].chain.length - 1);
+      this.queuedAttack = Math.min(this.queuedAttack + 1, this.chainDefs.length - 1);
       return;
     }
-    this.combo = 0;
-    this.enter('attack');
-    this.aim();
+    this.beginAttack();
+  }
+
+  /** The current swing's timings, with a mix's quick start applied. */
+  private swingDef(): SwingDef {
+    const chain = this.chainDefs;
+    const sw = chain[Math.min(this.combo, chain.length - 1)];
+    if (this.mix && this.combo === 0) return { ...sw, windup: sw.windup * this.mix.fast };
+    if (this.dashStrike && this.combo === 0) return { ...sw, windup: Math.min(sw.windup, 0.08), range: sw.range + 1.2, step: sw.step + 1.5 };
+    return sw;
+  }
+
+  /** Called by the game when a swing connects: the chain grows. */
+  landed(hits: number) {
+    if (hits <= 0) return;
+    this.chain += hits;
+    this.chainTimer = CHAIN_TIME;
   }
 
   /** K pressed: open the parry window; holding K keeps a guard up afterwards. */
@@ -233,8 +333,7 @@ export class Player {
    * when already in contact so the hero doesn't slide around it.
    */
   private aim() {
-    const chain = STANCES[this.stance].chain;
-    const sw = chain[Math.min(this.combo, chain.length - 1)];
+    const sw = this.swingDef();
     this.stepLen = sw.step;
     const p = this.root.position;
     const stick = this.lastMove.lengthSq() > 0.01;
@@ -310,10 +409,14 @@ export class Player {
     if (this.isGuarding() && !unblockable) {
       // The guard holds: a little damage leaks through and he slides back.
       this.hp = Math.max(1, this.hp - Math.round(damage * GUARD_LEAK));
+      this.sinceHurt = 0;
       this.velocity.addScaledVector(away, 4);
       return 'blocked';
     }
     this.hp = Math.max(0, this.hp - damage);
+    this.sinceHurt = 0;
+    this.chain = 0;
+    this.chainTimer = 0;
     this.velocity.addScaledVector(away, 7);
     this.enter(this.hp <= 0 ? 'dead' : 'stagger');
     return 'hit';
@@ -326,6 +429,9 @@ export class Player {
     this.velocity.set(0, 0, 0);
     this.buffered = null;
     this.queuedAttack = 0;
+    this.queuedMix = false;
+    this.chain = 0;
+    this.chainTimer = 0;
     this.enter('idle');
   }
 
@@ -334,6 +440,14 @@ export class Player {
     this.stateTime += dt;
     this.dashCooldown = Math.max(0, this.dashCooldown - dt);
     this.counterWindow = Math.max(0, this.counterWindow - dt);
+    this.sinceDash += dt;
+    this.sinceHurt += dt;
+    if (this.chainTimer > 0) {
+      this.chainTimer -= dt;
+      if (this.chainTimer <= 0) this.chain = 0;
+    }
+    // Breath returns once he has gone a few seconds without being struck.
+    if (this.state !== 'dead' && this.sinceHurt > REGEN_DELAY && this.hp < MAX_HP) this.hp = Math.min(MAX_HP, this.hp + REGEN_RATE * dt);
     this.swing = null;
     this.lastMove.copy(move);
     if (this.buffered) {
@@ -361,7 +475,10 @@ export class Player {
         target.copy(this.velocity);
         speed = 1;
         steer = false;
-        if (this.stateTime >= DASH_TIME) this.enter('idle');
+        if (this.stateTime >= DASH_TIME) {
+          this.sinceDash = 0;
+          this.enter('idle');
+        }
         break;
       case 'parry': {
         const win = STANCES[this.stance].parry;
@@ -374,8 +491,8 @@ export class Player {
         break;
       }
       case 'attack': {
-        const chain = STANCES[this.stance].chain;
-        const sw = chain[Math.min(this.combo, chain.length - 1)];
+        const chain = this.chainDefs;
+        const sw = this.swingDef();
         const t = this.stateTime;
         // A backstep (the bow stance) keeps facing the target.
         steer = t < sw.windup * 0.5 && this.stepLen >= 0;
@@ -383,27 +500,50 @@ export class Player {
         target.multiplyScalar(0.2);
         if (t < sw.windup + sw.active) target.addScaledVector(fwd, this.stepLen / (sw.windup + sw.active) / speed);
         if (t >= sw.windup && t - dt < sw.windup) {
+          const mix = this.combo === 0 ? this.mix : null;
+          const dashing = this.combo === 0 && this.dashStrike;
+          const last = this.combo === chain.length - 1 && chain.length > 1;
+          const bonus = 1 + Math.min(this.chain, CHAIN_CAP) * CHAIN_BONUS;
           this.swing = {
             ...sw,
             origin: this.root.position.clone(),
             facing: this.facing,
-            counter: this.stance === 'talking_drum' && this.counterWindow > 0,
+            stance: this.swingStance,
+            counter: (this.swingStance === 'talking_drum' && this.counterWindow > 0) || !!mix?.counter,
+            move: mix ? mix.name : dashing ? 'WIND STEP' : last ? FINISHERS[this.swingStance] : null,
+            chain: this.chain,
           };
+          this.swing.damage *= bonus;
+          if (mix) {
+            this.swing.damage *= mix.damage;
+            this.swing.posture *= mix.posture;
+          }
+          if (dashing) {
+            this.swing.damage *= 1.3;
+            this.swing.posture *= 1.3;
+          }
           if (this.swing.counter) {
+            if (!mix) this.swing.move = 'ANSWERING DRUM';
             this.swing.damage *= 2;
             this.swing.posture *= 2;
             this.counterWindow = 0;
           }
         }
         const end = sw.windup + sw.active + sw.recover;
-        if (this.queuedAttack > 0 && t >= sw.windup + sw.active && this.combo < chain.length - 1) {
+        const afterActive = t >= sw.windup + sw.active;
+        if (this.queuedMix && afterActive) {
+          this.startMix();
+        } else if (this.queuedAttack > 0 && afterActive && this.combo < chain.length - 1) {
           this.queuedAttack--;
           this.combo++;
+          this.mix = null;
+          this.dashStrike = false;
           this.stateTime = 0;
           this.attackSerial++;
           this.aim();
         } else if (t >= end) {
           this.queuedAttack = 0;
+          this.queuedMix = false;
           this.enter('idle');
         }
         break;
@@ -448,10 +588,10 @@ export class Player {
     const t = this.stateTime;
     switch (this.state) {
       case 'attack': {
-        const chain = STANCES[this.stance].chain;
+        const chain = this.chainDefs;
         const i = Math.min(this.combo, chain.length - 1);
-        const sw = chain[i];
-        const prefix = STANCE_CLIP[this.stance];
+        const sw = this.swingDef();
+        const prefix = STANCE_CLIP[this.swingStance];
         return {
           id: `attack:${this.attackSerial}`,
           clip: `${prefix}_${i + 1}`,

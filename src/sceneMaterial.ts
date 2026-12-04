@@ -58,6 +58,8 @@ export const shared = {
   /** 1 while rendering the basin's planar reflection (geometry mirrored about uMirrorY). */
   uMirror: { value: 0 },
   uMirrorY: { value: 0 },
+  /** 1 = walls and canopies between the camera and the hero are cut away. */
+  uCut: { value: 1 },
   uShadowMap: { value: null as THREE.Texture | null },
   uShadowMatrix: { value: new THREE.Matrix4() },
 };
@@ -219,6 +221,7 @@ uniform float uMirror;
 uniform float uMotif;
 uniform float uRim;
 uniform float uTier;
+uniform float uCut;
 uniform sampler2D uShadowMap;
 varying vec3 vN;
 varying vec3 vW;
@@ -267,6 +270,26 @@ void main() {
     else if (sw.y > 0.5) mat = ${MAT.mud.toFixed(1)};
     else if (sw.x > 0.5) mat = ${MAT.sand.toFixed(1)};
   #endif
+  // Cutaway: walls, beams and canopies that stand between the camera and the
+  // hero are cut open in a cone toward him, with a dithered rim, so he and
+  // whoever he fights are never lost behind a tree or a roof.
+  bool cuttable = uMat == ${MAT.banco.toFixed(1)} || uMat == ${MAT.wood.toFixed(1)} || uMat == ${MAT.leaves.toFixed(1)} || uMat == ${MAT.tabby.toFixed(1)}
+    || uMat == ${MAT.timber.toFixed(1)} || uMat == ${MAT.haint.toFixed(1)} || uMat == ${MAT.moss.toFixed(1)} || uMat == ${MAT.stone.toFixed(1)}
+    || uMat == ${MAT.coral.toFixed(1)} || uMat == ${MAT.paint.toFixed(1)};
+  if (cuttable && uCut > 0.5 && uMirror < 0.5 && uRim <= 0.0) {
+    vec3 hero = uPlayer + vec3(0.0, 1.2, 0.0);
+    vec3 ray = hero - cameraPosition;
+    float len = length(ray);
+    vec3 dir = ray / len;
+    vec3 rel = vW - cameraPosition;
+    float along = dot(rel, dir) / len;
+    if (along > 0.05 && along < 0.97) {
+      float perp = length(rel - dir * dot(rel, dir));
+      float open = 5.0 * along;
+      float edge = smoothstep(open, open * 0.7, perp);
+      if (edge > hash2(floor(gl_FragCoord.xy * 0.5))) discard;
+    }
+  }
   vec3 n = normalize(vN);
   // Mirroring flips winding; double-sided materials must flip their facing test.
   bool front = gl_FrontFacing;

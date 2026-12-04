@@ -52,17 +52,18 @@ export class ResonanceRing {
 const vfxFragment = /* glsl */ `
 ${SCENE_OUTPUTS}
 uniform float uIntensity;
+uniform float uVfxMat;
 varying float vFade;
 void main() {
   if (vFade < 0.08) discard;
-  gBase = vec4(clamp(vFade * uIntensity, 0.0, 1.0), ${MAT.vfx}.0 / 255.0, 0.5, 0.0);
+  gBase = vec4(clamp(vFade * uIntensity, 0.0, 1.0), uVfxMat / 255.0, 0.5, 0.0);
   gLight = vec4(0.0);
 }
 `;
 
-function vfxMaterial(vertexShader: string, intensity: number) {
+function vfxMaterial(vertexShader: string, intensity: number, mat: number = MAT.vfx) {
   return new THREE.ShaderMaterial({
-    uniforms: { ...shared, uIntensity: { value: intensity } },
+    uniforms: { ...shared, uIntensity: { value: intensity }, uVfxMat: { value: mat } },
     vertexShader,
     fragmentShader: vfxFragment,
     glslVersion: THREE.GLSL3,
@@ -237,7 +238,8 @@ export class EmberBurst {
   private readonly vel: THREE.Vector3[] = [];
   private age = Infinity;
 
-  constructor(scene: THREE.Scene) {
+  /** mat: MAT.vfx for gold embers, MAT.strike for the red sparks of a heavy blow. */
+  constructor(scene: THREE.Scene, mat: number = MAT.vfx) {
     const n = EmberBurst.N;
     const geo = new THREE.BufferGeometry();
     this.pos = new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3);
@@ -245,7 +247,7 @@ export class EmberBurst {
     geo.setAttribute('position', this.pos);
     geo.setAttribute('aFade', this.fade);
     for (let i = 0; i < n; i++) this.vel.push(new THREE.Vector3());
-    this.points = new THREE.Points(geo, vfxMaterial(trailVertex, 1));
+    this.points = new THREE.Points(geo, vfxMaterial(trailVertex, 1, mat));
     this.points.frustumCulled = false;
     this.points.visible = false;
     scene.add(this.points);
@@ -296,4 +298,55 @@ function mergeGeometries(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
   return out;
+}
+
+/**
+ * Strike pillars: a column of red glyphs that bursts up where a heavy blow,
+ * a broken guard or a kill lands, then thins and fades. A small pool, reused.
+ */
+export class StrikePillars {
+  private static readonly N = 4;
+  private static readonly LIFE = 0.5;
+  readonly objects: THREE.Mesh[] = [];
+  private readonly ages: number[] = [];
+  private readonly heights: number[] = [];
+  private next = 0;
+
+  constructor(scene: THREE.Scene) {
+    const geo = new THREE.CylinderGeometry(0.3, 0.55, 1, 8, 1, true);
+    geo.translate(0, 0.5, 0);
+    for (let i = 0; i < StrikePillars.N; i++) {
+      const m = new THREE.Mesh(geo, glyphMaterial(MAT.strike, { emissive: 1, side: THREE.DoubleSide }));
+      m.visible = false;
+      m.frustumCulled = false;
+      scene.add(m);
+      this.objects.push(m);
+      this.ages.push(Infinity);
+      this.heights.push(1);
+    }
+  }
+
+  /** height: about 4 for a heavy hit, 8 for a kill. */
+  trigger(at: THREE.Vector3, height: number) {
+    const i = this.next;
+    this.next = (this.next + 1) % StrikePillars.N;
+    const m = this.objects[i];
+    m.position.set(at.x, at.y - 1.6, at.z);
+    this.ages[i] = 0;
+    this.heights[i] = height;
+    m.visible = true;
+  }
+
+  update(dt: number) {
+    for (let i = 0; i < StrikePillars.N; i++) {
+      if (this.ages[i] > StrikePillars.LIFE) continue;
+      this.ages[i] += dt;
+      const k = Math.min(1, this.ages[i] / StrikePillars.LIFE);
+      const m = this.objects[i];
+      const rise = 1 - (1 - Math.min(1, k * 3)) ** 2;
+      m.scale.set(1 - k * 0.7, Math.max(0.01, this.heights[i] * rise), 1 - k * 0.7);
+      (m.material as THREE.ShaderMaterial).uniforms.uEmissive.value = 1.1 * (1 - k);
+      if (k >= 1) m.visible = false;
+    }
+  }
 }
